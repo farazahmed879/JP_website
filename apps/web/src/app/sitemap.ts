@@ -2,6 +2,10 @@ import type { MetadataRoute } from "next";
 import { getPageList } from "@/content";
 import { absoluteUrl, siteConfig } from "@/lib/site";
 
+// Rendered per request, not at build time: a Docker image is built without the API, and a
+// sitemap baked in then would stay empty. The page list itself is still cached ("pages" tag).
+export const dynamic = "force-dynamic";
+
 /**
  * /sitemap.xml from the published pages. Cached with the "pages" tag, so it is rebuilt whenever a
  * page is published.

@@ -108,6 +108,42 @@ Fields that only control layout are grouped under "Advanced".
   is built**: it is used for canonical URLs, the sitemap and the security policy.
 - On a staging server set `SEARCH_INDEXING=off` so it is never indexed.
 
+## Docker (production)
+
+Two images, built from the repo root, and `docker-compose.yml` to run them:
+
+| Service | Image              | Dockerfile            | Port                         |
+| ------- | ------------------ | --------------------- | ---------------------------- |
+| `web`   | `jamipartners/web` | `apps/web/Dockerfile` | 3000, published on 127.0.0.1 |
+| `api`   | `jamipartners/api` | `apps/api/Dockerfile` | 4100, internal only          |
+
+```bash
+cp .env.example .env   # then fill in production values (see below)
+docker compose build
+docker compose up -d
+docker compose logs -f
+```
+
+- **.env on the server:** `NEXT_PUBLIC_SITE_URL=https://jamipartners.com`, `DATABASE_URL`,
+  `JWT_ACCESS_SECRET`, `REVALIDATE_SECRET` (both random, 32+ characters). The compose file sets
+  `NODE_ENV`, ports and internal URLs itself. Secrets are read when the containers start and are
+  never copied into an image.
+- **Build-time values:** `NEXT_PUBLIC_SITE_URL` and `SEARCH_INDEXING` are baked into the web
+  image (canonical URLs, sitemap, security policy). Run `docker compose build` again after
+  changing them.
+- The site is built without the API. Each page is rendered on its first request, then cached until
+  it is published again.
+- **First admin** (only on an empty database):
+  `docker compose run --rm -e SEED_ADMIN_EMAIL=admin -e SEED_ADMIN_PASSWORD='starter-password' api node dist/seed.js`
+- **Uploads** (images and CVs) are kept in the `storage` volume. Back it up together with the
+  database.
+- **HTTPS:** put Caddy or another reverse proxy in front of `127.0.0.1:3000`. The web container
+  must only be reachable through that proxy: the API takes the visitor's IP from the
+  `X-Forwarded-For` header the proxy sets (rate limits and the activity log rely on it).
+- MongoDB Atlas must allow the server's IP address (Network Access).
+- Both images run as the unprivileged `node` user and have health checks (`/api/health` and
+  `/robots.txt`).
+
 ## Security
 
 - Sign-in: argon2id password hashes, a 15-minute access token and a rotating refresh token in

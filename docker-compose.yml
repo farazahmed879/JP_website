@@ -1,0 +1,52 @@
+# Production stack: the Next.js site (web) and the Express API (api). MongoDB is Atlas (DATABASE_URL).
+#
+#   docker compose build
+#   docker compose up -d
+#
+# Settings come from .env next to this file (see .env.example). The values below override it.
+# web is published on 127.0.0.1 only: put Caddy (or another reverse proxy with HTTPS) in front.
+# It must not be reachable directly, because the API takes the visitor's IP from the
+# X-Forwarded-For header that the proxy sets (rate limits and the activity log use it).
+
+name: jamipartners
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: jamipartners/api:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      API_PORT: "4100"
+      WEB_INTERNAL_URL: http://web:3000
+      STORAGE_DIR: /data/storage
+    volumes:
+      - storage:/data/storage
+    # not published: only web talks to it, over the internal network
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?set NEXT_PUBLIC_SITE_URL in .env}
+        SEARCH_INDEXING: ${SEARCH_INDEXING:-on}
+        API_INTERNAL_URL: http://api:4100
+    image: jamipartners/web:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      API_INTERNAL_URL: http://api:4100
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  # uploaded images (public) and CVs (private); back this up
+  storage:
