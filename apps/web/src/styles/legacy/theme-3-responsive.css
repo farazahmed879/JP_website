@@ -626,7 +626,7 @@ border-image: linear-gradient(to bottom, black, white) 1;}
  .generalPopupForm .field p:first-child { display: none;}
  .generalPopupForm .field textarea { height: 100%; }
 
- ul.giendTopLogos .slick-track li { margin: 0 15px; }
+ .giendTopLogos .slick-track .slick-slide { margin: 0 15px; }
 
 .valuePrincipalSec { padding: 50px 0; }
 .valuePrincipalSec h2 { font-size: 26px; line-height: 110%; margin-bottom: 25px; }
@@ -801,7 +801,7 @@ h4.mobActive { border: 0; padding-bottom: 0; margin-bottom: 0; }
   .featuredServImg .contArea { left: 25px; right: 10px; bottom: 25px; }
   .featuredServImg .contArea p { margin: 10px 0;}
 
-  ul.giendTopLogos { margin-bottom: 0px; }
+  .giendTopLogos { margin-bottom: 0px; }
 
   .clientSec { padding: 50px 0; }
   .clientSec .clientBox { margin: 0 0 25px 0; min-height: inherit; padding: 15px; }

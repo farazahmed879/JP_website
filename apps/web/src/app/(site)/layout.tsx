@@ -1,7 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans } from "next/font/google";
+import { Footer } from "@/components/layout/Footer";
+import { FormPopups } from "@/components/layout/FormPopups";
+import { Header } from "@/components/layout/Header";
 import { AOS_READY_SCRIPT, AosObserver } from "@/components/site/AosObserver";
 import { FormOverlay, PopupProvider } from "@/components/site/Popups";
+import { getNavigation } from "@/content";
 import { siteConfig } from "@/lib/site";
 import "@/styles/site.css";
 
@@ -25,10 +29,12 @@ export const viewport: Viewport = {
 };
 
 /**
- * Root layout of the public site. The admin panel gets its own root layout in Phase 4, so the
- * theme CSS never loads there (switching between them is a full page load by design).
+ * Root layout of the public site, in the live site's DOM order: mega-menus + header, page
+ * sections, popup overlay + popup forms, footer. The admin panel gets its own root layout (Phase 4),
+ * so the theme CSS never loads there.
  */
-export default function SiteLayout({ children }: { children: React.ReactNode }) {
+export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  const navigation = await getNavigation();
   return (
     <html lang="en" className={plex.variable}>
       <head>
@@ -36,8 +42,11 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <PopupProvider>
+          <Header navigation={navigation} />
           {children}
           <FormOverlay />
+          <FormPopups />
+          <Footer footer={navigation.footer} year={new Date().getFullYear()} />
         </PopupProvider>
         <AosObserver />
       </body>

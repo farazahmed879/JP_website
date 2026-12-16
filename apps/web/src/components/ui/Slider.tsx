@@ -15,6 +15,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { cx } from "@/lib/cx";
 
 /**
  * Lightweight replacement for Slick 1.8.1 (no jQuery). It renders the same markup and class
@@ -53,6 +54,8 @@ type SliderProps = {
   responsive?: SliderBreakpoint[];
   prevArrow?: ReactNode;
   nextArrow?: ReactNode;
+  /** Extra classes for the [prev, next] buttons (the theme used "pull-left" / "pull-right"). */
+  arrowClasses?: [string, string];
   /** Accessible name for the carousel region. */
   label?: string;
   children: ReactNode;
@@ -73,6 +76,15 @@ const DEFAULTS: SliderSettings = {
 
 /** Slick's touchThreshold (5): a swipe must cover 1/5 of the slider width. */
 const SWIPE_FRACTION = 1 / 5;
+
+/** Each child becomes a slide; Slick's classes and width are added to the element itself. */
+type SlideElement = ReactElement<{
+  className?: string;
+  style?: CSSProperties;
+  "data-slick-index"?: number;
+  "aria-hidden"?: boolean;
+  inert?: boolean;
+}>;
 
 function mediaQuery(breakpoint: number) {
   // Slick applies a breakpoint while width < breakpoint.
@@ -114,6 +126,7 @@ export function Slider({
   responsive = [],
   prevArrow,
   nextArrow,
+  arrowClasses = ["", ""],
   label,
   children,
 }: SliderProps) {
@@ -121,10 +134,7 @@ export function Slider({
   const s = useResponsiveSettings(base, responsive);
 
   const slides = useMemo(
-    () =>
-      Children.toArray(children).filter(isValidElement) as ReactElement<{
-        style?: CSSProperties;
-      }>[],
+    () => Children.toArray(children).filter(isValidElement) as SlideElement[],
     [children],
   );
   const count = slides.length;
@@ -132,7 +142,8 @@ export function Slider({
   const scroll = Math.max(1, s.slidesToScroll);
   const canSlide = count > show;
 
-  // Clone enough slides for the widest layout, so any breakpoint can loop seamlessly.
+  // Same clones as Slick: the last slidesToShow slides before the originals (enough for the widest
+  // layout), and a copy of every slide after them.
   const maxShow = Math.max(
     base.slidesToShow,
     ...responsive.map((r) => r.settings.slidesToShow ?? 0),
@@ -253,26 +264,24 @@ export function Slider({
   }, [uid, base.slidesToShow, responsive, count]);
 
   const position = index + cloneCount;
+  const postCloneCount = cloneCount ? count : 0;
+  const total = count + cloneCount + postCloneCount;
+  // Like Slick: the track is as wide as all slides together and slides float left, each one
+  // list-width / slidesToShow wide. (Slick uses pixels; percentages give the same result without
+  // measuring, so the server HTML is already correct.)
   const trackStyle: CSSProperties = {
-    display: "flex",
-    alignItems: "flex-start", // Slick floats slides, so they keep their own height
     opacity: 1,
-    transform: `translate3d(calc(${-position} * 100% / var(--sts) + ${dragPx}px), 0, 0)`,
+    width: `calc(100% * ${total} / var(--sts))`,
+    transform: `translate3d(calc(${-position} * 100% / ${total} + ${dragPx}px), 0, 0)`,
     transition: animate && dragPx === 0 ? `transform ${s.speed}ms ${s.cssEase}` : "none",
   };
-  const slideStyle: CSSProperties = {
-    flex: "0 0 calc(100% / var(--sts))",
-    width: "calc(100% / var(--sts))",
-  };
+  const slideWidth = `calc(100% / ${total})`;
 
-  const renderSlide = (
-    child: ReactElement<{ style?: CSSProperties }>,
-    i: number,
-    key: string,
-    cloned: boolean,
-  ) => {
+  // Slick 1.8.1 does not wrap slides: it adds its classes and width to each original element.
+  const renderSlide = (child: SlideElement, i: number, key: string, cloned: boolean) => {
     const visible = i >= position && i < position + show;
     const cls = [
+      child.props.className,
       "slick-slide",
       cloned && "slick-cloned",
       i === position && "slick-current",
@@ -280,22 +289,14 @@ export function Slider({
     ]
       .filter(Boolean)
       .join(" ");
-    return (
-      <div
-        key={key}
-        className={cls}
-        style={slideStyle}
-        data-slick-index={i - cloneCount}
-        aria-hidden={!visible}
-        inert={!visible}
-      >
-        <div>
-          {cloneElement(child, {
-            style: { ...child.props.style, width: "100%", display: "inline-block" },
-          })}
-        </div>
-      </div>
-    );
+    return cloneElement(child, {
+      key,
+      className: cls,
+      style: { ...child.props.style, width: slideWidth },
+      "data-slick-index": i - cloneCount,
+      "aria-hidden": !visible,
+      inert: !visible,
+    });
   };
 
   const all: ReactElement[] = [];
@@ -305,10 +306,8 @@ export function Slider({
       .forEach((c, k) => all.push(renderSlide(c, k, `pre-${k}`, true)));
   }
   slides.forEach((c, k) => all.push(renderSlide(c, k + cloneCount, `s-${k}`, false)));
-  if (cloneCount) {
-    slides
-      .slice(0, cloneCount)
-      .forEach((c, k) => all.push(renderSlide(c, k + cloneCount + count, `post-${k}`, true)));
+  if (postCloneCount) {
+    slides.forEach((c, k) => all.push(renderSlide(c, k + cloneCount + count, `post-${k}`, true)));
   }
 
   const dotCount =
@@ -338,7 +337,7 @@ export function Slider({
       {showArrows && (
         <button
           type="button"
-          className="slick-prev slick-arrow"
+          className={cx("slick-prev", arrowClasses[0], "slick-arrow")}
           aria-label="Previous"
           onClick={prev}
         >
@@ -360,7 +359,12 @@ export function Slider({
         </div>
       </div>
       {showArrows && (
-        <button type="button" className="slick-next slick-arrow" aria-label="Next" onClick={next}>
+        <button
+          type="button"
+          className={cx("slick-next", arrowClasses[1], "slick-arrow")}
+          aria-label="Next"
+          onClick={next}
+        >
           {nextArrow ?? "Next"}
         </button>
       )}

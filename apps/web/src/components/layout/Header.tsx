@@ -1,0 +1,312 @@
+"use client";
+
+import type { MainNavItem, Navigation } from "@jp/schemas";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Icon } from "@/components/ui/Icon";
+import { cx } from "@/lib/cx";
+
+type MenuName = "services" | "products";
+
+/** Element ids the theme CSS/JS used. */
+const MENU_IDS: Record<MenuName, string> = { services: "servicesMenu", products: "productMenu" };
+/** Link classes that open each popup (see components/site/Popups). */
+const POPUP_TRIGGERS = {
+  generalForm: "generalFormBtn",
+  partnerForm: "partnerFormBtn",
+  JoinOurTeamForm: "JoinOurTeamBtn",
+} as const;
+
+const LOGO = "/assets/images/jp_logo.svg";
+const ARROW = "/assets/images/slider-right-arrow.svg";
+/** jQuery fadeIn/fadeOut default duration, and the theme's close delay. */
+const FADE_MS = 400;
+const CLOSE_DELAY_MS = 300;
+
+/**
+ * Desktop hover fade for one mega-menu (the theme used jQuery fadeIn/fadeOut with a 300 ms close
+ * delay). Returns inline styles: none when closed, so the theme CSS decides (and on mobile, where
+ * the theme forces display:block and slides the panel in with `.active`).
+ */
+function useHoverFade() {
+  const [state, setState] = useState<"closed" | "opening" | "open" | "closing">("closed");
+  const closeTimer = useRef<number | undefined>(undefined);
+  const fadeTimer = useRef<number | undefined>(undefined);
+
+  const canHover = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  const show = useCallback(() => {
+    if (!canHover()) return;
+    window.clearTimeout(closeTimer.current);
+    window.clearTimeout(fadeTimer.current);
+    setState((s) => (s === "open" ? s : "opening"));
+  }, []);
+
+  const hide = useCallback(() => {
+    if (!canHover()) return;
+    window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => {
+      setState("closing");
+      fadeTimer.current = window.setTimeout(() => setState("closed"), FADE_MS);
+    }, CLOSE_DELAY_MS);
+  }, []);
+
+  // "opening" renders at opacity 0, then the next frame fades to 1.
+  useEffect(() => {
+    if (state !== "opening") return;
+    const id = requestAnimationFrame(() => setState("open"));
+    return () => cancelAnimationFrame(id);
+  }, [state]);
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(closeTimer.current);
+      window.clearTimeout(fadeTimer.current);
+    },
+    [],
+  );
+
+  const style: CSSProperties | undefined =
+    state === "closed"
+      ? undefined
+      : {
+          display: "block",
+          opacity: state === "open" ? 1 : 0,
+          transition: `opacity ${FADE_MS}ms cubic-bezier(0.37, 0, 0.63, 1)`,
+        };
+  const close = useCallback(() => setState("closed"), []);
+  return { style, show, hide, close };
+}
+
+function isActive(item: MainNavItem, pathname: string) {
+  if (item.megaMenu === "products") return pathname.startsWith("/products/");
+  return Boolean(item.href) && item.href !== "/" && pathname.startsWith(item.href!);
+}
+
+export function Header({ navigation }: { navigation: Navigation }) {
+  const pathname = usePathname();
+  const services = useHoverFade();
+  const products = useHoverFade();
+  const fades = { services, products };
+
+  /** Mobile: main menu drawer open, and which full-screen sub-menu panel is open. */
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [panel, setPanel] = useState<MenuName | null>(null);
+
+  // A navigation closes everything (the old site got this for free with full page loads).
+  const [lastPath, setLastPath] = useState(pathname);
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    setMenuOpen(false);
+    setPanel(null);
+    services.close();
+    products.close();
+  }
+
+  useEffect(() => {
+    document.body.classList.toggle("overflow-none", menuOpen);
+    return () => document.body.classList.remove("overflow-none");
+  }, [menuOpen]);
+
+  const closeMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setMenuOpen(false);
+  };
+  const closePanels = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setPanel(null);
+  };
+
+  return (
+    <>
+      <div
+        id="serviceList"
+        className={cx("subMenu", panel === "services" && "active")}
+        style={services.style}
+        onMouseEnter={services.show}
+        onMouseLeave={services.hide}
+      >
+        <div className="container">
+          <div className="row">
+            <div className="col-sm-12">
+              <span className="mobHeading">
+                <a
+                  href="#"
+                  className="closeMenuBtn"
+                  onClick={closePanels}
+                  aria-label="Close services menu"
+                >
+                  X
+                </a>
+                <h4>Services</h4>
+              </span>
+              <div className="row">
+                {navigation.servicesMenu.map((group, i) => (
+                  <div
+                    key={group.title}
+                    className={i === 1 ? "col-sm-4 pl-0 pr-0 mobMenuAdjust" : "col-sm-4"}
+                  >
+                    <div className="topMenu">
+                      <h4>
+                        <Link href={group.href}>
+                          {group.title}
+                          {/* eslint-disable-next-line @next/next/no-img-element -- tiny decorative svg */}
+                          <img src={ARROW} width={12} height={12} alt="" />
+                        </Link>
+                      </h4>
+                      <ul>
+                        {group.items.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div
+        id="productList"
+        className={cx("subMenu", panel === "products" && "active")}
+        style={products.style}
+        onMouseEnter={products.show}
+        onMouseLeave={products.hide}
+      >
+        <div className="container">
+          <div className="row">
+            <div className="col-sm-12">
+              <span className="mobHeading">
+                <a
+                  href="#"
+                  className="closeMenuBtn"
+                  onClick={closePanels}
+                  aria-label="Close products menu"
+                >
+                  X
+                </a>
+                <h4>Products</h4>
+              </span>
+              <div className="row">
+                {navigation.productsMenu.map((column, c) => (
+                  <div key={c} className="col-sm-4">
+                    {column.map((product) =>
+                      product.hidden ? (
+                        <div key={product.title} className="productDropdownList d-none">
+                          <a>
+                            <h4>
+                              {product.title}
+                              {/* eslint-disable-next-line @next/next/no-img-element -- tiny decorative svg */}
+                              <img src={ARROW} width={12} height={12} alt="" className="d-none" />
+                            </h4>
+                            <p>{product.summary}</p>
+                          </a>
+                        </div>
+                      ) : (
+                        <div key={product.title} className="productDropdownList topList">
+                          <Link href={product.href ?? "#"}>
+                            <h4>
+                              {product.title}
+                              {/* eslint-disable-next-line @next/next/no-img-element -- tiny decorative svg */}
+                              <img src={ARROW} width={12} height={12} alt="" />
+                            </h4>
+                            <p>{product.summary}</p>
+                          </Link>
+                        </div>
+                      ),
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <header className="header">
+        <div className="container">
+          <div className="row align-items-center">
+            <div className="col-sm-3">
+              <div className="logo">
+                <Link href="/" aria-label="Jami Partners - Home">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- svg logo */}
+                  <img src={LOGO} alt="" width={230} height={52} />
+                </Link>
+              </div>
+
+              <div
+                id="nav-icon4"
+                className={menuOpen ? "open" : undefined}
+                role="button"
+                tabIndex={0}
+                aria-label="Menu"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((o) => !o)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setMenuOpen((o) => !o);
+                  }
+                }}
+              >
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+            </div>
+            <div className="col-9">
+              <nav className={cx("mainMenu", menuOpen && "openMenu")} aria-label="Main">
+                <div className="mobLogo">
+                  <Link href="/">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- svg logo */}
+                    <img src={LOGO} alt="Jami Partners" />
+                  </Link>
+                  <a href="#" className="closeMenu" onClick={closeMenu} aria-label="Close menu">
+                    X
+                  </a>
+                </div>
+                <ul>
+                  {navigation.mainNav.map((item) => {
+                    const fade = item.megaMenu ? fades[item.megaMenu] : null;
+                    return (
+                      <li
+                        key={item.label}
+                        id={item.megaMenu ? MENU_IDS[item.megaMenu] : undefined}
+                        className={isActive(item, pathname) ? "active" : undefined}
+                        onMouseEnter={fade?.show}
+                        onMouseLeave={fade?.hide}
+                      >
+                        {item.megaMenu && (
+                          <>
+                            <Icon
+                              name="chevron-down"
+                              onClick={() => setPanel(item.megaMenu!)}
+                            />{" "}
+                          </>
+                        )}
+                        {item.popup ? (
+                          <a href="#" className={POPUP_TRIGGERS[item.popup]}>
+                            {item.label}
+                          </a>
+                        ) : item.href ? (
+                          <Link href={item.href}>{item.label}</Link>
+                        ) : (
+                          <a href="#" onClick={(e) => e.preventDefault()}>
+                            {item.label}
+                          </a>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </header>
+    </>
+  );
+}

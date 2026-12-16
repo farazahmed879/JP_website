@@ -24,3 +24,7 @@
     transition: none !important;
   }
 }
+
+/* Delays used on the site (AOS data-aos-delay). */
+.aos-ready [data-aos][data-aos-delay="50"].aos-animate { transition-delay: 50ms; }
+.aos-ready [data-aos][data-aos-delay="100"].aos-animate { transition-delay: 100ms; }

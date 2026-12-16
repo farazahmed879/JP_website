@@ -1,0 +1,108 @@
+"use client";
+
+import { contactLeadSchema } from "@jp/schemas";
+import { Fragment } from "react";
+import { SubmitButton } from "./SubmitButton";
+import { Cf7Form, Field, controlProps, useCf7Form } from "./useCf7Form";
+
+type ContactFormProps = {
+  submitLabel: string;
+  /**
+   * "block": inside a .row (the "Partner With Us" section). "page": the Contact Us page variant
+   * (same, but the message column has .pl-0 and the phone field keeps its margin). "popup": columns
+   * directly in the form, as on the live popup.
+   */
+  layout: "block" | "page" | "popup";
+};
+
+const TEXT = "wpcf7-form-control wpcf7-text";
+const REQUIRED_TEXT = `${TEXT} wpcf7-validates-as-required`;
+
+/** Project enquiry form: the "Partner With Us" block and the "Get In Touch" popup. */
+export function ContactForm({ submitLabel, layout }: ContactFormProps) {
+  const form = useCf7Form(contactLeadSchema, { endpoint: "/api/leads/contact" });
+  const { errors } = form;
+  const inRow = layout !== "popup";
+  const Wrap = inRow ? "div" : Fragment;
+  const wrapProps = inRow ? { className: "row" } : {};
+  const emailClasses = inRow
+    ? "wpcf7-form-control wpcf7-email wpcf7-validates-as-required wpcf7-text wpcf7-validates-as-email"
+    : REQUIRED_TEXT;
+
+  return (
+    <Cf7Form form={form}>
+      <Wrap {...wrapProps}>
+        <div className="col-sm-6">
+          <Field label="Your Full Name" name="fullName" error={errors.fullName}>
+            <input
+              {...controlProps("fullName", "Your Full Name", errors, REQUIRED_TEXT, true)}
+              size={40}
+              maxLength={400}
+              autoComplete="name"
+              placeholder="Enter your name"
+              type="text"
+            />
+          </Field>
+          <Field label="Company Name (Optional)" name="companyName" error={errors.companyName}>
+            <input
+              {...controlProps("companyName", "Company Name (Optional)", errors, TEXT)}
+              size={40}
+              maxLength={400}
+              autoComplete="organization"
+              placeholder="Enter your company name"
+              type="text"
+            />
+          </Field>
+          <Field label="Email Address" name="email" error={errors.email}>
+            <input
+              {...controlProps("email", "Email Address", errors, emailClasses, true)}
+              size={40}
+              maxLength={400}
+              autoComplete="email"
+              placeholder="Enter your work email"
+              type="email"
+            />
+          </Field>
+          <Field
+            label="Phone Number"
+            name="phone"
+            error={errors.phone}
+            className={layout === "page" ? undefined : "mb-0"}
+          >
+            <input
+              {...controlProps("phone", "Phone Number", errors, REQUIRED_TEXT, true)}
+              size={40}
+              maxLength={400}
+              autoComplete="tel"
+              inputMode="tel"
+              placeholder="Enter your phone number"
+              type="text"
+            />
+          </Field>
+        </div>
+        <div className={layout === "page" ? "col-sm-6 pl-0" : "col-sm-6"}>
+          <Field
+            label="Tell Us About The Project (Optional)"
+            name="message"
+            error={errors.message}
+            className="textarea"
+          >
+            <textarea
+              {...controlProps(
+                "message",
+                "Tell Us About The Project (Optional)",
+                errors,
+                "wpcf7-form-control wpcf7-textarea",
+              )}
+              cols={40}
+              rows={10}
+              maxLength={2000}
+              placeholder="Briefly describe your project with us.."
+            />
+          </Field>
+        </div>
+        <SubmitButton label={submitLabel} />
+      </Wrap>
+    </Cf7Form>
+  );
+}

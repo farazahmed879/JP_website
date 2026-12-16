@@ -21,6 +21,14 @@ const rewriteUrls = (css) =>
 
 const plexFont = (css) => css.replace(/(['"])IBM Plex Sans\1/g, "var(--font-plex)");
 
+// Slick rewrote <ul class="giendTopLogos"><li>…</li></ul> at runtime into ul > div.slick-list > … > li,
+// which is invalid HTML. components/ui/Marquee renders a <div> wrapper instead, so drop the `ul`
+// qualifier; the <li> items are now the .slick-slide elements themselves (Slick added that class to them).
+const logoStrip = (css) =>
+  css
+    .replace(/ul\.giendTopLogos \.slick-track li\b/g, ".giendTopLogos .slick-track .slick-slide")
+    .replace(/ul\.giendTopLogos/g, ".giendTopLogos");
+
 // The 3 Font Awesome chevrons drawn by CSS (content "\f054") become an SVG mask.
 const mask =
   "background-color: currentColor; -webkit-mask: var(--icon-chevron-right) no-repeat center / contain; mask: var(--icon-chevron-right) no-repeat center / contain;";
@@ -62,7 +70,7 @@ for (const [file, from, to, what] of parts) {
   const chunk = lines.slice(from - 1, to).join("\n");
   const out =
     header(`jamipartner-child/style.css lines ${from}-${to}: ${what}`) +
-    tidy(plexFont(rewriteUrls(stripComments(chunk))));
+    tidy(logoStrip(plexFont(rewriteUrls(stripComments(chunk)))));
   writeFileSync(join(outDir, "legacy", file), out);
 }
 

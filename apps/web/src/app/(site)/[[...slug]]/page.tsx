@@ -1,0 +1,45 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { SectionRenderer } from "@/components/sections/SectionRenderer";
+import { getAllPageSlugs, getPage } from "@/content";
+
+type Props = { params: Promise<{ slug?: string[] }> };
+
+/** Every page is pre-rendered at build time; unknown URLs are a 404. */
+export const dynamicParams = false;
+
+export async function generateStaticParams() {
+  return (await getAllPageSlugs()).map((slug) => ({ slug }));
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug = [] } = await params;
+  const page = await getPage(slug);
+  if (!page) return {};
+  const path = `/${page.slug}`;
+  return {
+    // The home page title is used as-is; other pages get "<title> – Jami Partners".
+    title: page.slug ? page.seo.title : { absolute: page.seo.title },
+    description: page.seo.description,
+    alternates: { canonical: path },
+    openGraph: {
+      title: page.seo.title,
+      description: page.seo.description,
+      url: path,
+      type: "website",
+      ...(page.seo.ogImage ? { images: [page.seo.ogImage] } : {}),
+    },
+  };
+}
+
+export default async function SitePage({ params }: Props) {
+  const { slug = [] } = await params;
+  const page = await getPage(slug);
+  if (!page) notFound();
+
+  return (
+    <main className={page.wrapperClass}>
+      <SectionRenderer sections={page.sections} path={`/${page.slug}`} />
+    </main>
+  );
+}

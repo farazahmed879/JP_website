@@ -1,0 +1,386 @@
+import { z } from "zod";
+import { imageSchema, multiline } from "./common";
+
+/**
+ * Sections of the inner pages (services, company, clients, contact, products).
+ *
+ * Text conventions (rendered by <Lines>/<Rich>, never as HTML):
+ * - "\n" is a line break;
+ * - `rich` fields may wrap words in **double asterisks** for the emphasis the live site had
+ *   (rendered as <b>, <strong> or <span>, whichever that element used).
+ */
+const base = {
+  id: z.string(),
+  hidden: z.boolean().optional(),
+};
+
+/** In-page anchor (`id` attribute) that the product pages' sub-navigation scrolls to. */
+const anchor = z.string().optional();
+const rich = z.string();
+const iconItem = z.object({ icon: imageSchema, label: multiline });
+
+// ---------- page banners ----------
+
+/** Banner with breadcrumb used by Services, Our Company, Clients & Partners and Contact Us. */
+export const pageBannerSection = z.object({
+  ...base,
+  type: z.literal("pageBanner"),
+  /** Theme modifier classes after `servBanner`, e.g. "whiteText righBg". */
+  variant: z.string(),
+  background: z.string(),
+  breadcrumb: z.object({
+    label: z.string(),
+    bold: z.boolean().optional(),
+    /** Black home icon + `.black` (for light banners). */
+    dark: z.boolean().optional(),
+    className: z.string().optional(),
+  }),
+  /** Bootstrap column for the text, e.g. "col-sm-7". */
+  column: z.string(),
+  alignCenter: z.boolean().optional(),
+  eyebrow: z.string().optional(),
+  title: multiline,
+  text: multiline.optional(),
+  buttonLabel: z.string().optional(),
+});
+
+/** Product pages: breadcrumb strip + full-width banner. */
+export const productBannerSection = z.object({
+  ...base,
+  type: z.literal("productBanner"),
+  crumbs: z.array(z.string()),
+  variant: z.string(),
+  background: z.string(),
+  infoClass: z.string().optional(),
+  logo: imageSchema.optional(),
+  eyebrow: z.string(),
+  title: z.string().optional(),
+  byline: z.string(),
+});
+
+// ---------- services ----------
+
+export const serviceTabsSection = z.object({
+  ...base,
+  type: z.literal("serviceTabs"),
+  heading: z.string(),
+  tabs: z.array(
+    z.object({
+      /** Also the ?tab= value used by the menu links (tab1, tab2, tab3). */
+      key: z.string(),
+      label: z.string(),
+      icon: imageSchema,
+      activeIcon: imageSchema,
+      heading: multiline,
+      text: z.string(),
+      itemIcon: imageSchema,
+      /** The first tab's items were <span>s, the others <a>s (they look different). */
+      itemTag: z.enum(["span", "a"]),
+      items: z.array(z.string()),
+    }),
+  ),
+});
+
+/** Full-width image band with an optional text box and button (.focusedSec). */
+export const focusBannerSection = z.object({
+  ...base,
+  type: z.literal("focusBanner"),
+  variant: z.string().optional(),
+  background: z.string(),
+  /** Inline heights the live markup had (px). */
+  sectionHeight: z.number().optional(),
+  rowHeight: z.number().optional(),
+  heading: z.string().optional(),
+  text: multiline.optional(),
+  button: z
+    .object({
+      label: z.string(),
+      popup: z.enum(["general", "partner"]),
+    })
+    .optional(),
+});
+
+// ---------- clients & partners ----------
+
+export const clientGridSection = z.object({
+  ...base,
+  type: z.literal("clientGrid"),
+  variant: z.string().optional(),
+  heading: z.string(),
+  clients: z.array(
+    z.object({
+      logo: imageSchema,
+      hoverLogo: imageSchema,
+      /** width/height attributes printed on the logos, as on the live site. */
+      size: z.object({ width: z.number(), height: z.number() }).optional(),
+      name: multiline,
+      text: z.string(),
+    }),
+  ),
+});
+
+// ---------- our company ----------
+
+export const storyValuesSection = z.object({
+  ...base,
+  type: z.literal("storyValues"),
+  eyebrow: z.string(),
+  heading: z.string(),
+  text: z.string(),
+  valuesTitle: z.string(),
+  values: z.array(z.object({ icon: imageSchema, title: z.string(), text: z.string() })),
+});
+
+export const beliefsSection = z.object({
+  ...base,
+  type: z.literal("beliefs"),
+  eyebrow: z.string(),
+  items: z.array(z.object({ title: z.string(), text: multiline })),
+});
+
+export const principlesSection = z.object({
+  ...base,
+  type: z.literal("principles"),
+  eyebrow: z.string(),
+  heading: multiline,
+  /** Three columns of boxes. */
+  columns: z.array(z.array(z.object({ icon: imageSchema, title: z.string(), text: z.string() }))),
+});
+
+export const whyWorkSection = z.object({
+  ...base,
+  type: z.literal("whyWork"),
+  eyebrow: z.string(),
+  /** **x** = <strong>. */
+  heading: rich,
+  text: z.string(),
+  accordionTitle: z.string(),
+  items: z.array(z.object({ title: z.string(), points: z.array(z.string()) })),
+});
+
+export const serviceAccordionSection = z.object({
+  ...base,
+  type: z.literal("serviceAccordion"),
+  heading: z.string(),
+  text: z.string(),
+  items: z.array(
+    z.object({
+      icon: imageSchema,
+      title: z.string(),
+      summary: z.string(),
+      points: z.array(z.string()),
+    }),
+  ),
+});
+
+// ---------- contact us ----------
+
+export const contactPageFormSection = z.object({
+  ...base,
+  type: z.literal("contactPageForm"),
+  heading: z.string(),
+  text: z.string(),
+  locationTitle: z.string(),
+  /** Address; the last part differs on desktop/mobile. */
+  address: multiline,
+  addressDesktop: z.string(),
+  addressMobile: z.string(),
+  submitLabel: z.string(),
+});
+
+// ---------- products ----------
+
+export const productNavSection = z.object({
+  ...base,
+  type: z.literal("productNav"),
+  items: z.array(z.object({ target: z.string(), label: z.string() })),
+});
+
+/** Product intro (.touchSecurSec): heading, text, optional image, feature lists and note. */
+export const productIntroSection = z.object({
+  ...base,
+  type: z.literal("productIntro"),
+  anchor,
+  variant: z.string().optional(),
+  column: z.string(),
+  eyebrow: z.string(),
+  heading: z.string(),
+  text: z.string(),
+  image: imageSchema.optional(),
+  features: z
+    .array(z.object({ icon: imageSchema, title: z.string(), points: z.array(z.string()) }))
+    .optional(),
+  /** **x** = <b>. */
+  note: rich.optional(),
+});
+
+export const logoRowSection = z.object({
+  ...base,
+  type: z.literal("logoRow"),
+  title: z.string(),
+  logos: z.array(imageSchema),
+});
+
+export const moduleCardsSection = z.object({
+  ...base,
+  type: z.literal("moduleCards"),
+  anchor,
+  eyebrow: z.string(),
+  heading: z.string(),
+  cards: z.array(z.object({ title: multiline, text: z.string() })),
+});
+
+export const challengeCardsSection = z.object({
+  ...base,
+  type: z.literal("challengeCards"),
+  anchor,
+  eyebrow: z.string(),
+  /** text: **x** = <b>. */
+  cards: z.array(z.object({ icon: imageSchema, title: z.string(), text: rich })),
+});
+
+const featureGroup = z.object({ title: z.string().optional(), items: z.array(iconItem) });
+
+/** Biometric 4-finger block (.biomatSec). */
+export const fingerprintFeaturesSection = z.object({
+  ...base,
+  type: z.literal("fingerprintFeatures"),
+  anchor,
+  image: imageSchema,
+  eyebrow: z.string(),
+  heading: z.string(),
+  text: multiline,
+  groups: z.array(featureGroup),
+});
+
+/** Biometric facial verification block (.faceSec). */
+export const faceFeaturesSection = z.object({
+  ...base,
+  type: z.literal("faceFeatures"),
+  anchor,
+  image: imageSchema,
+  eyebrow: z.string(),
+  heading: z.string(),
+  text: z.string(),
+  listTitle: z.string(),
+  items: z.array(iconItem),
+});
+
+/** Centered heading + one image (.verificationSec, .idcClientele). */
+export const imageBlockSection = z.object({
+  ...base,
+  type: z.literal("imageBlock"),
+  anchor,
+  className: z.string(),
+  eyebrow: z.string(),
+  image: imageSchema,
+  size: z.object({ width: z.number(), height: z.number() }).optional(),
+});
+
+export const ocrFeaturesSection = z.object({
+  ...base,
+  type: z.literal("ocrFeatures"),
+  eyebrow: z.string(),
+  heading: z.string(),
+  text: z.string(),
+  image: imageSchema,
+  features: featureGroup,
+  technical: featureGroup,
+  flowTitle: z.string(),
+  flowImage: imageSchema,
+});
+
+export const productStatsSection = z.object({
+  ...base,
+  type: z.literal("productStats"),
+  eyebrow: z.string(),
+  heading: multiline,
+  text: z.string(),
+  image: imageSchema,
+  stats: z.array(z.object({ value: z.string(), label: multiline })),
+});
+
+export const marketGapSection = z.object({
+  ...base,
+  type: z.literal("marketGap"),
+  anchor,
+  eyebrow: z.string(),
+  heading: z.string(),
+  bulletIcon: imageSchema,
+  points: z.array(z.string()),
+  quoteImage: imageSchema,
+  quoteTitle: z.string(),
+  /** **x** = highlighted <span>. */
+  quoteText: rich,
+});
+
+export const purposeSection = z.object({
+  ...base,
+  type: z.literal("purpose"),
+  anchor,
+  eyebrow: z.string(),
+  /** **x** = <b>. */
+  heading: rich,
+  text: z.string(),
+  image: imageSchema,
+  items: z.array(iconItem),
+});
+
+const pmsBox = z.object({
+  /** Bootstrap column classes, e.g. "col-sm-8 offset-4". */
+  column: z.string(),
+  boxClass: z.string(),
+  image: imageSchema,
+  title: multiline.optional(),
+  /** **x** = <b>. Empty = image-only box. */
+  paragraphs: z.array(rich),
+});
+
+export const coreBenefitsSection = z.object({
+  ...base,
+  type: z.literal("coreBenefits"),
+  anchor,
+  eyebrow: z.string(),
+  /** **x** = <b>. */
+  heading: rich,
+  text: z.string(),
+  boxes: z.array(pmsBox),
+  halfBoxes: z.array(pmsBox),
+});
+
+export const idcServicesSection = z.object({
+  ...base,
+  type: z.literal("idcServices"),
+  anchor,
+  eyebrow: z.string(),
+  items: z.array(iconItem),
+  image: imageSchema,
+});
+
+export const innerSections = [
+  pageBannerSection,
+  productBannerSection,
+  serviceTabsSection,
+  focusBannerSection,
+  clientGridSection,
+  storyValuesSection,
+  beliefsSection,
+  principlesSection,
+  whyWorkSection,
+  serviceAccordionSection,
+  contactPageFormSection,
+  productNavSection,
+  productIntroSection,
+  logoRowSection,
+  moduleCardsSection,
+  challengeCardsSection,
+  fingerprintFeaturesSection,
+  faceFeaturesSection,
+  imageBlockSection,
+  ocrFeaturesSection,
+  productStatsSection,
+  marketGapSection,
+  purposeSection,
+  coreBenefitsSection,
+  idcServicesSection,
+] as const;

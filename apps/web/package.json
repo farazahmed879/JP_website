@@ -2,18 +2,22 @@
   "name": "@jp/web",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev --webpack --port 3000",
     "build": "next build --webpack",
     "start": "next start --port 3000",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "media:manifest": "node scripts/gen-media-manifest.mjs"
   },
   "dependencies": {
     "@jp/schemas": "workspace:*",
     "next": "16.5.2",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
@@ -21,6 +25,7 @@
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.2",
+    "image-size": "2.3.0",
     "sass": "1.109.0",
     "typescript": "6.0.3"
   }

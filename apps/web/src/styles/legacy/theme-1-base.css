@@ -238,28 +238,28 @@ footer.footer .col-5:before { content: ''; position: absolute; left: 50px; top: 
     padding-top: 50px;
 }
 
-ul.giendTopLogos {
+.giendTopLogos {
     margin-bottom: 50px;
 }
 
-ul.giendTopLogos .slick-track {
+.giendTopLogos .slick-track {
     display: flex;
     align-items: center;
 }
 
-ul.giendTopLogos .slick-slide {
+.giendTopLogos .slick-slide {
     padding: 0 50px;
     box-sizing: border-box;
 }
 
-ul.giendTopLogos .slick-slide > div {
+.giendTopLogos .slick-slide > div {
     height: 100px;
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
-ul.giendTopLogos .slick-slide img {
+.giendTopLogos .slick-slide img {
     display: block;
     width: auto;
     height: auto;

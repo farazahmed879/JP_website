@@ -1,0 +1,198 @@
+"use client";
+
+import { HONEYPOT_FIELD, REQUIRED_MESSAGE } from "@jp/schemas";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import type { z } from "zod";
+
+/** Form states, named like Contact Form 7's form classes (the theme CSS may target them). */
+export type FormStatus = "init" | "submitting" | "invalid" | "sent" | "failed";
+
+const MESSAGES: Record<Exclude<FormStatus, "init" | "submitting">, string> = {
+  sent: "Thank you for your message. It has been sent.",
+  invalid: "One or more fields have an error. Please check and try again.",
+  failed: "There was an error trying to send your message. Please try again later.",
+};
+
+type Options = {
+  /** API endpoint (forwarded to Express by Next.js). */
+  endpoint: string;
+  /** Send as multipart/form-data (file uploads) instead of JSON. */
+  multipart?: boolean;
+  /** Extra client-side checks that the schema cannot express (e.g. file type/size). */
+  extraValidate?: (form: HTMLFormElement) => Record<string, string>;
+};
+
+/**
+ * Contact Form 7 behaviour without WordPress: validates with the shared Zod schema, shows the
+ * same error tips, posts to the API, and resets on success.
+ */
+export function useCf7Form(schema: z.ZodType, { endpoint, multipart, extraValidate }: Options) {
+  const [status, setStatus] = useState<FormStatus>("init");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const attempted = useRef(false);
+
+  const validate = (form: HTMLFormElement) => {
+    const data = new FormData(form);
+    const values: Record<string, string> = {};
+    for (const [key, value] of data.entries()) if (typeof value === "string") values[key] = value;
+
+    const found: Record<string, string> = {};
+    const result = schema.safeParse(values);
+    if (!result.success) {
+      for (const issue of result.error.issues) {
+        const key = String(issue.path[0] ?? "");
+        if (!key || found[key]) continue;
+        found[key] = (values[key] ?? "").trim() === "" ? REQUIRED_MESSAGE : issue.message;
+      }
+    }
+    Object.assign(found, extraValidate?.(form));
+    return { values, found, data };
+  };
+
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (status === "submitting") return; // no double submits
+    const form = e.currentTarget;
+    attempted.current = true;
+    const { values, found, data } = validate(form);
+    setErrors(found);
+    if (Object.keys(found).length > 0) {
+      setStatus("invalid");
+      form.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
+      return;
+    }
+
+    setStatus("submitting");
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        ...(multipart
+          ? { body: data }
+          : { body: JSON.stringify(values), headers: { "Content-Type": "application/json" } }),
+      });
+      if (res.ok) {
+        form.reset();
+        attempted.current = false;
+        setErrors({});
+        setStatus("sent");
+        return;
+      }
+      // The API returns field errors in the same shape when its own validation fails.
+      const body = (await res.json().catch(() => null)) as {
+        error?: { details?: Record<string, string> };
+      } | null;
+      if (res.status === 400 && body?.error?.details) {
+        setErrors(body.error.details);
+        setStatus("invalid");
+        return;
+      }
+      setStatus("failed");
+    } catch {
+      setStatus("failed");
+    }
+  };
+
+  /** After the first submit attempt, re-check fields as the user fixes them (like CF7). */
+  const onChange = (e: FormEvent<HTMLFormElement>) => {
+    if (!attempted.current) return;
+    setErrors(validate(e.currentTarget).found);
+  };
+
+  const message = status === "init" || status === "submitting" ? "" : MESSAGES[status];
+  return { status, errors, message, onSubmit, onChange };
+}
+
+type Cf7FormProps = {
+  form: ReturnType<typeof useCf7Form>;
+  ariaLabel?: string;
+  multipart?: boolean;
+  children: ReactNode;
+};
+
+/** The wrapper markup Contact Form 7 produced, so the theme's form CSS applies unchanged. */
+export function Cf7Form({ form, ariaLabel = "Contact form", multipart, children }: Cf7FormProps) {
+  const errorList = Object.values(form.errors);
+  return (
+    <div className="wpcf7 js" lang="en-US" dir="ltr">
+      <div className="screen-reader-response">
+        <p role="status" aria-live="polite" aria-atomic="true">
+          {form.message}
+        </p>
+        <ul>
+          {errorList.map((msg, i) => (
+            <li key={i}>{msg}</li>
+          ))}
+        </ul>
+      </div>
+      <form
+        className={`wpcf7-form ${form.status}`}
+        aria-label={ariaLabel}
+        noValidate
+        data-status={form.status}
+        encType={multipart ? "multipart/form-data" : undefined}
+        onSubmit={form.onSubmit}
+        onChange={form.onChange}
+      >
+        <fieldset className="hidden-fields-container">
+          {/* Honeypot: hidden from people, filled in by bots; the API rejects it. */}
+          <input
+            type="text"
+            name={HONEYPOT_FIELD}
+            tabIndex={-1}
+            autoComplete="off"
+            defaultValue=""
+          />
+        </fieldset>
+        {children}
+        <div className="wpcf7-response-output" aria-hidden="true">
+          {form.message}
+        </div>
+      </form>
+    </div>
+  );
+}
+
+type FieldProps = {
+  label: string;
+  name: string;
+  error?: string;
+  className?: string;
+  children: ReactNode;
+};
+
+/** One labelled field: `.field > p (label) + p > span.wpcf7-form-control-wrap > control`. */
+export function Field({ label, name, error, className, children }: FieldProps) {
+  return (
+    <div className={className ? `field ${className}` : "field"}>
+      <p>{label}</p>
+      <p>
+        <span className="wpcf7-form-control-wrap" data-name={name}>
+          {children}
+          {error && (
+            <span className="wpcf7-not-valid-tip" aria-hidden="true">
+              {error}
+            </span>
+          )}
+        </span>
+      </p>
+    </div>
+  );
+}
+
+/** Classes + ARIA for a control, adding CF7's invalid state. */
+export function controlProps(
+  name: string,
+  label: string,
+  errors: Record<string, string>,
+  classes: string,
+  required = false,
+) {
+  const invalid = Boolean(errors[name]);
+  return {
+    name,
+    "aria-label": label,
+    "aria-required": required || undefined,
+    "aria-invalid": invalid,
+    className: invalid ? `${classes} wpcf7-not-valid` : classes,
+  };
+}

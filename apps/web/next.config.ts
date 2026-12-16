@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { legacyRedirects } from "./src/content/routes.ts";
 
 const apiInternalUrl = process.env.API_INTERNAL_URL ?? "http://localhost:4100";
 
@@ -25,6 +26,7 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@jp/schemas"],
   images: {
     formats: ["image/avif", "image/webp"],
+    qualities: [85],
     minimumCacheTTL: 60 * 60 * 24 * 30,
   },
   async headers() {
@@ -39,6 +41,14 @@ const nextConfig: NextConfig = {
         ],
       },
     ];
+  },
+  async redirects() {
+    // Old WordPress URLs (with or without the trailing slash) -> clean URLs, 301.
+    return legacyRedirects.map(([source, destination]) => ({
+      source: `${source}{/}?`,
+      destination,
+      statusCode: 301,
+    }));
   },
   async rewrites() {
     // Browser only ever talks to this origin: first-party cookies, no CORS.

@@ -6,6 +6,8 @@ type MarqueeProps = {
   secondsPerItem?: number;
   /** Scroll left-to-right (Slick `rtl: true`). */
   reverse?: boolean;
+  /** Slick centerMode padding on the list (default centerPadding was "50px"). */
+  listPadding?: string;
   label?: string;
   children: ReactNode;
 };
@@ -13,12 +15,14 @@ type MarqueeProps = {
 /**
  * Continuous logo strip with zero JavaScript (replaces Slick with autoplaySpeed: 0 and linear
  * easing). Items are rendered twice and the track slides by 50%, so the loop is seamless.
- * Keeps Slick's class names so the ported theme CSS applies. Pauses for reduced-motion users.
+ * Same structure Slick produced (list > track > .slick-slide > item) so the theme CSS applies.
+ * Pauses for reduced-motion users.
  */
 export function Marquee({
   className,
   secondsPerItem = 8,
   reverse = false,
+  listPadding = "0px 50px",
   label,
   children,
 }: MarqueeProps) {
@@ -33,13 +37,13 @@ export function Marquee({
         aria-hidden={hidden || undefined}
         inert={hidden || undefined}
       >
-        <div>{item}</div>
+        {item}
       </div>
     ));
 
   return (
     <div className={`${className} slick-initialized slick-slider`} role="region" aria-label={label}>
-      <div className="slick-list">
+      <div className="slick-list" style={{ padding: listPadding }}>
         <div
           className={`slick-track jp-marquee-track${reverse ? " is-reverse" : ""}`}
           style={style}
