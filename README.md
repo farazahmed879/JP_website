@@ -110,12 +110,16 @@ Fields that only control layout are grouped under "Advanced".
 
 ## Docker (production)
 
-Two images, built from the repo root, and `docker-compose.yml` to run them:
+**Production runs as a Portainer stack:** `deploy/portainer-stack.yml`, read from GitHub. It uses
+images from Docker Hub (pushed with `deploy/build-images.ps1`) and Caddy in front for HTTPS. The
+steps are in [DEPLOY.md](DEPLOY.md).
 
-| Service | Image              | Dockerfile            | Port                         |
-| ------- | ------------------ | --------------------- | ---------------------------- |
-| `web`   | `jamipartners/web` | `apps/web/Dockerfile` | 3000, published on 127.0.0.1 |
-| `api`   | `jamipartners/api` | `apps/api/Dockerfile` | 4100, internal only          |
+Two images, built from the repo root. `docker-compose.yml` builds and runs them on any Docker host:
+
+| Service  | Image              | Dockerfile            | Port                         |
+| -------- | ------------------ | --------------------- | ---------------------------- |
+| `jp-web` | `jamipartners/web` | `apps/web/Dockerfile` | 3000, published on 127.0.0.1 |
+| `jp-api` | `jamipartners/api` | `apps/api/Dockerfile` | 4100, internal only          |
 
 ```bash
 cp .env.example .env   # then fill in production values (see below)
@@ -128,13 +132,13 @@ docker compose logs -f
   `JWT_ACCESS_SECRET`, `REVALIDATE_SECRET` (both random, 32+ characters). The compose file sets
   `NODE_ENV`, ports and internal URLs itself. Secrets are read when the containers start and are
   never copied into an image.
-- **Build-time values:** `NEXT_PUBLIC_SITE_URL` and `SEARCH_INDEXING` are baked into the web
-  image (canonical URLs, sitemap, security policy). Run `docker compose build` again after
-  changing them.
+- **No address in the image:** the web container reads the site address (`SITE_URL`, set from
+  `NEXT_PUBLIC_SITE_URL`) and `SEARCH_INDEXING` when it starts, so one image runs on any address.
+  Auth cookies are Secure (`__Host-` prefix) whenever that address is https.
 - The site is built without the API. Each page is rendered on its first request, then cached until
   it is published again.
 - **First admin** (only on an empty database):
-  `docker compose run --rm -e SEED_ADMIN_EMAIL=admin -e SEED_ADMIN_PASSWORD='starter-password' api node dist/seed.js`
+  `docker compose run --rm -e SEED_ADMIN_EMAIL=admin -e SEED_ADMIN_PASSWORD='starter-password' jp-api node dist/seed.js`
 - **Uploads** (images and CVs) are kept in the `storage` volume. Back it up together with the
   database.
 - **HTTPS:** put Caddy or another reverse proxy in front of `127.0.0.1:3000`. The web container

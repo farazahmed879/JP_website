@@ -37,3 +37,6 @@ Thumbs.db
 
 # uploaded media and CVs (local dev)
 /storage/
+
+# image exports from deploy/build-images.ps1
+/deploy/out/

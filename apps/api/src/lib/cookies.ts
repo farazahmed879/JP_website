@@ -1,16 +1,19 @@
 import type { CookieOptions, Request, Response } from "express";
-import { isProd } from "../env";
+import { siteOrigin } from "../env";
 import { ACCESS_TTL_SECONDS, REFRESH_TTL_SECONDS } from "./tokens";
 
 /**
  * Auth cookies. httpOnly (no JavaScript access), SameSite=Strict (not sent from other sites),
- * Secure in production. The `__Host-` prefix additionally pins them to this host and path "/".
+ * Secure whenever the site runs on https. The `__Host-` prefix additionally pins them to this host
+ * and path "/". On a plain-http address (local development, or a server tested by IP before HTTPS
+ * is set up) browsers would drop Secure cookies, so they are sent without it there.
  */
-const prefix = isProd ? "__Host-" : "";
+const secure = siteOrigin.startsWith("https://");
+const prefix = secure ? "__Host-" : "";
 export const ACCESS_COOKIE = `${prefix}jp_at`;
 export const REFRESH_COOKIE = `${prefix}jp_rt`;
 
-const base: CookieOptions = { httpOnly: true, secure: isProd, sameSite: "strict", path: "/" };
+const base: CookieOptions = { httpOnly: true, secure, sameSite: "strict", path: "/" };
 
 /**
  * `persistent` ("Remember me"): the refresh cookie survives a browser restart. Otherwise it is a

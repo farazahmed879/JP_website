@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { siteConfig } from "@/lib/site";
 
 /**
  * Default social sharing image (1200×630), used by pages without their own "Social sharing image".
@@ -44,9 +43,7 @@ export async function GET() {
             background: "linear-gradient(90deg, #7dba28, #0ca539)",
           }}
         />
-        <div style={{ fontSize: 26, color: "#4a4f49" }}>
-          {`${new URL(siteConfig.url).host} · Dubai, UAE`}
-        </div>
+        <div style={{ fontSize: 26, color: "#4a4f49" }}>{"jamipartners.com · Dubai, UAE"}</div>
       </div>
     </div>,
     { width: 1200, height: 630 },

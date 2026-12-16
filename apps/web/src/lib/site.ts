@@ -2,7 +2,15 @@
 export const siteConfig = {
   name: "Jami Partners",
   legalName: "Jami Partners",
-  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/+$/, ""),
+  /**
+   * Public URL of the site. SITE_URL is read when the server starts (Docker: set by the stack), so one
+   * image works on any address; NEXT_PUBLIC_SITE_URL from .env is the fallback in local development.
+   */
+  url: (
+    process.env.SITE_URL ||
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    "http://localhost:3000"
+  ).replace(/\/+$/, ""),
   description:
     "Jami Partners is a technology execution partner headquartered in Dubai: software development, enterprise platform implementation, resource augmentation and products for biometrics and pool management.",
   logo: "/assets/images/jp_logo.svg",

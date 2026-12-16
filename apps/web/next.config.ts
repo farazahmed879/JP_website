@@ -46,10 +46,8 @@ const csp = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  // Only for an https site (a production build tried on http://localhost must keep working).
-  ...(process.env.NEXT_PUBLIC_SITE_URL?.startsWith("https://")
-    ? ["upgrade-insecure-requests"]
-    : []),
+  // No upgrade-insecure-requests: everything is loaded from this origin with relative URLs, and the
+  // same image must also work over plain http (e.g. tested by IP before the domain is connected).
 ].join("; ");
 
 /** Security headers for every response. */

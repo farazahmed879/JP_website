@@ -1,7 +1,9 @@
 # syntax=docker/dockerfile:1
 # Next.js site and admin panel (standalone server). Build from the repo root:
-#   docker build -f apps/web/Dockerfile --build-arg NEXT_PUBLIC_SITE_URL=https://jamipartners.com -t jamipartners/web .
+#   docker build -f apps/web/Dockerfile -t jamipartners/web .
 # The API is not needed during the build: pages are rendered on their first request and cached.
+# The site address is not baked in: it comes from SITE_URL when the container starts, so the same
+# image runs on an IP address, a staging subdomain or jamipartners.com.
 
 ARG NODE_IMAGE=node:26-alpine
 
@@ -21,17 +23,12 @@ COPY tsconfig.base.json ./
 COPY packages/schemas packages/schemas
 COPY apps/web apps/web
 
-# Baked in at build time: canonical URLs, sitemap, Open Graph, CSP, robots.txt and the /api
-# rewrite target. Rebuild the image when one of them changes.
-ARG NEXT_PUBLIC_SITE_URL
-ARG SEARCH_INDEXING=on
-ARG API_INTERNAL_URL=http://api:4100
+# The /api rewrite target is fixed at build time (service name jp-api in the stack).
+# NEXT_PUBLIC_SITE_URL must stay unset here: Next.js would bake it into the build.
+ARG API_INTERNAL_URL=http://jp-api:4100
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
-    NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL} \
-    SEARCH_INDEXING=${SEARCH_INDEXING} \
     API_INTERNAL_URL=${API_INTERNAL_URL}
-RUN test -n "$NEXT_PUBLIC_SITE_URL" || { echo "Build arg NEXT_PUBLIC_SITE_URL is required"; exit 1; }
 RUN pnpm --filter @jp/web build
 
 FROM ${NODE_IMAGE} AS runtime
