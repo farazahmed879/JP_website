@@ -1,54 +1,74 @@
-# NOT FOR PORTAINER: paste deploy/portainer-stack.yml there instead (this file needs the source
-# code and a .env file next to it).
+# Portainer stack for jamipartners.com: Stacks > Add stack > Repository, Compose path
+# docker-compose.yml (Portainer's default). See DEPLOY.md.
+# To build the images yourself and run them without Docker Hub, use docker-compose.build.yml.
 #
-# Production stack: the Next.js site (jp-web) and the Express API (jp-api). MongoDB is Atlas (DATABASE_URL).
+# Images come from Docker Hub (farazshaikh879/jp-api, farazshaikh879/jp-web), pushed from a PC with
+# deploy/build-images.ps1 -Push. Nothing is built on the server.
 #
-#   docker compose build
-#   docker compose up -d
+# Only Caddy is reachable from the internet. SITE_ADDRESS ":80" (default) serves plain HTTP on the
+# server's IP; set it to the domain (DNS pointing here) and Caddy gets and renews HTTPS by itself.
+# MongoDB is Atlas (DATABASE_URL).
 #
-# Settings come from .env next to this file (see .env.example). The values below override it.
-# jp-web is published on 127.0.0.1 only: put Caddy (or another reverse proxy with HTTPS) in front.
-# It must not be reachable directly, because the API takes the visitor's IP from the
-# X-Forwarded-For header that the proxy sets (rate limits and the activity log use it).
-
-name: jamipartners
+# Environment variables (Portainer > stack > Environment variables):
+#   NEXT_PUBLIC_SITE_URL  the address people open: http://<server-ip> now, https://jamipartners.com later
+#   SITE_ADDRESS          :80 now (default), jamipartners.com once DNS points to this server
+#   DATABASE_URL          MongoDB Atlas connection string
+#   JWT_ACCESS_SECRET     random, 32+ characters
+#   REVALIDATE_SECRET     random, 32+ characters
+#   optional: IMAGE_TAG (default latest), SEARCH_INDEXING (off for tests), HTTP_PORT (80),
+#             HTTPS_PORT (443), LOG_LEVEL
 
 services:
   jp-api:
-    build:
-      context: .
-      dockerfile: apps/api/Dockerfile
-    image: jamipartners/api:latest
+    image: farazshaikh879/jp-api:${IMAGE_TAG:-latest}
+    pull_policy: always
     restart: unless-stopped
-    env_file: .env
     environment:
       NODE_ENV: production
       API_PORT: "4100"
       WEB_INTERNAL_URL: http://jp-web:3000
       STORAGE_DIR: /data/storage
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?set NEXT_PUBLIC_SITE_URL}
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:?set REVALIDATE_SECRET}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
     volumes:
+      # uploaded images (public) and CVs (private): back this volume up
       - storage:/data/storage
-    # not published: only jp-web talks to it, over the internal network
 
   jp-web:
-    build:
-      context: .
-      dockerfile: apps/web/Dockerfile
-      args:
-        API_INTERNAL_URL: http://jp-api:4100
-    image: jamipartners/web:latest
+    image: farazshaikh879/jp-web:${IMAGE_TAG:-latest}
+    pull_policy: always
     restart: unless-stopped
-    env_file: .env
     environment:
       NODE_ENV: production
       API_INTERNAL_URL: http://jp-api:4100
-      SITE_URL: ${NEXT_PUBLIC_SITE_URL:?set NEXT_PUBLIC_SITE_URL in .env}
-    ports:
-      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+      SITE_URL: ${NEXT_PUBLIC_SITE_URL:?set NEXT_PUBLIC_SITE_URL}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:?set REVALIDATE_SECRET}
+      SEARCH_INDEXING: ${SEARCH_INDEXING:-on}
+    # No published port: only Caddy reaches it. The API trusts the visitor IP in the
+    # X-Forwarded-For header that Caddy sets (sign-in rate limits, activity log).
     depends_on:
       jp-api:
         condition: service_healthy
 
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    # ":80" -> plain HTTP; a domain -> automatic HTTPS (Let's Encrypt) plus a redirect from HTTP.
+    command: caddy reverse-proxy --from ${SITE_ADDRESS:-:80} --to jp-web:3000
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp" # HTTP/3
+    volumes:
+      - caddy_data:/data # HTTPS certificates
+      - caddy_config:/config
+    depends_on:
+      - jp-web
+
 volumes:
-  # uploaded images (public) and CVs (private); back this up
   storage:
+  caddy_data:
+  caddy_config:

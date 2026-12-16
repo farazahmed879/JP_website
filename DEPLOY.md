@@ -2,7 +2,7 @@
 
 The setup:
 
-- **Portainer** reads the stack file from GitHub (`deploy/portainer-stack.yml`).
+- **Portainer** reads the stack file from GitHub (`docker-compose.yml` in the repo root).
 - **Docker Hub** holds the images (`farazshaikh879/jp-api`, `farazshaikh879/jp-web`), pushed from a PC.
   Nothing is built on the server.
 - **Caddy** is the only container reachable from the internet (ports 80/443). It serves plain HTTP on
@@ -49,7 +49,7 @@ domain then needs that other proxy instead (see section 5).
    - Build method: **Repository**
    - Repository URL: `https://github.com/farazahmed879/JP_website`
    - Repository reference: `refs/heads/main`
-   - Compose path: `deploy/portainer-stack.yml`
+   - Compose path: `docker-compose.yml` (the default)
    - Authentication: on. Username `farazahmed879`, password = the token.
 3. **Environment variables** > **Advanced mode**, paste and fill in:
 
