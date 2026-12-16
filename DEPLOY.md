@@ -167,7 +167,7 @@ SEED_ADMIN_EMAIL=admin SEED_ADMIN_PASSWORD='temporary-password' node dist/seed.j
 | Page doesn’t load at all                                      | `caddy` not running, or the DigitalOcean firewall blocks the port.                                                        |
 | Saving in `/admin` or sending a form gives **403**            | `NEXT_PUBLIC_SITE_URL` doesn't match the address in the browser (http/https, www, port, trailing slash).                  |
 | Sign-in seems to work but you are sent back to the login page | Same cause as above.                                                                                                      |
-| No HTTPS certificate                                          | DNS doesn't point to the droplet yet, or port 80/443 isn't reachable from the internet. See the `caddy` logs.             |
+| No HTTPS certificate                                          | Set up in the droplet’s Nginx with certbot (section 3); DNS must point to the droplet first.                              |
 | A published change doesn't show                               | Check the `jp-api` logs for "site revalidation failed".                                                                   |
 
 Logs: Portainer > Containers > container > **Logs**.
