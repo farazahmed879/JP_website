@@ -4,7 +4,7 @@ import { z } from "zod";
  * Text that may span lines. A "\n" renders as <br> (the theme breaks headings with <br>).
  * No HTML is ever rendered from content: this keeps CMS content XSS-safe.
  */
-export const multiline = z.string();
+export const multiline = z.string().meta({ multiline: true }); // the admin shows a textarea
 
 /**
  * A link target: site path, in-page anchor, http(s), mailto: or tel:. Anything else (javascript:,

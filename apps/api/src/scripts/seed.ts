@@ -24,6 +24,11 @@ import { CaseStudyModel, ClientLogoModel } from "../models/collections";
 import { PageModel, PageVersion } from "../models/page";
 import { Setting } from "../models/setting";
 import { User } from "../models/user";
+import { AuditLog } from "../models/audit";
+import { CareerApplication, Lead } from "../models/lead";
+import { Media } from "../models/media";
+import { RedirectModel } from "../models/redirect";
+import { Session } from "../models/session";
 
 const force = process.argv.includes("--force");
 const log = (msg: string) => console.log(`  ${msg}`);
@@ -136,9 +141,20 @@ async function main() {
   await seedAdminStep();
   // Build indexes now (unique slugs, TTLs) instead of on first use.
   await Promise.all(
-    [PageModel, PageVersion, Setting, CaseStudyModel, ClientLogoModel, User].map((m) =>
-      m.syncIndexes(),
-    ),
+    [
+      PageModel,
+      PageVersion,
+      Setting,
+      CaseStudyModel,
+      ClientLogoModel,
+      User,
+      Session,
+      AuditLog,
+      Media,
+      Lead,
+      CareerApplication,
+      RedirectModel,
+    ].map((m) => (m as Model<unknown>).syncIndexes()),
   );
   console.log("Done.");
 }

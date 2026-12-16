@@ -60,6 +60,25 @@ same HTML structure and class names as the old theme.
 - jQuery, Slick, AOS and Font Awesome are replaced by small components in
   `apps/web/src/components` that keep the same class names (`slick-*`, `data-aos`, `fas fa-*`).
 
+## Admin panel (`/admin`)
+
+Sign in at `/admin/login` (create the first admin with the seed command above).
+
+| Screen           | What it does                                                                                    |
+| ---------------- | ----------------------------------------------------------------------------------------------- |
+| Pages            | Edit text, images and sections; save a draft, preview it with the real layout, publish, history |
+| Menus & footer   | Header menu, mega-menus and footer links (saving publishes)                                     |
+| Case studies     | "Success stories" cards: add, edit, hide, reorder                                               |
+| Client logos     | The logo strip: add, edit, hide, reorder                                                        |
+| Media library    | Upload images (JPEG, PNG, WebP, GIF, AVIF; 10 MB) and set their alt text                        |
+| Enquiries / Jobs | Contact, partner and career form submissions; notes, archive, CV download                       |
+| Redirects        | Send an old address to a new one (only used when no page exists at the old address)             |
+| Users, Activity  | Admins only: accounts and roles, and the log of every change and sign-in                        |
+
+The editing forms are generated from the Zod schemas in `packages/schemas` (converted to JSON
+Schema on the server), so a field added to a section schema appears in the admin automatically.
+Fields that only control layout are grouped under "Advanced".
+
 ## How content and publishing work
 
 - Pages are stored in MongoDB as an ordered list of typed sections, validated with the Zod

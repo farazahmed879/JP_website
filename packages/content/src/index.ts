@@ -26,3 +26,4 @@ export const seedPages: Page[] = [
 export { caseStudies as seedCaseStudies, clientLogos as seedClientLogos } from "./collections";
 export { navigation as seedNavigation } from "./navigation";
 export { legacyRedirects, routes } from "./routes";
+export { sizes as siteImages } from "./media";

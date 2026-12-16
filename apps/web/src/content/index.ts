@@ -1,5 +1,12 @@
 import "server-only";
-import type { CaseStudy, ClientLogo, Navigation, Page } from "@jp/schemas";
+import {
+  type CaseStudy,
+  type ClientLogo,
+  type Navigation,
+  type Page,
+  normalizePath,
+  slugSchema,
+} from "@jp/schemas";
 
 /**
  * Content comes from the Express API (MongoDB). Responses are cached by Next.js with tags; when
@@ -16,6 +23,7 @@ export const contentTags = {
   navigation: "navigation",
   caseStudies: "case-studies",
   clientLogos: "client-logos",
+  redirects: "redirects",
 } as const;
 
 export class ContentNotFound extends Error {}
@@ -34,6 +42,8 @@ async function api<T>(path: string, tags: string[]): Promise<T> {
 /** Path segments -> page, e.g. [] -> home, ["products", "idc-adaptor"]. Undefined if no such page. */
 export async function getPage(segments: string[] = []): Promise<Page | undefined> {
   const slug = segments.join("/");
+  // Paths that can never be a page (e.g. /wp-login.php, /Old_Page) are a 404 without asking the API.
+  if (!slugSchema.safeParse(slug).success) return undefined;
   try {
     const { page } = await api<{ page: Page }>(`/page?slug=${encodeURIComponent(slug)}`, [
       contentTags.page(slug),
@@ -72,4 +82,23 @@ export async function getCaseStudies(): Promise<CaseStudy[]> {
 
 export async function getClientLogos(): Promise<ClientLogo[]> {
   return (await api<{ items: ClientLogo[] }>("/client-logos", [contentTags.clientLogos])).items;
+}
+
+type RedirectRule = { from: string; to: string; permanent: boolean };
+
+/** Redirect set up in the admin for this path (only consulted when no page exists there). */
+export async function getRedirect(segments: string[]): Promise<RedirectRule | undefined> {
+  let path: string;
+  try {
+    path = normalizePath("/" + segments.map((s) => decodeURIComponent(s)).join("/"));
+  } catch {
+    return undefined; // malformed percent-encoding
+  }
+  try {
+    const { items } = await api<{ items: RedirectRule[] }>("/redirects", [contentTags.redirects]);
+    return items.find((r) => r.from === path);
+  } catch (err) {
+    console.warn(`[content] redirects unavailable: ${String(err)}`);
+    return undefined;
+  }
 }

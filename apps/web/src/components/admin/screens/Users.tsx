@@ -1,0 +1,305 @@
+"use client";
+
+import { useState } from "react";
+import { ApiError, api, errorMessage, useApi } from "../api";
+import { type AdminUser, useSession } from "../session";
+import {
+  Badge,
+  Button,
+  Field,
+  Loading,
+  Modal,
+  Notice,
+  PageHeader,
+  TextInput,
+  formatDate,
+  useToast,
+} from "../ui";
+
+type Form =
+  | { mode: "create"; name: string; email: string; role: "admin" | "editor"; password: string }
+  | { mode: "edit"; user: AdminUser; name: string; role: "admin" | "editor"; active: boolean }
+  | { mode: "password"; user: AdminUser; password: string };
+
+/** A strong random password the admin can hand over (the user changes it after signing in). */
+function generatePassword() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
+  const bytes = crypto.getRandomValues(new Uint8Array(18));
+  return Array.from(bytes, (b) => chars[b % chars.length]).join("");
+}
+
+export function Users() {
+  const { user: me } = useSession();
+  const toast = useToast();
+  const { data, error, reload } = useApi<{ users: AdminUser[] }>("/admin/users");
+  const [form, setForm] = useState<Form | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+
+  const open = (f: Form) => {
+    setErrors({});
+    setForm(f);
+  };
+
+  async function submit() {
+    if (!form) return;
+    setBusy(true);
+    try {
+      if (form.mode === "create") {
+        const { mode: _m, ...body } = form;
+        await api("/admin/users", { method: "POST", body });
+        toast("success", `${form.name} can now sign in. Share the password with them securely.`);
+      } else if (form.mode === "edit") {
+        await api(`/admin/users/${form.user.id}`, {
+          method: "PATCH",
+          body: { name: form.name, role: form.role, active: form.active },
+        });
+        toast("success", "User updated.");
+      } else {
+        await api(`/admin/users/${form.user.id}/password`, {
+          method: "POST",
+          body: { password: form.password },
+        });
+        toast("success", "Password set. They have been signed out everywhere.");
+      }
+      setForm(null);
+      await reload();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409 && form.mode === "create")
+        setErrors({ email: "A user with this email already exists." });
+      else if (err instanceof ApiError && err.status === 400) setErrors(err.details);
+      else toast("error", errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(u: AdminUser) {
+    if (!window.confirm(`Delete ${u.name} (${u.email})? They will be signed out immediately.`))
+      return;
+    try {
+      await api(`/admin/users/${u.id}`, { method: "DELETE" });
+      toast("success", "User deleted.");
+      await reload();
+    } catch (err) {
+      toast("error", errorMessage(err));
+    }
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="Users"
+        description="Admins can do everything. Editors can edit content and read the inbox, but cannot manage users or see the activity log."
+        actions={
+          <Button
+            variant="primary"
+            onClick={() =>
+              open({
+                mode: "create",
+                name: "",
+                email: "",
+                role: "editor",
+                password: generatePassword(),
+              })
+            }
+          >
+            + Add user
+          </Button>
+        }
+      />
+      {error && <Notice tone="error">{error}</Notice>}
+      {!data ? (
+        <Loading />
+      ) : (
+        <div className="adm-card adm-card--flush">
+          <table className="adm-table adm-table--rows">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Last sign-in</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {data.users.map((u) => (
+                <tr key={u.id}>
+                  <td>
+                    {u.name} {u.id === me.id && <Badge tone="blue">You</Badge>}
+                    {!u.active && <Badge tone="red">Disabled</Badge>}
+                  </td>
+                  <td className="adm-muted">{u.email}</td>
+                  <td>{u.role === "admin" ? "Admin" : "Editor"}</td>
+                  <td className="adm-muted adm-nowrap">{formatDate(u.lastLoginAt)}</td>
+                  <td className="adm-right adm-nowrap">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        open({
+                          mode: "edit",
+                          user: u,
+                          name: u.name,
+                          role: u.role,
+                          active: u.active,
+                        })
+                      }
+                    >
+                      Edit
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        open({ mode: "password", user: u, password: generatePassword() })
+                      }
+                    >
+                      Set password
+                    </Button>
+                    {u.id !== me.id && (
+                      <Button size="sm" variant="ghost" onClick={() => remove(u)}>
+                        Delete
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <Modal
+        open={form !== null}
+        onClose={() => setForm(null)}
+        title={
+          form?.mode === "create"
+            ? "Add user"
+            : form?.mode === "edit"
+              ? `Edit ${form.user.name}`
+              : `New password for ${form?.user.name ?? ""}`
+        }
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setForm(null)}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={submit} busy={busy}>
+              Save
+            </Button>
+          </>
+        }
+      >
+        {form?.mode === "create" && (
+          <>
+            <TextInput
+              label="Name"
+              value={form.name}
+              error={errors.name}
+              onValue={(name) => setForm({ ...form, name })}
+            />
+            <TextInput
+              label="Email"
+              type="email"
+              value={form.email}
+              error={errors.email}
+              onValue={(email) => setForm({ ...form, email })}
+            />
+            <RoleSelect value={form.role} onChange={(role) => setForm({ ...form, role })} />
+            <PasswordField
+              value={form.password}
+              error={errors.password}
+              onChange={(password) => setForm({ ...form, password })}
+            />
+          </>
+        )}
+        {form?.mode === "edit" && (
+          <>
+            <TextInput
+              label="Name"
+              value={form.name}
+              error={errors.name}
+              onValue={(name) => setForm({ ...form, name })}
+            />
+            <RoleSelect value={form.role} onChange={(role) => setForm({ ...form, role })} />
+            <div className="adm-field adm-check">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={form.active}
+                  onChange={(e) => setForm({ ...form, active: e.target.checked })}
+                />{" "}
+                Can sign in
+              </label>
+            </div>
+            <p className="adm-hint">
+              Changing the role or disabling the account signs them out everywhere.
+            </p>
+          </>
+        )}
+        {form?.mode === "password" && (
+          <>
+            <PasswordField
+              value={form.password}
+              error={errors.password}
+              onChange={(password) => setForm({ ...form, password })}
+            />
+            <p className="adm-hint">
+              They will be signed out everywhere and need this password to sign in again.
+            </p>
+          </>
+        )}
+      </Modal>
+    </>
+  );
+}
+
+function RoleSelect({
+  value,
+  onChange,
+}: {
+  value: "admin" | "editor";
+  onChange: (role: "admin" | "editor") => void;
+}) {
+  return (
+    <Field label="Role" htmlFor="user-role">
+      <select
+        id="user-role"
+        className="adm-input"
+        value={value}
+        onChange={(e) => onChange(e.target.value as "admin" | "editor")}
+      >
+        <option value="editor">Editor — content and inbox</option>
+        <option value="admin">Admin — everything, including users</option>
+      </select>
+    </Field>
+  );
+}
+
+function PasswordField({
+  value,
+  error,
+  onChange,
+}: {
+  value: string;
+  error?: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div className="adm-inline adm-inline--end">
+      <TextInput
+        label="Password"
+        value={value}
+        error={error}
+        onValue={onChange}
+        autoComplete="new-password"
+        hint="At least 12 characters. Copy it now; it is not shown again."
+      />
+      <Button size="sm" onClick={() => onChange(generatePassword())}>
+        Generate
+      </Button>
+    </div>
+  );
+}

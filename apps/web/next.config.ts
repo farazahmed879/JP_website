@@ -74,6 +74,8 @@ const nextConfig: NextConfig = {
       { source: "/api/:path*", destination: `${apiInternalUrl}/api/:path*` },
       // Images uploaded in /admin (served by the API from the storage volume).
       { source: "/media/:path*", destination: `${apiInternalUrl}/media/:path*` },
+      // Same icon as the live site, also at the path browsers and crawlers try by default.
+      { source: "/favicon.ico", destination: "/assets/images/favicon.png" },
     ];
   },
 };

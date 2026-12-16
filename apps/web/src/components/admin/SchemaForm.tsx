@@ -1,0 +1,656 @@
+"use client";
+
+import { createContext, useContext, useId, useState } from "react";
+import { cx } from "@/lib/cx";
+import { MediaPicker, type PickedImage } from "./MediaPicker";
+import { Button } from "./ui";
+
+/**
+ * A form generated from a JSON Schema (made on the server from the shared Zod schemas with
+ * z.toJSONSchema). One renderer covers every section type, the menus and the collections, so a new
+ * field in a schema shows up in the admin without writing form code. The API validates on save and
+ * its errors ("sections.3.heading": "...") are shown next to the matching field.
+ */
+
+export type JsonSchema = {
+  type?: string | string[];
+  properties?: Record<string, JsonSchema>;
+  required?: string[];
+  items?: JsonSchema;
+  oneOf?: JsonSchema[];
+  anyOf?: JsonSchema[];
+  enum?: (string | number | null)[];
+  const?: unknown;
+  default?: unknown;
+  pattern?: string;
+  /** From `multiline` in @jp/schemas: "\n" becomes a line break on the site. */
+  multiline?: boolean;
+};
+
+type Value = unknown;
+type Obj = Record<string, Value>;
+
+// ---------- context: errors + image picker ----------
+
+type FormContext = {
+  errors: Record<string, string>;
+  pickImage: (done: (img: PickedImage) => void) => void;
+};
+const Ctx = createContext<FormContext>({ errors: {}, pickImage: () => {} });
+
+export function SchemaFormProvider({
+  errors,
+  children,
+}: {
+  errors: Record<string, string>;
+  children: React.ReactNode;
+}) {
+  const [onPick, setOnPick] = useState<((img: PickedImage) => void) | null>(null);
+  return (
+    <Ctx.Provider value={{ errors, pickImage: (done) => setOnPick(() => done) }}>
+      {children}
+      <MediaPicker
+        open={onPick !== null}
+        onClose={() => setOnPick(null)}
+        onPick={(img) => {
+          onPick?.(img);
+          setOnPick(null);
+        }}
+      />
+    </Ctx.Provider>
+  );
+}
+
+// ---------- labels and helpers ----------
+
+/** Fields that set layout/styling: kept under "Advanced" so editors rarely touch them. */
+const ADVANCED = new Set([
+  "variant",
+  "className",
+  "boxClass",
+  "infoClass",
+  "size",
+  "column",
+  "sectionHeight",
+  "rowHeight",
+  "itemTag",
+  "wrapperClass",
+  "alignCenter",
+  "animate",
+  "fullWidthText",
+  "dark",
+  "bold",
+]);
+
+const LABELS: Record<string, string> = {
+  href: "Link",
+  pdfUrl: "PDF link",
+  eyebrow: "Small heading (above the title)",
+  ogImage: "Social sharing image",
+  seo: "Search & social",
+  megaMenu: "Opens mega-menu",
+  popup: "Opens popup form",
+  mainNav: "Main menu",
+  servicesMenu: "Services mega-menu",
+  productsMenu: "Products mega-menu",
+  copyrightName: "Copyright name",
+  hidden: "Hidden on the site",
+};
+
+const HINTS: Record<string, string> = {
+  href: "A page path like /services, an anchor like #contact, or a full https:// address.",
+  pdfUrl: "A site path like /uploads/file.pdf or a full https:// address.",
+  title: "",
+  description: "",
+};
+
+export function humanize(key: string) {
+  if (LABELS[key]) return LABELS[key];
+  const words = key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+const plain = (s: string) => s.replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+
+/** Short text to name a list item: its title, heading, label... */
+export function summarize(value: Value): string {
+  if (typeof value === "string") return plain(value).slice(0, 70);
+  if (Array.isArray(value)) return value.length ? summarize(value[0]) : "";
+  if (value && typeof value === "object") {
+    const o = value as Obj;
+    for (const k of ["title", "heading", "label", "name", "client", "text", "eyebrow", "value"]) {
+      if (typeof o[k] === "string" && o[k]) return plain(o[k] as string).slice(0, 70);
+    }
+    if (o.image && typeof o.image === "object") return summarize((o.image as Obj).alt ?? "");
+  }
+  return "";
+}
+
+const typeOf = (s: JsonSchema) => (Array.isArray(s.type) ? s.type[0] : s.type);
+
+export function isImageSchema(s: JsonSchema) {
+  const p = s.properties;
+  return !!p && "src" in p && "width" in p && "height" in p;
+}
+
+/** A blank value that has the right shape for a schema (used when adding an item or section). */
+export function defaultFor(s: JsonSchema): Value {
+  if (s.const !== undefined) return s.const;
+  if (s.default !== undefined) return structuredClone(s.default);
+  const variants = s.oneOf ?? s.anyOf;
+  if (variants) return defaultFor(variants[0]!);
+  if (s.enum) return s.enum[0];
+  switch (typeOf(s)) {
+    case "object": {
+      const out: Obj = {};
+      for (const key of s.required ?? []) out[key] = defaultFor(s.properties![key]!);
+      if (isImageSchema(s)) return { src: "", width: 1, height: 1 };
+      return out;
+    }
+    case "array":
+      return [];
+    case "string":
+      return "";
+    case "boolean":
+      return false;
+    case "integer":
+    case "number":
+      return 0;
+    default:
+      return null;
+  }
+}
+
+function errorsUnder(errors: Record<string, string>, path: string) {
+  const prefix = path ? path + "." : "";
+  return Object.keys(errors).filter((k) => k === path || k.startsWith(prefix)).length;
+}
+
+// ---------- the renderer ----------
+
+type FieldProps = {
+  schema: JsonSchema;
+  value: Value;
+  onChange: (value: Value) => void;
+  /** Error path, e.g. "sections.3.slides.0.title". */
+  path: string;
+  name: string;
+  label?: string;
+  optional?: boolean;
+};
+
+export function SchemaField(props: FieldProps) {
+  const { schema } = props;
+  const variants = schema.oneOf ?? schema.anyOf;
+  if (variants) {
+    const current = variants.find(
+      (v) => v.properties?.type?.const === (props.value as Obj | undefined)?.type,
+    );
+    return current ? <SchemaField {...props} schema={current} /> : <JsonField {...props} />;
+  }
+  if (schema.const !== undefined) return null;
+  if (isImageSchema(schema)) return <ImageField {...props} />;
+  switch (typeOf(schema)) {
+    case "object":
+      return <ObjectField {...props} />;
+    case "array":
+      return <ArrayField {...props} />;
+    case "boolean":
+      return <BooleanField {...props} />;
+    case "integer":
+    case "number":
+      return <NumberField {...props} />;
+    case "string":
+      return schema.enum ? <EnumField {...props} /> : <StringField {...props} />;
+    default:
+      return <JsonField {...props} />;
+  }
+}
+
+/** Fields of an object; `skip` hides keys the caller shows elsewhere (id, type, hidden). */
+export function ObjectFields({
+  schema,
+  value,
+  onChange,
+  path,
+  skip = [],
+}: {
+  schema: JsonSchema;
+  value: Value;
+  onChange: (value: Obj) => void;
+  path: string;
+  skip?: string[];
+}) {
+  const obj = (value && typeof value === "object" ? value : {}) as Obj;
+  const required = new Set(schema.required ?? []);
+  const keys = Object.keys(schema.properties ?? {}).filter(
+    (k) => k !== "id" && !skip.includes(k) && schema.properties![k]!.const === undefined,
+  );
+  const set = (key: string, v: Value) => {
+    const next = { ...obj };
+    if (v === undefined) delete next[key];
+    else next[key] = v;
+    onChange(next);
+  };
+  const render = (key: string) => (
+    <SchemaField
+      key={key}
+      schema={schema.properties![key]!}
+      value={obj[key]}
+      onChange={(v) => set(key, v)}
+      path={path ? `${path}.${key}` : key}
+      name={key}
+      optional={!required.has(key)}
+    />
+  );
+  const basic = keys.filter((k) => !ADVANCED.has(k));
+  const advanced = keys.filter((k) => ADVANCED.has(k));
+  return (
+    <>
+      {basic.map(render)}
+      {advanced.length > 0 && (
+        <details className="adm-advanced">
+          <summary>Advanced (layout)</summary>
+          <p className="adm-hint">
+            These change how the section is laid out. Usually leave them as they are.
+          </p>
+          {advanced.map(render)}
+        </details>
+      )}
+    </>
+  );
+}
+
+function ObjectField({ schema, value, onChange, path, name, label }: FieldProps) {
+  const { errors } = useContext(Ctx);
+  const count = errorsUnder(errors, path);
+  return (
+    <fieldset className={cx("adm-group", count > 0 && "adm-group--error")}>
+      <legend>{label ?? humanize(name)}</legend>
+      <ObjectFields schema={schema} value={value} onChange={onChange} path={path} />
+    </fieldset>
+  );
+}
+
+function ArrayField({ schema, value, onChange, path, name, label }: FieldProps) {
+  const { errors } = useContext(Ctx);
+  const list = Array.isArray(value) ? value : [];
+  const itemSchema = schema.items ?? {};
+  const title = label ?? humanize(name);
+  const simple = typeOf(itemSchema) === "string" && !itemSchema.enum;
+  const [open, setOpen] = useState<Set<number>>(() => new Set(list.length <= 1 ? [0] : []));
+
+  const update = (next: Value[]) => onChange(next);
+  const move = (i: number, by: number) => {
+    const j = i + by;
+    if (j < 0 || j >= list.length) return;
+    const next = [...list];
+    [next[i], next[j]] = [next[j], next[i]];
+    update(next);
+    setOpen((o) => swapIn(o, i, j));
+  };
+  const remove = (i: number) => {
+    if (!window.confirm(`Remove this ${simple ? "line" : "item"}?`)) return;
+    update(list.filter((_, k) => k !== i));
+    setOpen((o) => new Set([...o].filter((k) => k !== i).map((k) => (k > i ? k - 1 : k))));
+  };
+  const add = () => {
+    update([...list, defaultFor(itemSchema)]);
+    setOpen((o) => new Set(o).add(list.length));
+  };
+  const toggle = (i: number) =>
+    setOpen((o) => {
+      const n = new Set(o);
+      if (n.has(i)) n.delete(i);
+      else n.add(i);
+      return n;
+    });
+
+  const errorHere = errors[path];
+
+  return (
+    <fieldset
+      className={cx("adm-group adm-list", errorsUnder(errors, path) > 0 && "adm-group--error")}
+    >
+      <legend>
+        {title} <span className="adm-count">{list.length}</span>
+      </legend>
+      {errorHere && <small className="adm-error">{errorHere}</small>}
+      {list.map((item, i) => {
+        const itemPath = `${path}.${i}`;
+        const itemErrors = errorsUnder(errors, itemPath);
+        const controls = (
+          <span className="adm-itemtools">
+            <button
+              type="button"
+              onClick={() => move(i, -1)}
+              disabled={i === 0}
+              aria-label="Move up"
+              title="Move up"
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              onClick={() => move(i, 1)}
+              disabled={i === list.length - 1}
+              aria-label="Move down"
+              title="Move down"
+            >
+              ↓
+            </button>
+            <button type="button" onClick={() => remove(i)} aria-label="Remove" title="Remove">
+              ✕
+            </button>
+          </span>
+        );
+        if (simple) {
+          return (
+            <div key={i} className="adm-simpleitem">
+              <SchemaField
+                schema={itemSchema}
+                value={item}
+                onChange={(v) => update(list.map((x, k) => (k === i ? v : x)))}
+                path={itemPath}
+                name={name}
+                label={`${title} ${i + 1}`}
+              />
+              {controls}
+            </div>
+          );
+        }
+        const isOpen = open.has(i);
+        return (
+          <div
+            key={i}
+            className={cx("adm-item", isOpen && "is-open", itemErrors > 0 && "adm-item--error")}
+          >
+            <div className="adm-item__head">
+              <button
+                type="button"
+                className="adm-item__toggle"
+                onClick={() => toggle(i)}
+                aria-expanded={isOpen}
+              >
+                <span className="adm-item__num">{i + 1}</span>
+                <span className="adm-item__label">{summarize(item) || `${title} ${i + 1}`}</span>
+                {itemErrors > 0 && (
+                  <span className="adm-badge adm-badge--red">{itemErrors} to fix</span>
+                )}
+              </button>
+              {controls}
+            </div>
+            {isOpen && (
+              <div className="adm-item__body">
+                {typeOf(itemSchema) === "object" && !isImageSchema(itemSchema) ? (
+                  <ObjectFields
+                    schema={itemSchema}
+                    value={item}
+                    onChange={(v) => update(list.map((x, k) => (k === i ? v : x)))}
+                    path={itemPath}
+                  />
+                ) : (
+                  <SchemaField
+                    schema={itemSchema}
+                    value={item}
+                    onChange={(v) => update(list.map((x, k) => (k === i ? v : x)))}
+                    path={itemPath}
+                    name={name}
+                    label={`${title} ${i + 1}`}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      <Button size="sm" onClick={add}>
+        + Add {simple ? "line" : "item"}
+      </Button>
+    </fieldset>
+  );
+}
+
+function swapIn(set: Set<number>, i: number, j: number) {
+  const n = new Set<number>();
+  for (const k of set) n.add(k === i ? j : k === j ? i : k);
+  return n;
+}
+
+const LONG_TEXT = new Set([
+  "text",
+  "summary",
+  "description",
+  "message",
+  "quoteText",
+  "note",
+  "intro",
+]);
+
+function StringField({ schema, value, onChange, path, name, label, optional }: FieldProps) {
+  const { errors, pickImage } = useContext(Ctx);
+  const id = useId();
+  const str = typeof value === "string" ? value : "";
+  const multiline = !!schema.multiline;
+  const long = multiline || LONG_TEXT.has(name) || str.length > 90;
+  const isImagePath = /image|background|icon|logo/i.test(name) && !!schema.pattern;
+  const error = errors[path];
+  const set = (v: string) => {
+    const clean = multiline ? v : v.replace(/\r?\n/g, " ");
+    onChange(optional && clean === "" ? undefined : clean);
+  };
+  const hint = [
+    HINTS[name],
+    multiline ? "Press Enter for a line break." : "",
+    str.includes("**") ? "Text between ** ** is highlighted." : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <div className={cx("adm-field", error && "adm-field--error")}>
+      <label htmlFor={id}>
+        {label ?? humanize(name)}
+        {optional && <span className="adm-optional"> (optional)</span>}
+      </label>
+      <div className={cx(isImagePath && "adm-inline")}>
+        {long ? (
+          <textarea
+            id={id}
+            className="adm-input"
+            value={str}
+            rows={Math.min(8, Math.max(2, str.split("\n").length + Math.floor(str.length / 80)))}
+            onChange={(e) => set(e.target.value)}
+            aria-invalid={error ? true : undefined}
+          />
+        ) : (
+          <input
+            id={id}
+            className="adm-input"
+            value={str}
+            onChange={(e) => set(e.target.value)}
+            aria-invalid={error ? true : undefined}
+          />
+        )}
+        {isImagePath && (
+          <Button size="sm" onClick={() => pickImage((img) => set(img.src))}>
+            Choose…
+          </Button>
+        )}
+      </div>
+      {hint && !error && <small className="adm-hint">{hint}</small>}
+      {error && <small className="adm-error">{error}</small>}
+    </div>
+  );
+}
+
+function EnumField({ schema, value, onChange, path, name, label, optional }: FieldProps) {
+  const { errors } = useContext(Ctx);
+  const id = useId();
+  const options = schema.enum ?? [];
+  return (
+    <div className={cx("adm-field", errors[path] && "adm-field--error")}>
+      <label htmlFor={id}>{label ?? humanize(name)}</label>
+      <select
+        id={id}
+        className="adm-input"
+        value={value === undefined ? "__none" : String(value)}
+        onChange={(e) => onChange(e.target.value === "__none" ? undefined : e.target.value)}
+      >
+        {optional && <option value="__none">— None —</option>}
+        {options.map((o) => (
+          <option key={String(o)} value={String(o)}>
+            {o === "" ? "Default" : humanize(String(o))}
+          </option>
+        ))}
+      </select>
+      {errors[path] && <small className="adm-error">{errors[path]}</small>}
+    </div>
+  );
+}
+
+function BooleanField({ value, onChange, path, name, label }: FieldProps) {
+  const { errors } = useContext(Ctx);
+  return (
+    <div className="adm-field adm-check">
+      <label>
+        <input
+          type="checkbox"
+          checked={value === true}
+          onChange={(e) => onChange(e.target.checked)}
+        />{" "}
+        {label ?? humanize(name)}
+      </label>
+      {errors[path] && <small className="adm-error">{errors[path]}</small>}
+    </div>
+  );
+}
+
+function NumberField({ value, onChange, path, name, label, optional }: FieldProps) {
+  const { errors } = useContext(Ctx);
+  const id = useId();
+  return (
+    <div className={cx("adm-field", errors[path] && "adm-field--error")}>
+      <label htmlFor={id}>{label ?? humanize(name)}</label>
+      <input
+        id={id}
+        type="number"
+        className="adm-input adm-input--short"
+        value={typeof value === "number" ? value : ""}
+        onChange={(e) =>
+          onChange(e.target.value === "" ? (optional ? undefined : 0) : Number(e.target.value))
+        }
+      />
+      {errors[path] && <small className="adm-error">{errors[path]}</small>}
+    </div>
+  );
+}
+
+function ImageField({ value, onChange, path, name, label, optional }: FieldProps) {
+  const { errors, pickImage } = useContext(Ctx);
+  const id = useId();
+  const img = (value && typeof value === "object" ? value : null) as {
+    src: string;
+    width: number;
+    height: number;
+    alt?: string;
+  } | null;
+  const hasError = errorsUnder(errors, path) > 0;
+  return (
+    <div className={cx("adm-field adm-image", hasError && "adm-field--error")}>
+      <span className="adm-label">
+        {label ?? humanize(name)}
+        {optional && <span className="adm-optional"> (optional)</span>}
+      </span>
+      <div className="adm-image__row">
+        <div className="adm-image__thumb">
+          {img?.src ? (
+            // eslint-disable-next-line @next/next/no-img-element -- admin preview of any size/type
+            <img src={img.src} alt="" />
+          ) : (
+            <span>No image</span>
+          )}
+        </div>
+        <div className="adm-image__info">
+          {img?.src && (
+            <code title={img.src}>
+              {img.src.split("/").pop()} · {img.width}×{img.height}
+            </code>
+          )}
+          <div className="adm-inline">
+            <Button
+              size="sm"
+              onClick={() =>
+                pickImage((p) =>
+                  onChange({
+                    src: p.src,
+                    width: p.width,
+                    height: p.height,
+                    ...(img?.alt || p.alt ? { alt: img?.alt || p.alt } : {}),
+                  }),
+                )
+              }
+            >
+              {img?.src ? "Change image…" : "Choose image…"}
+            </Button>
+            {optional && img && (
+              <Button size="sm" variant="ghost" onClick={() => onChange(undefined)}>
+                Remove
+              </Button>
+            )}
+          </div>
+          {img && (
+            <>
+              <label htmlFor={id} className="adm-sublabel">
+                Alt text (describes the image for screen readers and search engines)
+              </label>
+              <input
+                id={id}
+                className="adm-input"
+                value={img.alt ?? ""}
+                onChange={(e) => {
+                  const { alt: _alt, ...rest } = img;
+                  onChange(e.target.value ? { ...rest, alt: e.target.value } : rest);
+                }}
+              />
+            </>
+          )}
+        </div>
+      </div>
+      {hasError && (
+        <small className="adm-error">
+          {img?.src
+            ? Object.entries(errors).find(([k]) => k.startsWith(path))?.[1]
+            : "Choose an image"}
+        </small>
+      )}
+    </div>
+  );
+}
+
+/** Fallback for shapes the form does not know: edit as JSON. */
+function JsonField({ value, onChange, path, name, label }: FieldProps) {
+  const { errors } = useContext(Ctx);
+  const [text, setText] = useState(() => JSON.stringify(value ?? null, null, 2));
+  const [bad, setBad] = useState(false);
+  return (
+    <div className={cx("adm-field", (bad || errors[path]) && "adm-field--error")}>
+      <label>{label ?? humanize(name)} (JSON)</label>
+      <textarea
+        className="adm-input adm-mono"
+        rows={6}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          try {
+            onChange(JSON.parse(e.target.value));
+            setBad(false);
+          } catch {
+            setBad(true);
+          }
+        }}
+      />
+      {bad && <small className="adm-error">Not valid JSON</small>}
+    </div>
+  );
+}

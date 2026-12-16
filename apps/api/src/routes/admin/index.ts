@@ -6,6 +6,8 @@ import { caseStudiesRouter, clientLogosRouter } from "./collections";
 import { careersAdminRouter, leadsAdminRouter } from "./leads";
 import { mediaRouter } from "./media";
 import { pagesRouter } from "./pages";
+import { redirectsRouter } from "./redirects";
+import { summaryRouter } from "./summary";
 import { settingsRouter } from "./settings";
 import { usersRouter } from "./users";
 
@@ -18,7 +20,9 @@ adminRouter.use((_req, res, next) => {
   next();
 });
 
+adminRouter.use("/summary", summaryRouter);
 adminRouter.use("/pages", pagesRouter);
+adminRouter.use("/redirects", redirectsRouter);
 adminRouter.use("/settings", settingsRouter);
 adminRouter.use("/case-studies", caseStudiesRouter);
 adminRouter.use("/client-logos", clientLogosRouter);

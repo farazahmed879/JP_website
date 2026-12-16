@@ -6,6 +6,7 @@ import { parseOr400 } from "../middleware/validate";
 import { CaseStudyModel, ClientLogoModel } from "../models/collections";
 import { PageModel } from "../models/page";
 import { Setting } from "../models/setting";
+import { RedirectModel } from "../models/redirect";
 
 /**
  * Published content, read by the Next.js server (which caches it until a publish revalidates it).
@@ -46,4 +47,10 @@ contentRouter.get("/case-studies", async (_req, res) => {
 contentRouter.get("/client-logos", async (_req, res) => {
   const items = await ClientLogoModel.find({ hidden: false }).sort({ order: 1 }).lean();
   res.json({ items: items.map(clientLogoOut) });
+});
+
+/** Old URL -> new URL, checked by the site when no page exists at a path. */
+contentRouter.get("/redirects", async (_req, res) => {
+  const items = await RedirectModel.find({}, { from: 1, to: 1, permanent: 1, _id: 0 }).lean();
+  res.json({ items });
 });

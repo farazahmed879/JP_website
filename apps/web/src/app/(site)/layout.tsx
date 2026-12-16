@@ -21,6 +21,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: { default: siteConfig.name, template: `%s – ${siteConfig.name}` },
   applicationName: siteConfig.name,
+  icons: { icon: "/assets/images/favicon.png", shortcut: "/assets/images/favicon.png" },
 };
 
 export const viewport: Viewport = {

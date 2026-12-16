@@ -1,11 +1,12 @@
 import type { ImageAsset } from "@jp/schemas";
 import manifest from "./generated/media.json";
 
-const sizes = manifest as unknown as Record<string, [number, number]>;
+/** Every image in apps/web/public with its intrinsic size (the admin's image picker lists them). */
+export const sizes = manifest as unknown as Record<string, [number, number]>;
 
 /**
  * Image reference for content files: looks up the intrinsic size recorded by
- * `pnpm --filter @jp/web media:manifest`. (Phase 3: media come from MongoDB with their size.)
+ * `pnpm --filter @jp/content media:manifest`.
  */
 export function img(src: string, alt?: string): ImageAsset {
   const size = sizes[src];

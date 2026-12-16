@@ -8,6 +8,7 @@ export const tags = {
   navigation: "navigation",
   caseStudies: "case-studies",
   clientLogos: "client-logos",
+  redirects: "redirects",
 } as const;
 
 /**

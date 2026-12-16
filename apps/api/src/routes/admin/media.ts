@@ -1,3 +1,4 @@
+import { siteImages } from "@jp/content";
 import { Router } from "express";
 import { imageSize } from "image-size";
 import multer from "multer";
@@ -29,6 +30,13 @@ const out = (m: { id: string; file: string } & Record<string, unknown>) => ({
   height: m.height,
   alt: m.alt,
   createdAt: m.createdAt,
+});
+
+/** Images that ship with the site (public/), for picking in content: path -> [width, height]. */
+mediaRouter.get("/site-images", (_req, res) => {
+  res.json({
+    items: Object.entries(siteImages).map(([src, [width, height]]) => ({ src, width, height })),
+  });
 });
 
 mediaRouter.get("/", async (req, res) => {

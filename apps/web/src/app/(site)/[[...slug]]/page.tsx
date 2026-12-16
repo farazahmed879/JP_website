@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { SectionRenderer } from "@/components/sections/SectionRenderer";
-import { getAllPageSlugs, getPage } from "@/content";
+import { getAllPageSlugs, getPage, getRedirect } from "@/content";
 
 type Props = { params: Promise<{ slug?: string[] }> };
 
 /**
  * Pages known at build time are pre-rendered; any other path is looked up in the API on first
- * request (so pages work even when the build had no API access). Unknown paths are a 404.
+ * request (so pages work even when the build had no API access). Unknown paths follow a redirect
+ * set up in the admin, or are a 404.
  */
 export const dynamicParams = true;
 
@@ -38,7 +39,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function SitePage({ params }: Props) {
   const { slug = [] } = await params;
   const page = await getPage(slug);
-  if (!page) notFound();
+  if (!page) {
+    const rule = await getRedirect(slug);
+    if (rule) (rule.permanent ? permanentRedirect : redirect)(rule.to);
+    notFound();
+  }
 
   return (
     <main className={page.wrapperClass}>
