@@ -1,0 +1,56 @@
+/* Additions for the Next.js port. Everything visual comes from ../legacy; keep this file small. */
+
+:root {
+  /* Font Awesome Free 5 "chevron-right" (CC BY 4.0), used as a CSS mask by the ported theme. */
+  --icon-chevron-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 512'%3E%3Cpath d='M285.476 272.971L91.132 467.314c-9.373 9.373-24.569 9.373-33.941 0l-22.667-22.667c-9.357-9.357-9.375-24.522-.04-33.901L188.505 256 34.484 101.255c-9.335-9.379-9.317-24.544.04-33.901l22.667-22.667c9.373-9.373 24.569-9.373 33.941 0L285.475 239.03c9.373 9.372 9.373 24.568.001 33.941z'/%3E%3C/svg%3E");
+}
+
+/* From the WordPress "Additional CSS" box (wp-custom-css). */
+.wpcf7-select {
+  color: #999999 !important;
+}
+.wpcf7-select.wpcf7-select-selected {
+  color: #333333 !important;
+}
+.wpcf7-select option {
+  color: #333333 !important;
+}
+.wpcf7-select option[value=""] {
+  color: #999999 !important;
+}
+
+/* Marquee: continuous logo strips (replaces Slick autoplaySpeed:0 + linear easing). */
+@keyframes jp-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+.jp-marquee-track {
+  display: flex !important;
+  width: max-content !important;
+  animation: jp-marquee var(--marquee-duration, 40s) linear infinite;
+}
+.jp-marquee-track.is-reverse {
+  animation-direction: reverse;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jp-marquee-track {
+    animation-play-state: paused;
+  }
+}
+
+/* Visually hidden but readable by screen readers. */
+.sr-only-jp {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

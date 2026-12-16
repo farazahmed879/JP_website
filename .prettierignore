@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+.next
+dist
+node_modules
+apps/web/public
+# ported verbatim from the live WordPress theme; keep diffs readable against the original
+apps/web/src/styles/legacy
+apps/web/src/styles/vendor

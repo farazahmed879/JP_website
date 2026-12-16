@@ -1,0 +1,19 @@
+/*
+ * Replaces Font Awesome 5's base rules. The site only used 4 solid icons, which are now
+ * inline SVGs rendered by components/ui/Icon (paths from Font Awesome Free 5, CC BY 4.0).
+ * Loaded at the position the Font Awesome stylesheet had, so theme rules still win.
+ */
+.fas {
+  display: inline-block;
+  font-style: normal;
+  font-variant: normal;
+  line-height: 1;
+  text-rendering: auto;
+}
+.fa-svg {
+  display: inline-block;
+  height: 1em;
+  overflow: visible;
+  vertical-align: -0.125em;
+  fill: currentColor;
+}

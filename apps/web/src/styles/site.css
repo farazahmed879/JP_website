@@ -1,0 +1,13 @@
+/*
+ * Public site stylesheet. ORDER MATTERS: it mirrors the order the live WordPress site loaded
+ * its stylesheets, so the cascade (and therefore every pixel) is the same.
+ */
+@import "./vendor/bootstrap-4.0.0.subset.css";
+@import "./vendor/icons.css";
+@import "./vendor/aos-lite.css";
+@import "./vendor/slick-1.8.1.css";
+@import "./legacy/parent-theme.css";
+@import "./legacy/theme-1-base.css";
+@import "./legacy/theme-2-pages.css";
+@import "./legacy/theme-3-responsive.css";
+@import "./site/additions.css";
