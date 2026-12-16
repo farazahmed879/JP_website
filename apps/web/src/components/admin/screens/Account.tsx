@@ -6,7 +6,7 @@ import { useSession } from "../session";
 import { Button, Notice, PageHeader, TextInput, formatDate, useToast } from "../ui";
 
 export function Account() {
-  const { user } = useSession();
+  const { user, setUser } = useSession();
   const toast = useToast();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -28,6 +28,7 @@ export function Account() {
         body: { currentPassword: current, newPassword: next },
       });
       toast("success", "Password changed. Other devices have been signed out.");
+      setUser({ ...user, mustChangePassword: false }); // hides the default-password warning
       setCurrent("");
       setNext("");
       setRepeat("");

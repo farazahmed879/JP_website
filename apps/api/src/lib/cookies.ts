@@ -12,9 +12,22 @@ export const REFRESH_COOKIE = `${prefix}jp_rt`;
 
 const base: CookieOptions = { httpOnly: true, secure: isProd, sameSite: "strict", path: "/" };
 
-export function setAuthCookies(res: Response, accessToken: string, refreshToken: string) {
+/**
+ * `persistent` ("Remember me"): the refresh cookie survives a browser restart. Otherwise it is a
+ * browser-session cookie, gone when the browser closes.
+ */
+export function setAuthCookies(
+  res: Response,
+  accessToken: string,
+  refreshToken: string,
+  persistent = true,
+) {
   res.cookie(ACCESS_COOKIE, accessToken, { ...base, maxAge: ACCESS_TTL_SECONDS * 1000 });
-  res.cookie(REFRESH_COOKIE, refreshToken, { ...base, maxAge: REFRESH_TTL_SECONDS * 1000 });
+  res.cookie(
+    REFRESH_COOKIE,
+    refreshToken,
+    persistent ? { ...base, maxAge: REFRESH_TTL_SECONDS * 1000 } : base,
+  );
 }
 
 export function clearAuthCookies(res: Response) {

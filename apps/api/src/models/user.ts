@@ -2,6 +2,7 @@ import { Schema, model, type InferSchemaType } from "mongoose";
 
 const userSchema = new Schema(
   {
+    /** Sign-in ID: an email address or a plain username (e.g. "admin"). */
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     name: { type: String, required: true, trim: true },
     passwordHash: { type: String, required: true, select: false },
@@ -12,6 +13,8 @@ const userSchema = new Schema(
     failedLogins: { type: Number, default: 0, select: false },
     lockedUntil: { type: Date, default: null, select: false },
     lastLoginAt: { type: Date, default: null },
+    /** Set for a default or admin-assigned password; cleared when the user picks their own. */
+    mustChangePassword: { type: Boolean, default: false },
   },
   { timestamps: true },
 );
@@ -27,6 +30,7 @@ export function toPublicUser(u: {
   role: string;
   active: boolean;
   lastLoginAt?: Date | null;
+  mustChangePassword?: boolean | null;
 }) {
   return {
     id: String(u._id),
@@ -35,5 +39,6 @@ export function toPublicUser(u: {
     role: u.role,
     active: u.active,
     lastLoginAt: u.lastLoginAt ?? null,
+    mustChangePassword: u.mustChangePassword === true,
   };
 }

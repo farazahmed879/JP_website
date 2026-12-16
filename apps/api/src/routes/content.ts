@@ -19,10 +19,22 @@ contentRouter.use((_req, res, next) => {
   next();
 });
 
-/** Every published page path (for static generation). */
+/** Every published page: path, title and description (static generation, sitemap, llms.txt). */
 contentRouter.get("/pages", async (_req, res) => {
-  const pages = await PageModel.find({}, { slug: 1 }).sort({ slug: 1 }).lean();
-  res.json({ pages: pages.map((p) => ({ slug: p.slug })) });
+  const pages = await PageModel.find({}, { slug: 1, title: 1, publishedAt: 1, "published.seo": 1 })
+    .sort({ slug: 1 })
+    .lean();
+  res.json({
+    pages: pages.map((p) => {
+      const seo = (p.published as { seo?: { title?: string; description?: string } }).seo;
+      return {
+        slug: p.slug,
+        title: seo?.title ?? p.title,
+        description: seo?.description ?? "",
+        publishedAt: p.publishedAt,
+      };
+    }),
+  });
 });
 
 /** GET /api/content/page?slug=products/idc-adaptor ("" or no slug = home). */

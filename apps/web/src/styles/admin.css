@@ -94,8 +94,7 @@ body.adm {
   text-decoration: none;
 }
 
-.adm-brand span,
-.adm-login__card h1 span {
+.adm-brand span {
   color: var(--adm-brand);
   font-weight: 500;
 }
@@ -183,6 +182,77 @@ body.adm {
 .adm-main {
   min-width: 0;
   padding: 28px 32px 64px;
+}
+
+/* default-password warning: pinned to the top of the panel and blinking until changed */
+.adm-pwwarn {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: -28px -32px 24px;
+  padding: 12px 32px;
+  border-bottom: 1px solid #f1b5ae;
+  background: var(--adm-red-soft);
+  color: var(--adm-red);
+  font-size: 14px;
+  animation: adm-pwwarn 1.4s ease-in-out infinite;
+}
+
+.adm-pwwarn__text {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.adm-pwwarn strong {
+  font-weight: 700;
+}
+
+.adm-pwwarn a {
+  margin-left: auto;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--adm-red);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.adm-pwwarn a:hover {
+  background: #a32314;
+}
+
+.adm-pwwarn__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--adm-red);
+  animation: adm-pwwarn-dot 0.8s steps(1, end) infinite;
+}
+
+@keyframes adm-pwwarn {
+  50% {
+    background: #fbd3ce;
+  }
+}
+
+@keyframes adm-pwwarn-dot {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* no blinking for people who ask the system for less motion; the warning stays */
+@media (prefers-reduced-motion: reduce) {
+  .adm-pwwarn,
+  .adm-pwwarn__dot {
+    animation: none;
+  }
 }
 
 .adm-pagehead {
@@ -1315,26 +1385,345 @@ textarea.adm-input {
 
 /* ---------- login ---------- */
 
-.adm-login {
+.lg-page {
+  min-height: 100vh;
+  background:
+    radial-gradient(60% 70% at 8% 8%, rgb(88 40 160 / 0.55), transparent 70%),
+    radial-gradient(55% 65% at 70% 30%, rgb(16 110 120 / 0.35), transparent 70%),
+    radial-gradient(60% 60% at 95% 95%, rgb(12 165 57 / 0.28), transparent 70%), #0e0f1c;
+  color: #e8eaf0;
+}
+
+.lg {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 28px clamp(20px, 6vw, 112px) 18px;
+}
+
+.lg-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #fff;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Only the logo mark (the lettering is dark, for light backgrounds). */
+.lg-mark {
+  display: block;
+  width: 46px;
+  height: 46px;
+  overflow: hidden;
+}
+
+.lg-mark img {
+  display: block;
+  width: auto;
+  height: 46px;
+  max-width: none;
+}
+
+.lg-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 480px);
+  gap: 48px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 48px 0;
+}
+
+.lg-intro h1 {
+  margin: 0 0 18px;
+  color: #fff;
+  font-size: clamp(32px, 4vw, 50px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.lg-intro h1 span {
+  display: block;
+  background: linear-gradient(90deg, #7dba28 0%, #0ca539 55%, #12a3a3 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.lg-intro > p {
+  max-width: 640px;
+  margin: 0 0 22px;
+  color: #b4b8c8;
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.lg-features {
+  display: grid;
+  gap: 12px;
+  max-width: 660px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lg-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid rgb(255 255 255 / 0.09);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.035);
+}
+
+.lg-feature-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgb(125 186 40 / 0.35);
+  border-radius: 9px;
+  background: rgb(125 186 40 / 0.12);
+  color: #8fd13a;
+}
+
+.lg-features strong {
+  display: block;
+  margin-bottom: 2px;
+  color: #fff;
+  font-size: 15px;
+}
+
+.lg-features span {
+  color: #a9aebf;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.lg-card {
+  padding: 34px 34px 32px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 20px;
+  background: rgb(14 18 30 / 0.72);
+  box-shadow:
+    0 20px 60px rgb(0 0 0 / 0.45),
+    inset 0 1px 0 rgb(255 255 255 / 0.05);
+  backdrop-filter: blur(14px);
+}
+
+.lg-card h2 {
+  margin: 0 0 6px;
+  color: #fff;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.lg-sub {
+  margin: 0 0 22px;
+  color: #a9aebf;
+  font-size: 15px;
+}
+
+.lg-alert {
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border: 1px solid rgb(255 107 91 / 0.4);
+  border-radius: 10px;
+  background: rgb(255 107 91 / 0.12);
+  color: #ffb4aa;
+  font-size: 14px;
+}
+
+.lg-label {
+  display: block;
+  margin: 0 0 8px 2px;
+  color: #e8eaf0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.lg-label span {
+  color: #ff5a5a;
+}
+
+.lg-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  margin-bottom: 18px;
+  padding: 0 12px 0 16px;
+  border: 1px solid rgb(255 255 255 / 0.13);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.04);
+  color: #8a90a3;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.lg-input:focus-within {
+  border-color: #6dbb2c;
+  box-shadow: 0 0 0 3px rgb(125 186 40 / 0.2);
+}
+
+.lg-input input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: 15px var(--adm-font);
+  outline: none;
+}
+
+/* the wrapper shows the focus ring (:focus-within), so no second outline inside it */
+.lg-input input:focus-visible {
+  outline: none;
+}
+
+.lg-input input::placeholder {
+  color: #6f7589;
+}
+
+.lg-input input:-webkit-autofill {
+  -webkit-text-fill-color: #fff;
+  transition: background-color 9999s;
+}
+
+.lg-eye {
   display: grid;
   place-items: center;
-  min-height: 100vh;
-  padding: 20px;
-  background: var(--adm-dark);
+  padding: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #8a90a3;
+  cursor: pointer;
 }
 
-.adm-login__card {
-  width: min(400px, 100%);
-  padding: 32px 28px;
+.lg-eye:hover {
+  color: #fff;
 }
 
-.adm-login__card h1 {
-  margin-bottom: 4px;
-  font-size: 22px;
+.lg-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -2px 0 20px;
 }
 
-.adm-login__card > .adm-hint:first-of-type {
-  margin-bottom: 20px;
+.lg-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #e8eaf0;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.lg-check input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: #6dbb2c;
+}
+
+.lg-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #8fd13a;
+  font: 600 14px var(--adm-font);
+  cursor: pointer;
+}
+
+.lg-link:hover {
+  text-decoration: underline;
+}
+
+.lg-help {
+  margin: -6px 0 18px;
+  padding: 12px 14px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.04);
+  color: #b4b8c8;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.lg-help strong {
+  color: #fff;
+}
+
+.lg-submit {
+  width: 100%;
+  height: 50px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #7dba28, #0ca539);
+  box-shadow: 0 10px 28px rgb(12 165 57 / 0.35);
+  color: #fff;
+  font: 700 17px var(--adm-font);
+  cursor: pointer;
+  transition:
+    filter 0.15s,
+    transform 0.15s;
+}
+
+.lg-submit:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.lg-submit:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.lg-submit:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.lg-footer {
+  color: #7d8296;
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 980px) {
+  .lg-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding: 32px 0;
+  }
+
+  .lg-card {
+    order: -1;
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 28px 22px;
+  }
+
+  .lg-intro {
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  .lg-intro h1 {
+    font-size: 30px;
+  }
 }
 
 /* ---------- small screens ---------- */
@@ -1342,6 +1731,8 @@ textarea.adm-input {
 @media (max-width: 960px) {
   .adm-app {
     grid-template-columns: 1fr;
+    /* extra height goes to the content, not the top bar, on short pages */
+    grid-template-rows: auto 1fr;
   }
 
   .adm-sidebar {
@@ -1367,6 +1758,27 @@ textarea.adm-input {
 
   .adm-main {
     padding: 20px 16px 48px;
+  }
+
+  /* the top bar is pinned here, so the warning scrolls instead of covering it */
+  .adm-pwwarn {
+    position: static;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    margin: -20px -16px 20px;
+    padding: 10px 16px;
+  }
+
+  .adm-pwwarn__dot {
+    margin-top: 5px;
+  }
+
+  .adm-pwwarn__text {
+    flex-basis: auto;
+  }
+
+  .adm-pwwarn a {
+    align-self: center;
   }
 
   .adm-editor__bar {

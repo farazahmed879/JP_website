@@ -2,10 +2,11 @@ import { Router } from "express";
 import { z } from "zod";
 import { audit } from "../lib/audit";
 import { REFRESH_COOKIE, clearAuthCookies, readCookie, setAuthCookies } from "../lib/cookies";
-import { DUMMY_HASH, PASSWORD_MIN, hashPassword, verifyPassword } from "../lib/password";
+import { DUMMY_HASH, LOGIN_ID, PASSWORD_MIN, hashPassword, verifyPassword } from "../lib/password";
 import {
   REFRESH_TTL_SECONDS,
   type Role,
+  SHORT_SESSION_SECONDS,
   hashToken,
   newRefreshToken,
   signAccessToken,
@@ -27,20 +28,26 @@ const LOCK_MINUTES = 15;
 const ROTATION_GRACE_MS = 10_000;
 
 const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email().max(254),
+  /** Email or username. */
+  email: z.string().trim().toLowerCase().max(254).regex(LOGIN_ID),
   password: z.string().min(1).max(200),
+  /** "Remember me": stay signed in for 7 days, also after closing the browser. */
+  remember: z.boolean().optional().default(false),
 });
 
 async function startSession(
   res: import("express").Response,
   req: import("express").Request,
   user: { _id: Types.ObjectId; role: string },
+  persistent: boolean,
 ) {
   const refresh = newRefreshToken();
+  const lifetime = persistent ? REFRESH_TTL_SECONDS : SHORT_SESSION_SECONDS;
   const session = await Session.create({
     user: user._id,
     tokenHash: hashToken(refresh),
-    expiresAt: new Date(Date.now() + REFRESH_TTL_SECONDS * 1000),
+    persistent,
+    expiresAt: new Date(Date.now() + lifetime * 1000),
     ip: req.ip,
     userAgent: req.get("user-agent")?.slice(0, 300),
   });
@@ -49,13 +56,13 @@ async function startSession(
     role: user.role as Role,
     sid: String(session._id),
   });
-  setAuthCookies(res, access, refresh);
+  setAuthCookies(res, access, refresh, persistent);
 }
 
 authRouter.post("/login", loginLimiter, async (req, res) => {
-  const { email, password } = parseOr400(loginSchema, req.body);
+  const { email, password, remember } = parseOr400(loginSchema, req.body);
   const user = await User.findOne({ email }).select("+passwordHash +failedLogins +lockedUntil");
-  const invalid = new HttpError(401, "Invalid email or password");
+  const invalid = new HttpError(401, "Invalid email/username or password");
 
   if (!user) {
     await verifyPassword(password, DUMMY_HASH); // same timing as a real check
@@ -82,7 +89,7 @@ authRouter.post("/login", loginLimiter, async (req, res) => {
   user.lockedUntil = null;
   user.lastLoginAt = new Date();
   await user.save();
-  await startSession(res, req, user);
+  await startSession(res, req, user, remember);
   await audit(req, "auth.login", `user:${user.id}`, { userId: user.id, email });
   res.json({ user: toPublicUser(user) });
 });
@@ -128,7 +135,7 @@ authRouter.post("/refresh", refreshLimiter, async (req, res) => {
   session.tokenHash = hashToken(refresh);
   await session.save();
   const access = await signAccessToken({ sub: user.id, role: user.role as Role, sid: session.id });
-  setAuthCookies(res, access, refresh);
+  setAuthCookies(res, access, refresh, session.persistent !== false);
   res.json({ user: toPublicUser(user) });
 });
 
@@ -165,6 +172,7 @@ authRouter.post("/password", requireAuth, async (req, res) => {
     throw new HttpError(400, "Invalid data", { currentPassword: "Current password is wrong" });
   }
   user.passwordHash = await hashPassword(newPassword);
+  user.mustChangePassword = false;
   await user.save();
   await Session.updateMany(
     { user: user._id, _id: mongoose.trusted({ $ne: req.user!.sessionId }), revokedAt: null },

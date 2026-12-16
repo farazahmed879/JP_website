@@ -55,13 +55,25 @@ export async function getPage(segments: string[] = []): Promise<Page | undefined
   }
 }
 
+export type PageSummary = {
+  slug: string;
+  title: string;
+  description: string;
+  publishedAt: string;
+};
+
+/** Every published page with its title and description (sitemap, llms.txt). */
+export async function getPageList(): Promise<PageSummary[]> {
+  return (await api<{ pages: PageSummary[] }>("/pages", [contentTags.pages])).pages;
+}
+
 /**
  * Page paths to pre-render at build time. When the API is not reachable during the build (e.g. a
  * Docker image built in CI), nothing is pre-rendered and each page is built on its first request.
  */
 export async function getAllPageSlugs(): Promise<string[][]> {
   try {
-    const { pages } = await api<{ pages: { slug: string }[] }>("/pages", [contentTags.pages]);
+    const pages = await getPageList();
     return pages.map((p) => (p.slug ? p.slug.split("/") : []));
   } catch (err) {
     console.warn(

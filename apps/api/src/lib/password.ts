@@ -36,3 +36,6 @@ export const DUMMY_HASH = await hashPassword(randomBytes(16).toString("hex"));
 
 /** Rules for admin passwords (checked on create / change). */
 export const PASSWORD_MIN = 12;
+
+/** A sign-in ID: an email address, or a plain username such as "admin". */
+export const LOGIN_ID = /^(?:[^\s@]+@[^\s@]+\.[^\s@]+|[a-z0-9._-]{3,32})$/;

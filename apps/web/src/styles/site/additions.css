@@ -54,3 +54,26 @@
   white-space: nowrap;
   border: 0;
 }
+
+/*
+ * Performance: lighter WebP copies of the two heaviest theme backgrounds (same images, same
+ * position and size; only background-image is replaced). jp-logo-bg.png is 4015px wide and 407 KB;
+ * the WebP is 1600px (enough for 2x screens at its largest display size) and 26 KB.
+ * facial-verification.png 655 KB -> 69 KB.
+ */
+.touchSecurSec,
+.coreBenefitSec .row.align-items-end .boxArea:before {
+  background-image: url(/assets/images/jp-logo-bg.png);
+  background-image: image-set(
+    url(/assets/images/jp-logo-bg.webp) type("image/webp"),
+    url(/assets/images/jp-logo-bg.png) type("image/png")
+  );
+}
+
+.faceSec {
+  background-image: url(/assets/images/facial-verification.png);
+  background-image: image-set(
+    url(/assets/images/facial-verification.webp) type("image/webp"),
+    url(/assets/images/facial-verification.png) type("image/png")
+  );
+}

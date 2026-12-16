@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Sign in" };
 
 export default function LoginPage() {
   return (
-    <main className="adm-login">
+    <main className="lg-page">
       <Suspense>
         <LoginForm />
       </Suspense>

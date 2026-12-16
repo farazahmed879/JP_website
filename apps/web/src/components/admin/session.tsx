@@ -10,6 +10,8 @@ export type AdminUser = {
   role: "admin" | "editor";
   active: boolean;
   lastLoginAt: string | null;
+  /** Default or admin-assigned password: the shell keeps asking for a new one. */
+  mustChangePassword: boolean;
 };
 
 type Session = { user: AdminUser; setUser: (user: AdminUser) => void };

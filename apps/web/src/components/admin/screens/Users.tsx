@@ -201,8 +201,7 @@ export function Users() {
               onValue={(name) => setForm({ ...form, name })}
             />
             <TextInput
-              label="Email"
-              type="email"
+              label="Email or username"
               value={form.email}
               error={errors.email}
               onValue={(email) => setForm({ ...form, email })}

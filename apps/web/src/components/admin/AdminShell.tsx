@@ -127,7 +127,19 @@ function Frame({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </aside>
-      <main className="adm-main">{children}</main>
+      <main className="adm-main">
+        {user.mustChangePassword && (
+          <div className="adm-pwwarn" role="alert">
+            <span className="adm-pwwarn__dot" aria-hidden="true" />
+            <span className="adm-pwwarn__text">
+              <strong>You are using a default password.</strong> Anyone who knows it can sign in as
+              you. Change it now.
+            </span>
+            {pathname !== "/admin/account" && <Link href="/admin/account">Change password →</Link>}
+          </div>
+        )}
+        {children}
+      </main>
     </div>
   );
 }

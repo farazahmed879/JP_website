@@ -19,7 +19,7 @@ import {
 import { seedCaseStudies, seedClientLogos, seedNavigation, seedPages } from "@jp/content";
 import type { Model } from "mongoose";
 import { connectDb, disconnectDb } from "../db";
-import { PASSWORD_MIN, hashPassword } from "../lib/password";
+import { LOGIN_ID, hashPassword } from "../lib/password";
 import { CaseStudyModel, ClientLogoModel } from "../models/collections";
 import { PageModel, PageVersion } from "../models/page";
 import { Setting } from "../models/setting";
@@ -114,13 +114,16 @@ async function seedAdminStep() {
   if (!email || !password) {
     return log("no users yet: set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD and run seed again");
   }
-  if (password.length < PASSWORD_MIN)
-    throw new Error(`SEED_ADMIN_PASSWORD must be ${PASSWORD_MIN}+ characters`);
+  // A short starter password is allowed: the account is flagged and the panel keeps asking
+  // for a new one (which must meet PASSWORD_MIN) until it is changed.
+  if (password.length < 8) throw new Error("SEED_ADMIN_PASSWORD must be 8+ characters");
+  if (!LOGIN_ID.test(email)) throw new Error("SEED_ADMIN_EMAIL must be an email or a username");
   await User.create({
     email,
     name: "Administrator",
     role: "admin",
     passwordHash: await hashPassword(password),
+    mustChangePassword: true,
   });
   log(`admin ${email} created`);
 }

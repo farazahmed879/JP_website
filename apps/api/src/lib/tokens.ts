@@ -4,6 +4,8 @@ import { env } from "../env";
 
 export const ACCESS_TTL_SECONDS = 15 * 60;
 export const REFRESH_TTL_SECONDS = 7 * 24 * 60 * 60;
+/** Session length without "Remember me": also ends when the browser is closed. */
+export const SHORT_SESSION_SECONDS = 12 * 60 * 60;
 
 const key = new TextEncoder().encode(env.JWT_ACCESS_SECRET);
 const ISSUER = "jp-api";

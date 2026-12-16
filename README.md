@@ -31,8 +31,13 @@ and `pnpm build`.
 The seed creates the first admin only when the database has no users yet:
 
 ```bash
-SEED_ADMIN_EMAIL=you@example.com SEED_ADMIN_PASSWORD='at-least-12-characters' pnpm --filter @jp/api seed
+SEED_ADMIN_EMAIL=admin SEED_ADMIN_PASSWORD='starter-password' pnpm --filter @jp/api seed
 ```
+
+The sign-in ID can be an email address or a plain username such as `admin`. The seeded
+password (8+ characters) counts as a default password: a blinking warning stays at the top of
+the admin panel until the admin sets their own (12+ characters) under My account. Users an
+admin creates, or whose password an admin resets, get the same warning.
 
 Further users are added by an admin in the admin panel. `seed --force` overwrites the page
 content with the seed data again (users are never touched).
@@ -91,6 +96,18 @@ Fields that only control layout are grouped under "Advanced".
   career form go to `STORAGE_DIR/private` and can only be downloaded by a signed-in user.
   Keep `STORAGE_DIR` on a persistent volume and back it up.
 
+## SEO and AI answer engines
+
+- Every page has its title, description, canonical URL, Open Graph and Twitter tags (pages without
+  their own sharing image use the generated `/og-default.png`).
+- Structured data (JSON-LD): Organization and WebSite on every page; WebPage (or AboutPage /
+  ContactPage) and breadcrumbs per page.
+- `/sitemap.xml`, `/robots.txt`, `/llms.txt` and `/llms-full.txt` are generated from the
+  published content and refresh automatically when something is published.
+- `NEXT_PUBLIC_SITE_URL` must be the real address (e.g. `https://jamipartners.com`) **when the site
+  is built**: it is used for canonical URLs, the sitemap and the security policy.
+- On a staging server set `SEARCH_INDEXING=off` so it is never indexed.
+
 ## Security
 
 - Sign-in: argon2id password hashes, a 15-minute access token and a rotating refresh token in
@@ -101,6 +118,9 @@ Fields that only control layout are grouped under "Advanced".
 - Two roles: `admin` (everything, including users and the activity log) and `editor` (content,
   media and leads). Admin actions are recorded in the activity log.
 - Uploaded files are checked by their content, not their name; SVG is refused.
+- The site sends a Content-Security-Policy (only this origin may load scripts, styles, fonts and
+  frames; no plugins, no framing by other sites). When adding a third-party service, add its origin
+  in `apps/web/next.config.ts`.
 
 ## Notes
 

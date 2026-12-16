@@ -11,6 +11,8 @@ const sessionSchema = new Schema(
     previousHash: { type: String, default: null, index: true },
     expiresAt: { type: Date, required: true },
     revokedAt: { type: Date, default: null },
+    /** "Remember me" at login: persistent cookie and the long lifetime. */
+    persistent: { type: Boolean, default: true },
     ip: String,
     userAgent: String,
   },

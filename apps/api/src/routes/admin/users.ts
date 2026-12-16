@@ -2,7 +2,7 @@ import { Router } from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
 import { audit } from "../../lib/audit";
-import { PASSWORD_MIN, hashPassword } from "../../lib/password";
+import { LOGIN_ID, PASSWORD_MIN, hashPassword } from "../../lib/password";
 import { HttpError } from "../../middleware/errors";
 import { parseOr400 } from "../../middleware/validate";
 import { Session } from "../../models/session";
@@ -36,14 +36,24 @@ usersRouter.get("/", async (_req, res) => {
 usersRouter.post("/", async (req, res) => {
   const data = parseOr400(
     z.object({
-      email: z.email().max(254).toLowerCase(),
+      email: z
+        .string()
+        .trim()
+        .toLowerCase()
+        .max(254)
+        .regex(LOGIN_ID, "Enter an email address or a username (3-32 letters, digits, . _ -)"),
       name: z.string().trim().min(1).max(100),
       role,
       password,
     }),
     req.body,
   );
-  const user = await User.create({ ...data, passwordHash: await hashPassword(data.password) });
+  // The admin chose this password, so the new user is asked to replace it.
+  const user = await User.create({
+    ...data,
+    passwordHash: await hashPassword(data.password),
+    mustChangePassword: true,
+  });
   await audit(req, "user.create", `user:${user.id}`, { meta: { role: data.role } });
   res.status(201).json({ user: toPublicUser(user) });
 });
@@ -77,6 +87,7 @@ usersRouter.post("/:id/password", async (req, res) => {
   const user = await User.findById(id);
   if (!user) throw new HttpError(404, "Not found");
   user.passwordHash = await hashPassword(pw);
+  user.mustChangePassword = true;
   await user.save();
   await revokeSessions(id);
   await audit(req, "user.password_reset", `user:${id}`);

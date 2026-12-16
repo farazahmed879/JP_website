@@ -1,4 +1,5 @@
 import type { SectionOf } from "@jp/schemas";
+import { preload } from "react-dom";
 import { Img } from "@/components/ui/Img";
 import { cx } from "@/lib/cx";
 import { Breadcrumb } from "./Breadcrumb";
@@ -11,6 +12,8 @@ export function ProductBanner({
   section: SectionOf<"productBanner">;
   path: string;
 }) {
+  // The banner image is the page's largest paint; start loading it before the CSS is parsed.
+  preload(section.background, { as: "image", fetchPriority: "high" });
   const last = section.crumbs.length - 1;
   return (
     <>

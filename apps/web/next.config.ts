@@ -21,12 +21,41 @@ const legacyRedirects: Array<[string, string]> = [
 
 const apiInternalUrl = process.env.API_INTERNAL_URL ?? "http://localhost:4100";
 
+const isDev = process.env.NODE_ENV !== "production";
+
 /**
- * Baseline security headers for every response.
- * The full Content-Security-Policy is added in Phase 5 once all third-party
- * origins (reCAPTCHA/Turnstile, analytics) are final.
+ * Content-Security-Policy. Everything is served from this origin (fonts are self-hosted, images and
+ * uploads are local), so other sites can neither run scripts nor be framed or posted to.
+ * 'unsafe-inline' scripts remain allowed because pages are pre-rendered and cached: per-request
+ * nonces would make every page dynamic. The risk is kept low by design: content is plain text and
+ * no HTML from the database is ever rendered.
+ * Add an origin here when a third party is introduced (e.g. Cloudflare Turnstile, analytics).
  */
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:", // content may point to https:// images
+  "font-src 'self' data:",
+  `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
+  "media-src 'self'",
+  "object-src 'none'",
+  "frame-src 'none'",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  // Only for an https site (a production build tried on http://localhost must keep working).
+  ...(process.env.NEXT_PUBLIC_SITE_URL?.startsWith("https://")
+    ? ["upgrade-insecure-requests"]
+    : []),
+].join("; ");
+
+/** Security headers for every response. */
 const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

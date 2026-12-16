@@ -41,7 +41,11 @@ export function ServiceTabs({ section }: { section: SectionOf<"serviceTabs"> }) 
               <ul id="tabs-nav" role="tablist">
                 {spaced(
                   section.tabs.map((tab) => (
-                    <li key={tab.key} className={tab.key === active ? "active" : undefined}>
+                    <li
+                      key={tab.key}
+                      role="presentation"
+                      className={tab.key === active ? "active" : undefined}
+                    >
                       <a
                         href={`#${tab.key}`}
                         role="tab"

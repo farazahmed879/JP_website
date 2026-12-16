@@ -1,4 +1,5 @@
 import type { SectionOf } from "@jp/schemas";
+import { preload } from "react-dom";
 import { Lines } from "@/components/ui/Lines";
 import { cx } from "@/lib/cx";
 import { Breadcrumb } from "./Breadcrumb";
@@ -6,6 +7,8 @@ import { Breadcrumb } from "./Breadcrumb";
 /** Inner-page banner with breadcrumb (.servBanner). */
 export function PageBanner({ section, path }: { section: SectionOf<"pageBanner">; path: string }) {
   const crumb = section.breadcrumb;
+  // The banner image is the page's largest paint; start loading it before the CSS is parsed.
+  preload(section.background, { as: "image", fetchPriority: "high" });
   return (
     <section
       className={cx("servBanner", section.variant)}
