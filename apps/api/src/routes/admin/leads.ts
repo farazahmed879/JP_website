@@ -1,0 +1,113 @@
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
+import { join } from "node:path";
+import { Router } from "express";
+import { z } from "zod";
+import { audit } from "../../lib/audit";
+import { PRIVATE_DIR, isStoredName, removeFile } from "../../lib/storage";
+import { HttpError } from "../../middleware/errors";
+import { parseOr400 } from "../../middleware/validate";
+import { CareerApplication, Lead } from "../../models/lead";
+import { objectId, paging } from "./util";
+
+const status = z.enum(["new", "read", "archived"]);
+const filters = z.object({
+  status: status.optional(),
+  kind: z.enum(["contact", "partner"]).optional(),
+});
+const update = z.object({ status: status.optional(), note: z.string().max(5000).optional() });
+
+/** Contact and partner enquiries. */
+export const leadsAdminRouter = Router();
+
+leadsAdminRouter.get("/", async (req, res) => {
+  const { page, limit, skip } = paging(req.query);
+  const { status: s, kind } = parseOr400(filters, req.query);
+  const where = { ...(s ? { status: s } : {}), ...(kind ? { kind } : {}) };
+  const [items, total, unread] = await Promise.all([
+    Lead.find(where).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    Lead.countDocuments(where),
+    Lead.countDocuments({ status: "new" }),
+  ]);
+  res.json({ items, total, unread, page, limit });
+});
+
+leadsAdminRouter.get("/:id", async (req, res) => {
+  const lead = await Lead.findById(parseOr400(objectId, req.params.id)).lean();
+  if (!lead) throw new HttpError(404, "Not found");
+  res.json({ item: lead });
+});
+
+leadsAdminRouter.patch("/:id", async (req, res) => {
+  const id = parseOr400(objectId, req.params.id);
+  const lead = await Lead.findByIdAndUpdate(id, parseOr400(update, req.body), { new: true }).lean();
+  if (!lead) throw new HttpError(404, "Not found");
+  res.json({ item: lead });
+});
+
+leadsAdminRouter.delete("/:id", async (req, res) => {
+  const id = parseOr400(objectId, req.params.id);
+  if (!(await Lead.findByIdAndDelete(id))) throw new HttpError(404, "Not found");
+  await audit(req, "lead.delete", `lead:${id}`);
+  res.status(204).end();
+});
+
+/** "Join our team" applications. */
+export const careersAdminRouter = Router();
+
+careersAdminRouter.get("/", async (req, res) => {
+  const { page, limit, skip } = paging(req.query);
+  const { status: s } = parseOr400(filters, req.query);
+  const where = s ? { status: s } : {};
+  const [items, total, unread] = await Promise.all([
+    CareerApplication.find(where).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    CareerApplication.countDocuments(where),
+    CareerApplication.countDocuments({ status: "new" }),
+  ]);
+  res.json({ items, total, unread, page, limit });
+});
+
+careersAdminRouter.get("/:id", async (req, res) => {
+  const item = await CareerApplication.findById(parseOr400(objectId, req.params.id)).lean();
+  if (!item) throw new HttpError(404, "Not found");
+  res.json({ item });
+});
+
+/** Download the CV. Always as an attachment, never rendered inline in the admin's browser. */
+careersAdminRouter.get("/:id/resume", async (req, res) => {
+  const id = parseOr400(objectId, req.params.id);
+  const item = await CareerApplication.findById(id).lean();
+  if (!item?.resume?.file || !isStoredName(item.resume.file)) throw new HttpError(404, "Not found");
+  const path = join(PRIVATE_DIR, item.resume.file);
+  const info = await stat(path).catch(() => null);
+  if (!info) throw new HttpError(404, "File missing");
+  const ext = item.resume.file.split(".").pop();
+  const safeName = `${item.fullName.replace(/[^\w.-]+/g, "_").slice(0, 60) || "resume"}.${ext}`;
+  await audit(req, "career.resume_download", `career:${id}`);
+  res.set({
+    "Content-Type": item.resume.mime ?? "application/octet-stream",
+    "Content-Length": String(info.size),
+    "Content-Disposition": `attachment; filename="${safeName}"`,
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+  });
+  createReadStream(path).pipe(res);
+});
+
+careersAdminRouter.patch("/:id", async (req, res) => {
+  const id = parseOr400(objectId, req.params.id);
+  const item = await CareerApplication.findByIdAndUpdate(id, parseOr400(update, req.body), {
+    new: true,
+  }).lean();
+  if (!item) throw new HttpError(404, "Not found");
+  res.json({ item });
+});
+
+careersAdminRouter.delete("/:id", async (req, res) => {
+  const id = parseOr400(objectId, req.params.id);
+  const item = await CareerApplication.findByIdAndDelete(id);
+  if (!item) throw new HttpError(404, "Not found");
+  if (item.resume?.file) await removeFile(PRIVATE_DIR, item.resume.file);
+  await audit(req, "career.delete", `career:${id}`);
+  res.status(204).end();
+});

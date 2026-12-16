@@ -1,0 +1,21 @@
+{
+  "name": "@jp/content",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The site content as it was on the live WordPress site. The API seeds MongoDB from it; after that the database (edited in /admin) is the source of truth.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "media:manifest": "node scripts/gen-media-manifest.mjs"
+  },
+  "dependencies": {
+    "@jp/schemas": "workspace:*"
+  },
+  "devDependencies": {
+    "image-size": "2.3.0",
+    "typescript": "6.0.3"
+  }
+}

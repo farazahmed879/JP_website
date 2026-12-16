@@ -8,8 +8,7 @@
     "build": "next build --webpack",
     "start": "next start --port 3000",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
-    "media:manifest": "node scripts/gen-media-manifest.mjs"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@jp/schemas": "workspace:*",
@@ -25,7 +24,6 @@
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.2",
-    "image-size": "2.3.0",
     "sass": "1.109.0",
     "typescript": "6.0.3"
   }

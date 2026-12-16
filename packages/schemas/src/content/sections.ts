@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { imageSchema, multiline } from "./common";
+import { imageSchema, multiline, safeHref } from "./common";
 import { innerSections } from "./sections-inner";
 
 /**
@@ -90,7 +90,7 @@ export const practicesSection = z.object({
     z.object({
       image: imageSchema,
       title: multiline,
-      href: z.string().optional(),
+      href: safeHref.optional(),
       linkLabel: z.string().optional(),
     }),
   ),
@@ -103,7 +103,7 @@ export const partnersNetworkSection = z.object({
   heading: z.string(),
   text: z.string(),
   partnerButtonLabel: z.string(),
-  learnMore: z.object({ label: z.string(), href: z.string() }),
+  learnMore: z.object({ label: z.string(), href: safeHref }),
   image: imageSchema,
 });
 

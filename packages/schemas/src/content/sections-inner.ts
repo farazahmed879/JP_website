@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { imageSchema, multiline } from "./common";
+import { imageSchema, multiline, safeSrc } from "./common";
 
 /**
  * Sections of the inner pages (services, company, clients, contact, products).
@@ -27,7 +27,7 @@ export const pageBannerSection = z.object({
   type: z.literal("pageBanner"),
   /** Theme modifier classes after `servBanner`, e.g. "whiteText righBg". */
   variant: z.string(),
-  background: z.string(),
+  background: safeSrc,
   breadcrumb: z.object({
     label: z.string(),
     bold: z.boolean().optional(),
@@ -50,7 +50,7 @@ export const productBannerSection = z.object({
   type: z.literal("productBanner"),
   crumbs: z.array(z.string()),
   variant: z.string(),
-  background: z.string(),
+  background: safeSrc,
   infoClass: z.string().optional(),
   logo: imageSchema.optional(),
   eyebrow: z.string(),
@@ -86,7 +86,7 @@ export const focusBannerSection = z.object({
   ...base,
   type: z.literal("focusBanner"),
   variant: z.string().optional(),
-  background: z.string(),
+  background: safeSrc,
   /** Inline heights the live markup had (px). */
   sectionHeight: z.number().optional(),
   rowHeight: z.number().optional(),

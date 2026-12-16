@@ -1,5 +1,23 @@
 import type { NextConfig } from "next";
-import { legacyRedirects } from "./src/content/routes.ts";
+
+// Local dev: use the repo-root .env shared with the API (Next.js itself only reads apps/web/.env*).
+// In Docker the variables come from the environment.
+if (process.env.NODE_ENV !== "production" || !process.env.REVALIDATE_SECRET) {
+  try {
+    process.loadEnvFile(new URL("../../.env", import.meta.url));
+  } catch {
+    // no root .env
+  }
+}
+
+/** Old WordPress URLs -> clean URLs (permanent). Phase 4 makes redirects editable in /admin. */
+const legacyRedirects: Array<[string, string]> = [
+  ["/service-main-page", "/services"],
+  ["/biometric-suite", "/products/biometric-suite"],
+  ["/pool-management-systemspms", "/products/pool-management-system"],
+  ["/idc-adaptor", "/products/idc-adaptor"],
+  ["/finalNew/clients-and-partners", "/clients-and-partners"],
+];
 
 const apiInternalUrl = process.env.API_INTERNAL_URL ?? "http://localhost:4100";
 
@@ -52,7 +70,11 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     // Browser only ever talks to this origin: first-party cookies, no CORS.
-    return [{ source: "/api/:path*", destination: `${apiInternalUrl}/api/:path*` }];
+    return [
+      { source: "/api/:path*", destination: `${apiInternalUrl}/api/:path*` },
+      // Images uploaded in /admin (served by the API from the storage volume).
+      { source: "/media/:path*", destination: `${apiInternalUrl}/media/:path*` },
+    ];
   },
 };
 

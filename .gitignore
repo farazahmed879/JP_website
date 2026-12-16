@@ -34,3 +34,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 *.log
+
+# uploaded media and CVs (local dev)
+/storage/

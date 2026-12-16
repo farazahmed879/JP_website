@@ -1,0 +1,41 @@
+import type { CookieOptions, Request, Response } from "express";
+import { isProd } from "../env";
+import { ACCESS_TTL_SECONDS, REFRESH_TTL_SECONDS } from "./tokens";
+
+/**
+ * Auth cookies. httpOnly (no JavaScript access), SameSite=Strict (not sent from other sites),
+ * Secure in production. The `__Host-` prefix additionally pins them to this host and path "/".
+ */
+const prefix = isProd ? "__Host-" : "";
+export const ACCESS_COOKIE = `${prefix}jp_at`;
+export const REFRESH_COOKIE = `${prefix}jp_rt`;
+
+const base: CookieOptions = { httpOnly: true, secure: isProd, sameSite: "strict", path: "/" };
+
+export function setAuthCookies(res: Response, accessToken: string, refreshToken: string) {
+  res.cookie(ACCESS_COOKIE, accessToken, { ...base, maxAge: ACCESS_TTL_SECONDS * 1000 });
+  res.cookie(REFRESH_COOKIE, refreshToken, { ...base, maxAge: REFRESH_TTL_SECONDS * 1000 });
+}
+
+export function clearAuthCookies(res: Response) {
+  res.clearCookie(ACCESS_COOKIE, base);
+  res.clearCookie(REFRESH_COOKIE, base);
+}
+
+/** Minimal Cookie header parser (Express 5 has none built in). */
+export function readCookie(req: Request, name: string): string | undefined {
+  const header = req.headers.cookie;
+  if (!header) return undefined;
+  for (const part of header.split(";")) {
+    const i = part.indexOf("=");
+    if (i < 0) continue;
+    if (part.slice(0, i).trim() === name) {
+      try {
+        return decodeURIComponent(part.slice(i + 1).trim());
+      } catch {
+        return undefined;
+      }
+    }
+  }
+  return undefined;
+}

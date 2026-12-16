@@ -5,8 +5,11 @@ import { getAllPageSlugs, getPage } from "@/content";
 
 type Props = { params: Promise<{ slug?: string[] }> };
 
-/** Every page is pre-rendered at build time; unknown URLs are a 404. */
-export const dynamicParams = false;
+/**
+ * Pages known at build time are pre-rendered; any other path is looked up in the API on first
+ * request (so pages work even when the build had no API access). Unknown paths are a 404.
+ */
+export const dynamicParams = true;
 
 export async function generateStaticParams() {
   return (await getAllPageSlugs()).map((slug) => ({ slug }));

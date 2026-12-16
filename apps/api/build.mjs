@@ -1,4 +1,4 @@
-// Bundles the API into dist/server.js. Workspace packages (@jp/*) are bundled in;
+// Bundles the API into dist/server.js and the seed script into dist/seed.js. Workspace packages (@jp/*) are bundled in;
 // real npm dependencies stay external and are installed in the Docker image.
 import { build } from "esbuild";
 import { readFileSync } from "node:fs";
@@ -7,8 +7,8 @@ const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), 
 const external = Object.keys(pkg.dependencies ?? {}).filter((d) => !d.startsWith("@jp/"));
 
 await build({
-  entryPoints: ["src/server.ts"],
-  outfile: "dist/server.js",
+  entryPoints: { server: "src/server.ts", seed: "src/scripts/seed.ts" },
+  outdir: "dist",
   bundle: true,
   platform: "node",
   target: "node24",

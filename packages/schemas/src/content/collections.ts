@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { imageSchema, multiline } from "./common";
+import { imageSchema, multiline, safeSrc } from "./common";
 
 /** "Success stories" cards (each links to a PDF). Shown on several pages. */
 export const caseStudySchema = z.object({
@@ -8,7 +8,7 @@ export const caseStudySchema = z.object({
   image: imageSchema,
   title: multiline,
   summary: z.string(),
-  pdfUrl: z.string(),
+  pdfUrl: safeSrc,
 });
 
 /** "Trusted By Our Prestigious Clients" logo strip. */

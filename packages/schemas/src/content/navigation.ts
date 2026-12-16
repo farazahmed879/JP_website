@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { linkSchema } from "./common";
+import { linkSchema, safeHref } from "./common";
 
 /** A services column (mega-menu and footer list the same groups with slightly different labels). */
 export const serviceGroupSchema = z.object({
   title: z.string(),
-  href: z.string(),
+  href: safeHref,
   items: z.array(z.string()),
 });
 
@@ -12,13 +12,13 @@ export const productMenuItemSchema = z.object({
   title: z.string(),
   summary: z.string(),
   /** No href: shown as "coming soon" (hidden on the live site). */
-  href: z.string().optional(),
+  href: safeHref.optional(),
   hidden: z.boolean().default(false),
 });
 
 export const mainNavItemSchema = z.object({
   label: z.string(),
-  href: z.string().optional(),
+  href: safeHref.optional(),
   /** Opens a mega-menu on hover. */
   megaMenu: z.enum(["services", "products"]).optional(),
   /** Opens a popup form instead of navigating. */

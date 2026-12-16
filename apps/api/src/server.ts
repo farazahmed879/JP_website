@@ -1,12 +1,14 @@
 import type { Server } from "node:http";
 import { createApp } from "./app";
 import { connectDb, disconnectDb } from "./db";
+import { ensureStorage } from "./lib/storage";
 import { env } from "./env";
 import { logger } from "./logger";
 
 async function main() {
   // Fail fast if the database is unreachable; Docker restarts the container.
   await connectDb();
+  await ensureStorage();
 
   // Express 5 calls this callback with an error when listening fails (e.g. port already in use).
   const server: Server = createApp().listen(env.API_PORT, (err?: Error) => {

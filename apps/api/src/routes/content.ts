@@ -1,0 +1,49 @@
+import { slugSchema } from "@jp/schemas";
+import { Router } from "express";
+import { caseStudyOut, clientLogoOut } from "../lib/serialize";
+import { HttpError } from "../middleware/errors";
+import { parseOr400 } from "../middleware/validate";
+import { CaseStudyModel, ClientLogoModel } from "../models/collections";
+import { PageModel } from "../models/page";
+import { Setting } from "../models/setting";
+
+/**
+ * Published content, read by the Next.js server (which caches it until a publish revalidates it).
+ * Read-only and public: it is the same content the site shows.
+ */
+export const contentRouter = Router();
+
+contentRouter.use((_req, res, next) => {
+  res.set("Cache-Control", "no-cache");
+  next();
+});
+
+/** Every published page path (for static generation). */
+contentRouter.get("/pages", async (_req, res) => {
+  const pages = await PageModel.find({}, { slug: 1 }).sort({ slug: 1 }).lean();
+  res.json({ pages: pages.map((p) => ({ slug: p.slug })) });
+});
+
+/** GET /api/content/page?slug=products/idc-adaptor ("" or no slug = home). */
+contentRouter.get("/page", async (req, res) => {
+  const slug = parseOr400(slugSchema, typeof req.query.slug === "string" ? req.query.slug : "");
+  const page = await PageModel.findOne({ slug }, { published: 1 }).lean();
+  if (!page) throw new HttpError(404, "Page not found");
+  res.json({ page: { slug, ...page.published } });
+});
+
+contentRouter.get("/navigation", async (_req, res) => {
+  const doc = await Setting.findOne({ key: "navigation" }).lean();
+  if (!doc) throw new HttpError(404, "Navigation not found");
+  res.json({ navigation: doc.value });
+});
+
+contentRouter.get("/case-studies", async (_req, res) => {
+  const items = await CaseStudyModel.find({ hidden: false }).sort({ order: 1 }).lean();
+  res.json({ items: items.map(caseStudyOut) });
+});
+
+contentRouter.get("/client-logos", async (_req, res) => {
+  const items = await ClientLogoModel.find({ hidden: false }).sort({ order: 1 }).lean();
+  res.json({ items: items.map(clientLogoOut) });
+});
