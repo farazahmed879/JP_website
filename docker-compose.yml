@@ -5,18 +5,16 @@
 # Images come from Docker Hub (farazshaikh879/jp-api, farazshaikh879/jp-web), pushed from a PC with
 # deploy/build-images.ps1 -Push. Nothing is built on the server.
 #
-# Only Caddy is reachable from the internet. SITE_ADDRESS ":80" (default) serves plain HTTP on the
-# server's IP; set it to the domain (DNS pointing here) and Caddy gets and renews HTTPS by itself.
+# Only Caddy is reachable from outside, on HTTP_PORT (default 3002), plain HTTP. On this server Nginx
+# owns ports 80/443, so HTTPS for a domain is set up in that Nginx (proxy_pass http://127.0.0.1:3002).
 # MongoDB is Atlas (DATABASE_URL).
 #
 # Environment variables (Portainer > stack > Environment variables):
-#   NEXT_PUBLIC_SITE_URL  the address people open: http://<server-ip> now, https://jamipartners.com later
-#   SITE_ADDRESS          :80 now (default), jamipartners.com once DNS points to this server
+#   NEXT_PUBLIC_SITE_URL  the address people open: http://<server-ip>:3002 now, https://jamipartners.com later
 #   DATABASE_URL          MongoDB Atlas connection string
 #   JWT_ACCESS_SECRET     random, 32+ characters
 #   REVALIDATE_SECRET     random, 32+ characters
-#   optional: IMAGE_TAG (default latest), SEARCH_INDEXING (off for tests), HTTP_PORT (80),
-#             HTTPS_PORT (443), LOG_LEVEL
+#   optional: IMAGE_TAG (default latest), SEARCH_INDEXING (off for tests), HTTP_PORT (3002), LOG_LEVEL
 
 services:
   jp-api:
@@ -56,14 +54,12 @@ services:
   caddy:
     image: caddy:2
     restart: unless-stopped
-    # ":80" -> plain HTTP; a domain -> automatic HTTPS (Let's Encrypt) plus a redirect from HTTP.
-    command: caddy reverse-proxy --from ${SITE_ADDRESS:-:80} --to jp-web:3000
+    # Plain HTTP on port 80 inside the container; HTTPS is done by the server's Nginx.
+    command: caddy reverse-proxy --from :80 --to jp-web:3000
     ports:
-      - "${HTTP_PORT:-80}:80"
-      - "${HTTPS_PORT:-443}:443"
-      - "${HTTPS_PORT:-443}:443/udp" # HTTP/3
+      - "${HTTP_PORT:-3002}:80"
     volumes:
-      - caddy_data:/data # HTTPS certificates
+      - caddy_data:/data
       - caddy_config:/config
     depends_on:
       - jp-web
