@@ -1,10 +1,11 @@
 import type { SectionOf } from "@jp/schemas";
+import { backgroundStyle } from "@/lib/background";
 import { Icon } from "@/components/ui/Icon";
 
 /** "Join Our Team" half image section (.halfSec.home); the button opens the career popup. */
 export function JoinTeam({ section }: { section: SectionOf<"joinTeam"> }) {
   return (
-    <section className="halfSec home">
+    <section className="halfSec home" style={backgroundStyle(section.background)}>
       <div className="container-fluid">
         <div className="row">
           <div className="col-sm-6">
@@ -26,7 +27,7 @@ export function JoinTeam({ section }: { section: SectionOf<"joinTeam"> }) {
             </div>
           </div>
           <div className="col-sm-6">
-            <div className="imgArea"></div>
+            <div className="imgArea" style={backgroundStyle(section.photo)}></div>
           </div>
         </div>
       </div>

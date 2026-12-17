@@ -2,43 +2,53 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cx } from "@/lib/cx";
 import { api } from "./api";
+import { Icon, type IconName } from "./icons";
 import { SessionProvider, useSession } from "./session";
 import { ToastProvider } from "./ui";
 
-type NavItem = { href: string; label: string; adminOnly?: boolean };
+type NavItem = { href: string; label: string; icon: IconName; adminOnly?: boolean };
 
 const NAV: { title: string; items: NavItem[] }[] = [
-  { title: "", items: [{ href: "/admin", label: "Dashboard" }] },
+  { title: "", items: [{ href: "/admin", label: "Dashboard", icon: "dashboard" }] },
   {
     title: "Content",
     items: [
-      { href: "/admin/pages", label: "Pages" },
-      { href: "/admin/navigation", label: "Menus & footer" },
-      { href: "/admin/case-studies", label: "Case studies" },
-      { href: "/admin/client-logos", label: "Client logos" },
-      { href: "/admin/media", label: "Media library" },
+      { href: "/admin/pages", label: "Pages", icon: "pages" },
+      { href: "/admin/navigation", label: "Menus & footer", icon: "menus" },
+      { href: "/admin/media", label: "Media library", icon: "media" },
     ],
   },
   {
     title: "Inbox",
     items: [
-      { href: "/admin/leads", label: "Enquiries" },
-      { href: "/admin/careers", label: "Job applications" },
+      { href: "/admin/leads", label: "Enquiries", icon: "inbox" },
+      { href: "/admin/careers", label: "Job applications", icon: "careers" },
     ],
   },
   {
     title: "Settings",
     items: [
-      { href: "/admin/redirects", label: "Redirects" },
-      { href: "/admin/users", label: "Users", adminOnly: true },
-      { href: "/admin/activity", label: "Activity log", adminOnly: true },
-      { href: "/admin/account", label: "My account" },
+      { href: "/admin/redirects", label: "Redirects", icon: "redirects" },
+      { href: "/admin/users", label: "Users", icon: "users", adminOnly: true },
+      { href: "/admin/activity", label: "Activity log", icon: "activity", adminOnly: true },
+      { href: "/admin/account", label: "My account", icon: "account" },
     ],
   },
 ];
+
+/** Desktop sidebar: full width or a narrow icon strip. The choice is kept in this browser. */
+const COLLAPSED_KEY = "jp-admin-sidebar-collapsed";
+
+function readCollapsed() {
+  try {
+    return typeof window !== "undefined" && window.localStorage.getItem(COLLAPSED_KEY) === "1";
+  } catch {
+    return false; // storage blocked
+  }
+}
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
@@ -55,6 +65,33 @@ function Frame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  // The shell renders only in the browser (after the session is known), so storage can be read here.
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+
+  function toggleCollapsed() {
+    setCollapsed((c) => {
+      try {
+        window.localStorage.setItem(COLLAPSED_KEY, c ? "0" : "1");
+      } catch {
+        // storage blocked: the choice lasts for this visit only
+      }
+      return !c;
+    });
+  }
+
+  // Ctrl+B / Cmd+B toggles the sidebar (not while typing in a field).
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "b")
+        return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest("input, textarea, select, [contenteditable='true']")) return;
+      e.preventDefault();
+      toggleCollapsed();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const isActive = (href: string) =>
     href === "/admin"
@@ -70,12 +107,27 @@ function Frame({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="adm-app">
+    <div className={cx("adm-app", collapsed && "is-collapsed")}>
       <aside className={cx("adm-sidebar", menuOpen && "is-open")}>
         <div className="adm-brand">
-          <Link href="/admin" onClick={() => setMenuOpen(false)}>
-            Jami Partners <span>Admin</span>
+          <Link href="/admin" onClick={() => setMenuOpen(false)} title="Jami Partners Admin">
+            <span className="adm-brand__full">
+              Jami Partners <span>Admin</span>
+            </span>
+            <span className="adm-brand__short" aria-hidden="true">
+              JP
+            </span>
           </Link>
+          <button
+            type="button"
+            className="adm-iconbtn adm-collapse-toggle"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed}
+            title={`${collapsed ? "Expand" : "Collapse"} sidebar (Ctrl+B)`}
+            onClick={toggleCollapsed}
+          >
+            <Icon name={collapsed ? "expand" : "collapse"} />
+          </button>
           <button
             type="button"
             className="adm-iconbtn adm-menu-toggle"
@@ -100,8 +152,10 @@ function Frame({ children }: { children: React.ReactNode }) {
                         href={item.href}
                         aria-current={isActive(item.href) ? "page" : undefined}
                         onClick={() => setMenuOpen(false)}
+                        title={collapsed ? item.label : undefined}
                       >
-                        {item.label}
+                        <Icon name={item.icon} />
+                        <span className="adm-nav__label">{item.label}</span>
                       </Link>
                     </li>
                   ))}
@@ -111,18 +165,25 @@ function Frame({ children }: { children: React.ReactNode }) {
           })}
         </nav>
         <div className="adm-userbox">
-          <div>
-            <strong>{user.name}</strong>
-            <span>
-              {user.email} · {user.role}
+          <div className="adm-userbox__who" title={`${user.name} · ${user.email} · ${user.role}`}>
+            <span className="adm-avatar" aria-hidden="true">
+              {user.name.trim().charAt(0).toUpperCase() || "?"}
             </span>
+            <div className="adm-userbox__text">
+              <strong>{user.name}</strong>
+              <span>
+                {user.email} · {user.role}
+              </span>
+            </div>
           </div>
           <div className="adm-userbox__links">
-            <a href="/" target="_blank" rel="noopener">
-              View site ↗
+            <a href="/" target="_blank" rel="noopener" title="View site">
+              <Icon name="external" />
+              <span className="adm-nav__label">View site</span>
             </a>
-            <button type="button" onClick={signOut} disabled={leaving}>
-              Sign out
+            <button type="button" onClick={signOut} disabled={leaving} title="Sign out">
+              <Icon name="logout" />
+              <span className="adm-nav__label">Sign out</span>
             </button>
           </div>
         </div>

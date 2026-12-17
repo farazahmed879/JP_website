@@ -1,4 +1,5 @@
 import type { SectionOf } from "@jp/schemas";
+import { backgroundStyle } from "@/lib/background";
 import { Img } from "@/components/ui/Img";
 import { Lines } from "@/components/ui/Lines";
 import { Rich } from "@/components/ui/Rich";
@@ -56,7 +57,7 @@ export function Beliefs({ section }: { section: SectionOf<"beliefs"> }) {
       <div className="container">
         <div className="row">
           <div className="col-12">
-            <div className="aboutDarkBg">
+            <div className="aboutDarkBg" style={backgroundStyle(section.background)}>
               <h6>{section.eyebrow}</h6>
               <div className="tabInfoDtl">
                 <div className="row">

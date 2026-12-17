@@ -4,6 +4,7 @@ import { adminLimiter } from "../../middleware/rateLimit";
 import { auditRouter } from "./audit";
 import { caseStudiesRouter, clientLogosRouter } from "./collections";
 import { careersAdminRouter, leadsAdminRouter } from "./leads";
+import { livePreviewRouter } from "./live-preview";
 import { mediaRouter } from "./media";
 import { pagesRouter } from "./pages";
 import { redirectsRouter } from "./redirects";
@@ -21,6 +22,7 @@ adminRouter.use((_req, res, next) => {
 });
 
 adminRouter.use("/summary", summaryRouter);
+adminRouter.use("/pages/live-preview", livePreviewRouter);
 adminRouter.use("/pages", pagesRouter);
 adminRouter.use("/redirects", redirectsRouter);
 adminRouter.use("/settings", settingsRouter);

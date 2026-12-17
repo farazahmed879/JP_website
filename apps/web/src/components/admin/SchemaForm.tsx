@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useId, useState } from "react";
 import { cx } from "@/lib/cx";
+import { ImageThumb } from "./ImageThumb";
 import { MediaPicker, type PickedImage } from "./MediaPicker";
 import { Button } from "./ui";
 
@@ -23,6 +24,15 @@ export type JsonSchema = {
   const?: unknown;
   default?: unknown;
   pattern?: string;
+  /** From .describe() in @jp/schemas: shown under the field as help text. */
+  description?: string;
+  minimum?: number;
+  maximum?: number;
+  /** From themeImage*() in @jp/schemas: the theme picture shown while the field is empty. */
+  themeDefault?: string;
+  themeDefaultField?: string;
+  themeDefaults?: Record<string, string>;
+  themeDefaultList?: string[];
   /** From `multiline` in @jp/schemas: "\n" becomes a line break on the site. */
   multiline?: boolean;
 };
@@ -95,6 +105,13 @@ const LABELS: Record<string, string> = {
   productsMenu: "Products mega-menu",
   copyrightName: "Copyright name",
   hidden: "Hidden on the site",
+  slider: "Slider & logo size",
+  background: "Background picture",
+  photo: "Side picture",
+  secondsPerLogo: "Speed on desktop (seconds per logo)",
+  mobileSecondsPerLogo: "Speed on phones (seconds per logo)",
+  logoHeight: "Logo height on desktop (px)",
+  mobileLogoHeight: "Logo height on phones (px)",
 };
 
 const HINTS: Record<string, string> = {
@@ -177,6 +194,8 @@ type FieldProps = {
   name: string;
   label?: string;
   optional?: boolean;
+  /** The object this field belongs to (a theme picture can depend on a sibling field). */
+  parent?: Obj;
 };
 
 export function SchemaField(props: FieldProps) {
@@ -241,6 +260,7 @@ export function ObjectFields({
       path={path ? `${path}.${key}` : key}
       name={key}
       optional={!required.has(key)}
+      parent={obj}
     />
   );
   const basic = keys.filter((k) => !ADVANCED.has(k));
@@ -454,6 +474,11 @@ function StringField({ schema, value, onChange, path, name, label, optional }: F
         {optional && <span className="adm-optional"> (optional)</span>}
       </label>
       <div className={cx(isImagePath && "adm-inline")}>
+        {isImagePath && /^(\/(?!\/)|https:\/\/)\S+\.(png|jpe?g|webp|gif|svg|avif)$/i.test(str) && (
+          <div className="adm-paththumb">
+            <ImageThumb src={str} title={label ?? humanize(name)} />
+          </div>
+        )}
         {long ? (
           <textarea
             id={id}
@@ -526,9 +551,13 @@ function BooleanField({ value, onChange, path, name, label }: FieldProps) {
   );
 }
 
-function NumberField({ value, onChange, path, name, label, optional }: FieldProps) {
+function NumberField({ schema, value, onChange, path, name, label, optional }: FieldProps) {
   const { errors } = useContext(Ctx);
   const id = useId();
+  const fallback = typeof schema.default === "number" ? schema.default : undefined;
+  const hint = [schema.description, fallback !== undefined && `Leave empty for ${fallback}.`]
+    .filter(Boolean)
+    .join(" ");
   return (
     <div className={cx("adm-field", errors[path] && "adm-field--error")}>
       <label htmlFor={id}>{label ?? humanize(name)}</label>
@@ -537,16 +566,49 @@ function NumberField({ value, onChange, path, name, label, optional }: FieldProp
         type="number"
         className="adm-input adm-input--short"
         value={typeof value === "number" ? value : ""}
+        placeholder={fallback !== undefined ? String(fallback) : undefined}
+        min={schema.minimum}
+        max={schema.maximum}
+        step="any"
+        aria-describedby={hint && !errors[path] ? `${id}-hint` : undefined}
         onChange={(e) =>
-          onChange(e.target.value === "" ? (optional ? undefined : 0) : Number(e.target.value))
+          onChange(
+            e.target.value === ""
+              ? optional || fallback !== undefined
+                ? undefined
+                : 0
+              : Number(e.target.value),
+          )
         }
       />
-      {errors[path] && <small className="adm-error">{errors[path]}</small>}
+      {errors[path] ? (
+        <small className="adm-error">{errors[path]}</small>
+      ) : (
+        hint && (
+          <small className="adm-hint" id={`${id}-hint`}>
+            {hint}
+          </small>
+        )
+      )}
     </div>
   );
 }
 
-function ImageField({ value, onChange, path, name, label, optional }: FieldProps) {
+/** The theme picture an empty field stands for (see themeImage*() in @jp/schemas). */
+function themePicture(schema: JsonSchema, parent: Obj | undefined, path: string) {
+  if (schema.themeDefault) return schema.themeDefault;
+  if (schema.themeDefaultField && schema.themeDefaults) {
+    const key = parent?.[schema.themeDefaultField];
+    return schema.themeDefaults[typeof key === "string" ? key : ""] ?? schema.themeDefaults[""];
+  }
+  if (schema.themeDefaultList?.length) {
+    const i = Number(/\.(\d+)\.[^.]+$/.exec(path)?.[1] ?? 0);
+    return schema.themeDefaultList[i] ?? schema.themeDefaultList[0];
+  }
+  return undefined;
+}
+
+function ImageField({ schema, value, onChange, path, name, label, optional, parent }: FieldProps) {
   const { errors, pickImage } = useContext(Ctx);
   const id = useId();
   const img = (value && typeof value === "object" ? value : null) as {
@@ -556,26 +618,39 @@ function ImageField({ value, onChange, path, name, label, optional }: FieldProps
     alt?: string;
   } | null;
   const hasError = errorsUnder(errors, path) > 0;
+  const theme = themePicture(schema, parent, path);
   return (
     <div className={cx("adm-field adm-image", hasError && "adm-field--error")}>
       <span className="adm-label">
         {label ?? humanize(name)}
-        {optional && <span className="adm-optional"> (optional)</span>}
+        {optional && !theme && <span className="adm-optional"> (optional)</span>}
       </span>
       <div className="adm-image__row">
         <div className="adm-image__thumb">
           {img?.src ? (
-            // eslint-disable-next-line @next/next/no-img-element -- admin preview of any size/type
-            <img src={img.src} alt="" />
+            <ImageThumb
+              src={img.src}
+              title={img.alt || undefined}
+              width={img.width}
+              height={img.height}
+            />
+          ) : theme ? (
+            <ImageThumb src={theme} title={`${label ?? humanize(name)} (theme picture)`} />
           ) : (
             <span>No image</span>
           )}
         </div>
         <div className="adm-image__info">
-          {img?.src && (
+          {img?.src ? (
             <code title={img.src}>
               {img.src.split("/").pop()} · {img.width}×{img.height}
             </code>
+          ) : (
+            theme && (
+              <code title={theme}>
+                {theme.split("/").pop()} · <span className="adm-theme-tag">theme picture</span>
+              </code>
+            )
           )}
           <div className="adm-inline">
             <Button
@@ -591,15 +666,22 @@ function ImageField({ value, onChange, path, name, label, optional }: FieldProps
                 )
               }
             >
-              {img?.src ? "Change image…" : "Choose image…"}
+              {img?.src ? "Change image…" : theme ? "Replace image…" : "Choose image…"}
             </Button>
             {optional && img && (
               <Button size="sm" variant="ghost" onClick={() => onChange(undefined)}>
-                Remove
+                {theme ? "Use theme picture again" : "Remove"}
               </Button>
             )}
           </div>
-          {img && (
+          {theme && (
+            <small className="adm-hint">
+              {img
+                ? "Your picture replaces the theme picture on the site."
+                : "This is the picture the site shows now. Replace it to show a different one."}
+            </small>
+          )}
+          {img && !theme && (
             <>
               <label htmlFor={id} className="adm-sublabel">
                 Alt text (describes the image for screen readers and search engines)

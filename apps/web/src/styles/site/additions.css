@@ -19,27 +19,28 @@
   color: #999999 !important;
 }
 
-/* Marquee: continuous logo strips (replaces Slick autoplaySpeed:0 + linear easing). */
-@keyframes jp-marquee {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
+/* Marquee: continuous logo strips, moved by MarqueeTrack (click stops it, drag moves it). */
+.jp-marquee {
+  cursor: grab;
+  touch-action: pan-y; /* vertical swipes still scroll the page; horizontal ones drag the strip */
+  user-select: none;
+  -webkit-user-select: none;
+}
+.jp-marquee.is-dragging {
+  cursor: grabbing;
+}
+.jp-marquee:focus-visible {
+  outline: 2px solid #0ca539;
+  outline-offset: 4px;
+}
+.jp-marquee img {
+  -webkit-user-drag: none;
+  pointer-events: none;
 }
 .jp-marquee-track {
   display: flex !important;
   width: max-content !important;
-  animation: jp-marquee var(--marquee-duration, 40s) linear infinite;
-}
-.jp-marquee-track.is-reverse {
-  animation-direction: reverse;
-}
-@media (prefers-reduced-motion: reduce) {
-  .jp-marquee-track {
-    animation-play-state: paused;
-  }
+  will-change: transform;
 }
 
 /* Visually hidden but readable by screen readers. */
@@ -76,4 +77,24 @@
     url(/assets/images/facial-verification.webp) type("image/webp"),
     url(/assets/images/facial-verification.png) type("image/png")
   );
+}
+
+/* Client logo strip: every logo the same height, the same gap on each side. */
+.giendTopLogos.jp-logo-strip .slick-track .slick-slide {
+  padding: 0 40px;
+  margin: 0;
+}
+.giendTopLogos.jp-logo-strip .slick-slide img {
+  height: var(--jp-logo-h, 48px);
+  width: auto;
+  max-width: none;
+  max-height: none;
+}
+@media (max-width: 767px) {
+  .giendTopLogos.jp-logo-strip .slick-track .slick-slide {
+    padding: 0 24px;
+  }
+  .giendTopLogos.jp-logo-strip .slick-slide img {
+    height: var(--jp-logo-h-mobile, 36px);
+  }
 }

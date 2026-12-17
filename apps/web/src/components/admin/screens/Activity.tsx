@@ -26,6 +26,8 @@ const ACTIONS: Record<string, string> = {
   "page.draft_discarded": "Discarded the draft of",
   "page.publish": "Published",
   "page.restore_to_draft": "Restored an old version of",
+  "page.hide": "Hid from the site",
+  "page.show": "Made visible again",
   "navigation.update": "Updated the menus & footer",
   "media.upload": "Uploaded an image",
   "media.delete": "Deleted an image",
@@ -81,7 +83,7 @@ export function Activity() {
       />
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? (
-        <Loading />
+        <Loading shape="table" />
       ) : (
         <div className="adm-card adm-card--flush">
           <table className="adm-table adm-table--rows">

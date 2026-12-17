@@ -110,7 +110,7 @@ export function Users() {
       />
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? (
-        <Loading />
+        <Loading shape="table" />
       ) : (
         <div className="adm-card adm-card--flush">
           <table className="adm-table adm-table--rows">

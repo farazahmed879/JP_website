@@ -1,21 +1,19 @@
-import type { SectionOf } from "@jp/schemas";
+import { type SectionOf, heroSlidePicture } from "@jp/schemas";
 import { Lines } from "@/components/ui/Lines";
 import { Slider } from "@/components/ui/Slider";
 import { preload } from "react-dom";
+import { backgroundStyle } from "@/lib/background";
 import { cx } from "@/lib/cx";
-
-/** Background of each slide variant, as set by the theme CSS (theme-1-base.css). */
-const SLIDE_BACKGROUND = {
-  "": "/assets/images/banners/banner-home01.jpg",
-  bannerTwo: "/assets/images/banners/banner-home02.jpg",
-  bannerThree: "/assets/images/banners/banner-home03.jpg",
-} as const;
 
 /** Home hero (.bannerSlider): Slick settings copied from the theme's scripts.js. */
 export function HeroSlider({ section }: { section: SectionOf<"heroSlider"> }) {
   // The first slide's background is the home page's largest paint: fetch it before the CSS.
   const first = section.slides[0];
-  if (first) preload(SLIDE_BACKGROUND[first.variant], { as: "image", fetchPriority: "high" });
+  if (first)
+    preload(first.background?.src ?? heroSlidePicture(first.variant), {
+      as: "image",
+      fetchPriority: "high",
+    });
   return (
     <Slider
       className="bannerSlider"
@@ -24,7 +22,11 @@ export function HeroSlider({ section }: { section: SectionOf<"heroSlider"> }) {
       settings={{ dots: true, arrows: false, speed: 300, infinite: true }}
     >
       {section.slides.map((slide, i) => (
-        <section key={i} className={cx("bannerSec", slide.variant)}>
+        <section
+          key={i}
+          className={cx("bannerSec", slide.variant)}
+          style={backgroundStyle(slide.background)}
+        >
           <div className="container">
             <div className="row align-items-center">
               <div className="col-sm-6">

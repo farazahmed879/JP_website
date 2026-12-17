@@ -135,10 +135,151 @@ export function Notice({
   );
 }
 
-export function Loading({ label = "Loading…" }: { label?: string }) {
+/** Varied but fixed widths, so skeleton lines look like text without changing between renders. */
+const WIDTHS = [72, 48, 86, 60, 38, 78, 54, 66, 44, 82];
+const w = (i: number) => `${WIDTHS[i % WIDTHS.length]}%`;
+
+function Bar({ width, className }: { width?: string; className?: string }) {
+  return <span className={cx("adm-skel__bar", className)} style={{ width }} />;
+}
+
+export type SkeletonShape = "table" | "list" | "grid" | "stats" | "form" | "editor";
+
+function SkeletonBody({ shape, rows }: { shape: SkeletonShape; rows: number }) {
+  const n = Array.from({ length: rows }, (_, i) => i);
+  switch (shape) {
+    case "table":
+      return (
+        <div className="adm-skel__table">
+          <div className="adm-skel__row adm-skel__row--head">
+            {[0, 1, 2, 3].map((c) => (
+              <Bar key={c} width="40%" />
+            ))}
+          </div>
+          {n.map((r) => (
+            <div key={r} className="adm-skel__row">
+              {[0, 1, 2, 3].map((c) => (
+                <Bar key={c} width={w(r + c * 3)} />
+              ))}
+            </div>
+          ))}
+        </div>
+      );
+    case "list":
+      return (
+        <div className="adm-skel__list">
+          {n.map((r) => (
+            <div key={r} className="adm-skel__item">
+              <span className="adm-skel__box adm-skel__thumb" />
+              <div className="adm-skel__lines">
+                <Bar width={w(r)} />
+                <Bar width={w(r + 4)} className="adm-skel__bar--thin" />
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    case "grid":
+      return (
+        <div className="adm-skel__grid">
+          {n.map((r) => (
+            <div key={r} className="adm-skel__card">
+              <span className="adm-skel__box adm-skel__thumb" />
+              <div className="adm-skel__lines">
+                <Bar width={w(r)} />
+                <Bar width={w(r + 3)} className="adm-skel__bar--thin" />
+                <Bar width={w(r + 6)} className="adm-skel__bar--thin" />
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    case "stats":
+      return (
+        <>
+          <div className="adm-skel__stats">
+            {[0, 1, 2, 3].map((r) => (
+              <div key={r} className="adm-skel__stat">
+                <Bar width="30%" className="adm-skel__bar--big" />
+                <Bar width={w(r + 2)} className="adm-skel__bar--thin" />
+              </div>
+            ))}
+          </div>
+          <div className="adm-skel__cols">
+            {[0, 1].map((c) => (
+              <div key={c} className="adm-skel__panel">
+                <Bar width="35%" />
+                {n.map((r) => (
+                  <Bar key={r} width={w(r + c * 5)} className="adm-skel__bar--thin" />
+                ))}
+              </div>
+            ))}
+          </div>
+        </>
+      );
+    case "form":
+      return (
+        <div className="adm-skel__form">
+          {n.map((r) => (
+            <div key={r} className="adm-skel__field">
+              <Bar width={`${18 + ((r * 7) % 20)}%`} className="adm-skel__bar--thin" />
+              <span className="adm-skel__box adm-skel__input" />
+            </div>
+          ))}
+        </div>
+      );
+    case "editor":
+      return (
+        <div className="adm-skel__editor">
+          <div className="adm-skel__head">
+            <div className="adm-skel__lines">
+              <Bar width="12%" className="adm-skel__bar--thin" />
+              <Bar width="24%" className="adm-skel__bar--big" />
+            </div>
+            <div className="adm-skel__buttons">
+              {[0, 1, 2, 3].map((b) => (
+                <span key={b} className="adm-skel__box adm-skel__button" />
+              ))}
+            </div>
+          </div>
+          <div className="adm-skel__body">
+            <div className="adm-skel__panel">
+              {n.map((r) => (
+                <div key={r} className="adm-skel__lines adm-skel__outline">
+                  <Bar width={w(r)} />
+                  <Bar width={w(r + 5)} className="adm-skel__bar--thin" />
+                </div>
+              ))}
+            </div>
+            <div className="adm-skel__panel">
+              <SkeletonBody shape="form" rows={5} />
+            </div>
+          </div>
+        </div>
+      );
+  }
+}
+
+/**
+ * Placeholder shaped like the content that is loading (a table, a list, cards, a form or the page
+ * editor), with a soft shimmer. Screen readers hear the label instead.
+ */
+export function Loading({
+  shape = "list",
+  rows,
+  label = "Loading…",
+}: {
+  shape?: SkeletonShape;
+  rows?: number;
+  label?: string;
+}) {
+  const count = rows ?? { table: 6, list: 5, grid: 9, stats: 4, form: 5, editor: 8 }[shape];
   return (
-    <div className="adm-loading" aria-busy="true">
-      {label}
+    <div className="adm-skel" role="status" aria-busy="true">
+      <span className="adm-visually-hidden">{label}</span>
+      <div aria-hidden="true">
+        <SkeletonBody shape={shape} rows={count} />
+      </div>
     </div>
   );
 }
@@ -175,7 +316,8 @@ export function Modal({
     <dialog
       ref={ref}
       className={cx("adm-modal", wide && "adm-modal--wide")}
-      onClose={onClose}
+      // React passes a nested dialog's close event up the tree: react only to our own.
+      onClose={(e) => e.target === ref.current && onClose()}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-label={title}
     >

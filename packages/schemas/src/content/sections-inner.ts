@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { imageSchema, multiline, safeSrc } from "./common";
+import { THEME_PICTURES as T, themeImage, themeImageBy, themeImageByIndex } from "./theme-pictures";
 
 /**
  * Sections of the inner pages (services, company, clients, contact, products).
@@ -135,6 +136,8 @@ export const beliefsSection = z.object({
   ...base,
   type: z.literal("beliefs"),
   eyebrow: z.string(),
+  /** The theme names about-brown-bg.png here, but that file is missing on the live site too. */
+  background: imageSchema.optional(),
   items: z.array(z.object({ title: z.string(), text: multiline })),
 });
 
@@ -207,6 +210,7 @@ export const productIntroSection = z.object({
   heading: z.string(),
   text: z.string(),
   image: imageSchema.optional(),
+  background: themeImageBy("variant", T.productIntro),
   features: z
     .array(z.object({ icon: imageSchema, title: z.string(), points: z.array(z.string()) }))
     .optional(),
@@ -227,6 +231,7 @@ export const moduleCardsSection = z.object({
   anchor,
   eyebrow: z.string(),
   heading: z.string(),
+  background: themeImage(T.moduleCards),
   cards: z.array(z.object({ title: multiline, text: z.string() })),
 });
 
@@ -236,7 +241,14 @@ export const challengeCardsSection = z.object({
   anchor,
   eyebrow: z.string(),
   /** text: **x** = <b>. */
-  cards: z.array(z.object({ icon: imageSchema, title: z.string(), text: rich })),
+  cards: z.array(
+    z.object({
+      icon: imageSchema,
+      title: z.string(),
+      text: rich,
+      background: themeImageByIndex(T.challengeCards),
+    }),
+  ),
 });
 
 const featureGroup = z.object({ title: z.string().optional(), items: z.array(iconItem) });
@@ -247,6 +259,7 @@ export const fingerprintFeaturesSection = z.object({
   type: z.literal("fingerprintFeatures"),
   anchor,
   image: imageSchema,
+  background: themeImage(T.fingerprintFeatures),
   eyebrow: z.string(),
   heading: z.string(),
   text: multiline,
@@ -259,6 +272,7 @@ export const faceFeaturesSection = z.object({
   type: z.literal("faceFeatures"),
   anchor,
   image: imageSchema,
+  background: themeImage(T.faceFeatures),
   eyebrow: z.string(),
   heading: z.string(),
   text: z.string(),
@@ -284,6 +298,7 @@ export const ocrFeaturesSection = z.object({
   heading: z.string(),
   text: z.string(),
   image: imageSchema,
+  background: themeImage(T.ocrFeatures),
   features: featureGroup,
   technical: featureGroup,
   flowTitle: z.string(),
@@ -306,6 +321,7 @@ export const marketGapSection = z.object({
   anchor,
   eyebrow: z.string(),
   heading: z.string(),
+  background: themeImage(T.marketGap),
   bulletIcon: imageSchema,
   points: z.array(z.string()),
   quoteImage: imageSchema,
@@ -323,6 +339,7 @@ export const purposeSection = z.object({
   heading: rich,
   text: z.string(),
   image: imageSchema,
+  background: themeImage(T.purpose),
   items: z.array(iconItem),
 });
 

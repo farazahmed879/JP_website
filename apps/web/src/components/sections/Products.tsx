@@ -3,6 +3,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Img } from "@/components/ui/Img";
 import { Lines } from "@/components/ui/Lines";
 import { Rich } from "@/components/ui/Rich";
+import { backgroundStyle } from "@/lib/background";
 import { cx } from "@/lib/cx";
 import { spaced } from "@/lib/spaced";
 
@@ -39,7 +40,11 @@ function Heading({ eyebrow, children }: { eyebrow: string; children?: React.Reac
 
 export function ProductIntro({ section }: { section: SectionOf<"productIntro"> }) {
   return (
-    <section id={section.anchor} className={cx("touchSecurSec", section.variant)}>
+    <section
+      id={section.anchor}
+      className={cx("touchSecurSec", section.variant)}
+      style={backgroundStyle(section.background)}
+    >
       <div className="container">
         <div className="row align-items-center">
           <div className={section.column}>
@@ -115,7 +120,7 @@ export function LogoRow({ section }: { section: SectionOf<"logoRow"> }) {
 
 export function ModuleCards({ section }: { section: SectionOf<"moduleCards"> }) {
   return (
-    <section id={section.anchor} className="greenSec">
+    <section id={section.anchor} className="greenSec" style={backgroundStyle(section.background)}>
       <div className="container">
         <div className="row">
           <div className="col-sm-12">
@@ -147,7 +152,7 @@ export function ChallengeCards({ section }: { section: SectionOf<"challengeCards
           </div>
           {section.cards.map((card) => (
             <div key={card.title} className="col-sm-6">
-              <div className="chalangeGrayBox">
+              <div className="chalangeGrayBox" style={backgroundStyle(card.background)}>
                 <h4>
                   <Img image={card.icon} alt="" /> {card.title}
                 </h4>
@@ -165,7 +170,7 @@ export function ChallengeCards({ section }: { section: SectionOf<"challengeCards
 
 export function FingerprintFeatures({ section }: { section: SectionOf<"fingerprintFeatures"> }) {
   return (
-    <section id={section.anchor} className="biomatSec">
+    <section id={section.anchor} className="biomatSec" style={backgroundStyle(section.background)}>
       <div className="container">
         <div className="row">
           <div className="col-sm-4 d-flex align-items-end">
@@ -199,7 +204,7 @@ function FeatureGroup({ group }: { group: { title?: string; items: IconItem[] } 
 
 export function FaceFeatures({ section }: { section: SectionOf<"faceFeatures"> }) {
   return (
-    <section id={section.anchor} className="faceSec">
+    <section id={section.anchor} className="faceSec" style={backgroundStyle(section.background)}>
       <div className="container">
         <div className="row">
           <div className="col-sm-12 text-center mb-5 pb-3">
@@ -240,7 +245,7 @@ export function ImageBlock({ section }: { section: SectionOf<"imageBlock"> }) {
 
 export function OcrFeatures({ section }: { section: SectionOf<"ocrFeatures"> }) {
   return (
-    <section className="secOCRsec">
+    <section className="secOCRsec" style={backgroundStyle(section.background)}>
       <div className="container">
         <div className="row">
           <div className="col-sm-5">
@@ -310,7 +315,11 @@ export function ProductStats({ section }: { section: SectionOf<"productStats"> }
 
 export function MarketGap({ section }: { section: SectionOf<"marketGap"> }) {
   return (
-    <section id={section.anchor} className="marketGapSec">
+    <section
+      id={section.anchor}
+      className="marketGapSec"
+      style={backgroundStyle(section.background)}
+    >
       <div className="container">
         <div className="row">
           <div className="col-sm-6">
@@ -346,7 +355,7 @@ export function MarketGap({ section }: { section: SectionOf<"marketGap"> }) {
 
 export function Purpose({ section }: { section: SectionOf<"purpose"> }) {
   return (
-    <section id={section.anchor} className="purposeSec">
+    <section id={section.anchor} className="purposeSec" style={backgroundStyle(section.background)}>
       <div className="container">
         <div className="row align-items-center">
           <div className="col-sm-6">

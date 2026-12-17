@@ -17,6 +17,8 @@ const pageSchema = new Schema(
     publishedBy: { type: Types.ObjectId, ref: "User", default: null },
     draftUpdatedAt: { type: Date, default: null },
     draftUpdatedBy: { type: Types.ObjectId, ref: "User", default: null },
+    /** Hidden from the site (404, not in the sitemap); the content is kept. Never the home page. */
+    hidden: { type: Boolean, default: false },
   },
   { timestamps: true, minimize: false },
 );

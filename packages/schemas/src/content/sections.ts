@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { imageSchema, multiline, safeHref } from "./common";
 import { innerSections } from "./sections-inner";
+import { THEME_PICTURES as T, themeImage, themeImageBy } from "./theme-pictures";
 
 /**
  * Page sections. A page is an ordered list of these; the admin edits each one with a form built
@@ -26,6 +27,38 @@ export const clientLogosSection = z.object({
   type: z.literal("clientLogos"),
   eyebrow: z.string(),
   heading: z.string(),
+  background: themeImage(T.clientLogos),
+  /** How the logo strip moves and how big the logos are. Any value left out uses its default. */
+  slider: z
+    .object({
+      secondsPerLogo: z
+        .number()
+        .min(1)
+        .max(30)
+        .default(5)
+        .describe("Seconds each logo takes to scroll past on desktop. Smaller is faster."),
+      mobileSecondsPerLogo: z
+        .number()
+        .min(1)
+        .max(30)
+        .default(3)
+        .describe("The same on phones. Usually a bit faster, since fewer logos fit."),
+      logoHeight: z
+        .number()
+        .int()
+        .min(20)
+        .max(120)
+        .default(48)
+        .describe("Height of every logo on desktop, in pixels. All logos get the same height."),
+      mobileLogoHeight: z
+        .number()
+        .int()
+        .min(16)
+        .max(100)
+        .default(36)
+        .describe("Height of every logo on phones, in pixels."),
+    })
+    .optional(),
 });
 
 /** "Partner With Us For Your Next Big Move" block with the contact form. */
@@ -44,6 +77,7 @@ export const ctaSection = z.object({
   type: z.literal("cta"),
   text: z.string(),
   buttonLabel: z.string(),
+  background: themeImage(T.cta),
 });
 
 // ---------- home ----------
@@ -61,6 +95,7 @@ export const heroSliderSection = z.object({
       fullWidthText: z.boolean().optional(),
       buttonLabel: z.string(),
       animate: z.boolean().optional(),
+      background: themeImageBy("variant", T.heroSlide),
     }),
   ),
 });
@@ -114,6 +149,8 @@ export const joinTeamSection = z.object({
   heading: z.string(),
   text: z.string(),
   buttonLabel: z.string(),
+  photo: themeImage(T.joinTeamPhoto),
+  background: themeImage(T.joinTeamBackground),
 });
 
 export const sectionSchema = z.discriminatedUnion("type", [

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { audit } from "../../lib/audit";
 import { detectImage } from "../../lib/files";
 import { MEDIA_DIR, removeFile, saveFile } from "../../lib/storage";
+import { mediaUsage } from "../../lib/media-usage";
 import { HttpError } from "../../middleware/errors";
 import { parseOr400 } from "../../middleware/validate";
 import { Media } from "../../models/media";
@@ -37,6 +38,11 @@ mediaRouter.get("/site-images", (_req, res) => {
   res.json({
     items: Object.entries(siteImages).map(([src, [width, height]]) => ({ src, width, height })),
   });
+});
+
+/** Every image on the site with the pages, sections and lists it is used in. */
+mediaRouter.get("/usage", async (_req, res) => {
+  res.json({ items: await mediaUsage() });
 });
 
 mediaRouter.get("/", async (req, res) => {

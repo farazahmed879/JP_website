@@ -31,28 +31,29 @@ const isDev = process.env.NODE_ENV !== "production";
  * no HTML from the database is ever rendered.
  * Add an origin here when a third party is introduced (e.g. Cloudflare Turnstile, analytics).
  */
-const csp = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:", // content may point to https:// images
-  "font-src 'self' data:",
-  `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
-  "media-src 'self'",
-  "object-src 'none'",
-  "frame-src 'none'",
-  "worker-src 'self' blob:",
-  "manifest-src 'self'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  // No upgrade-insecure-requests: everything is loaded from this origin with relative URLs, and the
-  // same image must also work over plain http (e.g. tested by IP before the domain is connected).
-].join("; ");
+const csp = ({ frameSrc = "'none'", frameAncestors = "'none'" } = {}) =>
+  [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:", // content may point to https:// images
+    "font-src 'self' data:",
+    `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
+    "media-src 'self'",
+    "object-src 'none'",
+    `frame-src ${frameSrc}`,
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    `frame-ancestors ${frameAncestors}`,
+    // No upgrade-insecure-requests: everything is loaded from this origin with relative URLs, and the
+    // same image must also work over plain http (e.g. tested by IP before the domain is connected).
+  ].join("; ");
 
 /** Security headers for every response. */
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: csp },
+  { key: "Content-Security-Policy", value: csp() },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -77,8 +78,25 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
-      // admin must never be indexed or framed
-      { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      // admin must never be indexed; it may frame its own live preview (same origin only)
+      {
+        source: "/admin/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Content-Security-Policy", value: csp({ frameSrc: "'self'" }) },
+        ],
+      },
+      // The live preview is shown inside the page editor: framable by this origin only.
+      {
+        source: "/admin/live-preview/:path*",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: csp({ frameSrc: "'self'", frameAncestors: "'self'" }),
+          },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      },
       {
         source: "/assets/:path*",
         headers: [

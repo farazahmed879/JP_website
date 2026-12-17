@@ -1,5 +1,6 @@
 import { slugSchema } from "@jp/schemas";
 import { Router } from "express";
+import mongoose from "mongoose";
 import { caseStudyOut, clientLogoOut } from "../lib/serialize";
 import { HttpError } from "../middleware/errors";
 import { parseOr400 } from "../middleware/validate";
@@ -21,7 +22,10 @@ contentRouter.use((_req, res, next) => {
 
 /** Every published page: path, title and description (static generation, sitemap, llms.txt). */
 contentRouter.get("/pages", async (_req, res) => {
-  const pages = await PageModel.find({}, { slug: 1, title: 1, publishedAt: 1, "published.seo": 1 })
+  const pages = await PageModel.find(
+    { hidden: mongoose.trusted({ $ne: true }) },
+    { slug: 1, title: 1, publishedAt: 1, "published.seo": 1 },
+  )
     .sort({ slug: 1 })
     .lean();
   res.json({
@@ -40,8 +44,8 @@ contentRouter.get("/pages", async (_req, res) => {
 /** GET /api/content/page?slug=products/idc-adaptor ("" or no slug = home). */
 contentRouter.get("/page", async (req, res) => {
   const slug = parseOr400(slugSchema, typeof req.query.slug === "string" ? req.query.slug : "");
-  const page = await PageModel.findOne({ slug }, { published: 1 }).lean();
-  if (!page) throw new HttpError(404, "Page not found");
+  const page = await PageModel.findOne({ slug }, { published: 1, hidden: 1 }).lean();
+  if (!page || page.hidden) throw new HttpError(404, "Page not found"); // hidden = not on the site
   res.json({ page: { slug, ...page.published } });
 });
 

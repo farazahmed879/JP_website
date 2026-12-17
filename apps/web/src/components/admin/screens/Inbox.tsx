@@ -175,7 +175,7 @@ export function Inbox({ kind }: { kind: "leads" | "careers" }) {
 
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? (
-        <Loading />
+        <Loading shape="table" />
       ) : data.items.length === 0 ? (
         <Empty>Nothing here.</Empty>
       ) : (

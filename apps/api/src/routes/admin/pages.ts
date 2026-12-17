@@ -25,7 +25,7 @@ async function findPage(slug: string) {
 pagesRouter.get("/", async (_req, res) => {
   const pages = await PageModel.find(
     {},
-    { slug: 1, title: 1, version: 1, publishedAt: 1, draftUpdatedAt: 1, draft: 1 },
+    { slug: 1, title: 1, version: 1, publishedAt: 1, draftUpdatedAt: 1, draft: 1, hidden: 1 },
   )
     .sort({ slug: 1 })
     .lean();
@@ -37,6 +37,7 @@ pagesRouter.get("/", async (_req, res) => {
       publishedAt: p.publishedAt,
       hasDraft: p.draft !== null,
       draftUpdatedAt: p.draftUpdatedAt,
+      hidden: p.hidden === true,
     })),
   });
 });
@@ -91,6 +92,19 @@ pagesRouter.post("/publish", async (req, res) => {
 
   const revalidated = await revalidate(tags.page(slug), tags.pages);
   res.json({ ok: true, version, revalidated });
+});
+
+/** Hide a page from the site or show it again. Its content and history are kept. */
+pagesRouter.post("/visibility", async (req, res) => {
+  const slug = slugOf(req.query);
+  const { hidden } = parseOr400(z.object({ hidden: z.boolean() }), req.body);
+  if (slug === "" && hidden) throw new HttpError(409, "The home page can't be hidden");
+  const page = await findPage(slug);
+  page.hidden = hidden;
+  await page.save();
+  await audit(req, hidden ? "page.hide" : "page.show", `page:${slug}`);
+  const revalidated = await revalidate(tags.page(slug), tags.pages);
+  res.json({ ok: true, hidden, revalidated });
 });
 
 pagesRouter.get("/versions", async (req, res) => {

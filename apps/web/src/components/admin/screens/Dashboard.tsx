@@ -25,7 +25,7 @@ export function Dashboard() {
       <PageHeader title={`Hello, ${firstName}`} description="Here is what needs your attention." />
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? (
-        <Loading />
+        <Loading shape="stats" />
       ) : (
         <>
           <div className="adm-stats">
@@ -63,8 +63,8 @@ export function Dashboard() {
                   mega-menus, footer links
                 </li>
                 <li>
-                  <Link href="/admin/case-studies">Case studies</Link> and{" "}
-                  <Link href="/admin/client-logos">client logos</Link> — shown on several pages
+                  Case studies and client logos — edit them inside their section on a page, e.g.{" "}
+                  <Link href="/admin/pages/edit?slug=">Home</Link>
                 </li>
                 <li>
                   <Link href="/admin/redirects">Redirects</Link> — send old links to new pages

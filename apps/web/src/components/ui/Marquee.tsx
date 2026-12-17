@@ -1,9 +1,12 @@
-import { Children, isValidElement, type CSSProperties, type ReactNode } from "react";
+import { Children, isValidElement, type ReactNode } from "react";
+import { MarqueeTrack } from "./MarqueeTrack";
 
 type MarqueeProps = {
   className: string;
-  /** Seconds each item takes to scroll by (Slick used `speed: 8000` per slide). */
+  /** Seconds each item takes to scroll by on desktop (Slick used `speed: 8000` per slide). */
   secondsPerItem?: number;
+  /** Seconds per item on phones (767px and below): faster, since fewer logos fit on screen. */
+  mobileSecondsPerItem?: number;
   /** Scroll left-to-right (Slick `rtl: true`). */
   reverse?: boolean;
   /** Slick centerMode padding on the list (default centerPadding was "50px"). */
@@ -13,21 +16,21 @@ type MarqueeProps = {
 };
 
 /**
- * Continuous logo strip with zero JavaScript (replaces Slick with autoplaySpeed: 0 and linear
- * easing). Items are rendered twice and the track slides by 50%, so the loop is seamless.
- * Same structure Slick produced (list > track > .slick-slide > item) so the theme CSS applies.
- * Pauses for reduced-motion users.
+ * Continuous logo strip (replaces Slick with autoplaySpeed: 0 and linear easing). Items are
+ * rendered twice so the loop is seamless; MarqueeTrack moves it and lets visitors stop it with a
+ * click and drag it by hand. Same structure Slick produced (list > track > .slick-slide > item)
+ * so the theme CSS applies.
  */
 export function Marquee({
   className,
-  secondsPerItem = 8,
+  secondsPerItem = 5,
+  mobileSecondsPerItem = 3,
   reverse = false,
   listPadding = "0px 50px",
   label,
   children,
 }: MarqueeProps) {
   const items = Children.toArray(children).filter(isValidElement);
-  const style = { "--marquee-duration": `${items.length * secondsPerItem}s` } as CSSProperties;
 
   const copy = (prefix: string, hidden: boolean) =>
     items.map((item, i) => (
@@ -42,16 +45,17 @@ export function Marquee({
     ));
 
   return (
-    <div className={`${className} slick-initialized slick-slider`} role="region" aria-label={label}>
-      <div className="slick-list" style={{ padding: listPadding }}>
-        <div
-          className={`slick-track jp-marquee-track${reverse ? " is-reverse" : ""}`}
-          style={style}
-        >
-          {copy("a", false)}
-          {copy("b", true)}
-        </div>
-      </div>
-    </div>
+    <MarqueeTrack
+      count={items.length}
+      secondsPerItem={secondsPerItem}
+      mobileSecondsPerItem={mobileSecondsPerItem}
+      reverse={reverse}
+      label={label}
+      className={className}
+      listPadding={listPadding}
+    >
+      {copy("a", false)}
+      {copy("b", true)}
+    </MarqueeTrack>
   );
 }

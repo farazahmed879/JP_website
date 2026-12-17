@@ -68,7 +68,7 @@ export function NavigationEditor({ schema }: { schema: JsonSchema }) {
       />
       {error && <Notice tone="error">{error}</Notice>}
       {!value ? (
-        <Loading />
+        <Loading shape="form" />
       ) : (
         <SchemaFormProvider errors={errors}>
           <fieldset className="adm-card adm-form adm-lock" disabled={busy}>

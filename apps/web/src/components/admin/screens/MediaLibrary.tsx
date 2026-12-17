@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api, errorMessage, useApi } from "../api";
 import { type MediaItem, UploadButton } from "../MediaPicker";
+import { SiteImages } from "./SiteImages";
 import {
   Button,
   Empty,
@@ -18,7 +19,41 @@ import {
 
 const LIMIT = 36;
 
+/**
+ * Media library: every image on the site with the pages it is on, and the images uploaded here
+ * (alt text, delete).
+ */
 export function MediaLibrary() {
+  const [tab, setTab] = useState<"all" | "uploads">("all");
+  const [uploads, setUploads] = useState(0); // remounts the uploads list after an upload
+  return (
+    <>
+      <PageHeader
+        title="Media library"
+        description="Every image on the site, with the page and section it appears on. Upload new images here to use them on any page."
+        actions={
+          <UploadButton
+            onUploaded={() => {
+              setUploads((n) => n + 1);
+              setTab("uploads");
+            }}
+          />
+        }
+      />
+      <div className="adm-tabs" role="tablist">
+        <button role="tab" aria-selected={tab === "all"} onClick={() => setTab("all")}>
+          All images on the site
+        </button>
+        <button role="tab" aria-selected={tab === "uploads"} onClick={() => setTab("uploads")}>
+          Uploaded here
+        </button>
+      </div>
+      {tab === "all" ? <SiteImages /> : <UploadedImages key={uploads} />}
+    </>
+  );
+}
+
+function UploadedImages() {
   const toast = useToast();
   const [page, setPage] = useState(1);
   const { data, error, reload } = useApi<{ items: MediaItem[]; total: number }>(
@@ -67,16 +102,11 @@ export function MediaLibrary() {
 
   return (
     <>
-      <PageHeader
-        title="Media library"
-        description="Images you upload here can be used on any page. Images that came with the site are available in the image picker too."
-        actions={<UploadButton onUploaded={() => (page === 1 ? void reload() : setPage(1))} />}
-      />
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? (
-        <Loading />
+        <Loading shape="grid" />
       ) : data.items.length === 0 ? (
-        <Empty>No images uploaded yet.</Empty>
+        <Empty>No images uploaded yet. Use “Upload image” above.</Empty>
       ) : (
         <div className="adm-pickgrid adm-pickgrid--library">
           {data.items.map((m) => (

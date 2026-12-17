@@ -1,5 +1,5 @@
 import type { Section, SectionOf, SectionType } from "@jp/schemas";
-import type { ComponentType } from "react";
+import { Fragment, type ComponentType } from "react";
 import { CaseStudies } from "./CaseStudies";
 import { ClientGrid } from "./ClientGrid";
 import { ClientLogos } from "./ClientLogos";
@@ -81,11 +81,29 @@ const REGISTRY: { [T in SectionType]: ComponentType<SectionProps<T>> } = {
   idcServices: IdcServices,
 };
 
-export function SectionRenderer({ sections, path }: { sections: Section[]; path: string }) {
-  return sections
-    .filter((s) => !s.hidden)
-    .map((section) => {
-      const Component = REGISTRY[section.type] as ComponentType<{ section: Section; path: string }>;
-      return <Component key={section.id} section={section} path={path} />;
-    });
+/**
+ * `markers` (live preview only): an empty marker element before each section, carrying the
+ * section's position in the page, so the preview can scroll to and highlight it.
+ */
+export function SectionRenderer({
+  sections,
+  path,
+  markers = false,
+}: {
+  sections: Section[];
+  path: string;
+  markers?: boolean;
+}) {
+  return sections.map((section, i) => {
+    if (section.hidden) return null;
+    const Component = REGISTRY[section.type] as ComponentType<{ section: Section; path: string }>;
+    const rendered = <Component key={section.id} section={section} path={path} />;
+    if (!markers) return rendered;
+    return (
+      <Fragment key={section.id + i}>
+        <div className="jp-pv-mark" data-pv-section={i} data-pv-type={section.type} />
+        {rendered}
+      </Fragment>
+    );
+  });
 }

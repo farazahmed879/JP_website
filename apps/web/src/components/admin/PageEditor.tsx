@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { cx } from "@/lib/cx";
 import { ApiError, api, ensureSession, errorMessage, useApi } from "./api";
+import { LivePreview } from "./LivePreview";
+import { CollectionManager } from "./screens/CollectionManager";
 import {
   type JsonSchema,
   ObjectFields,
@@ -35,15 +37,49 @@ type PageDoc = {
   publishedAt: string;
   draftUpdatedAt: string | null;
 };
+/**
+ * A list that a section shows from a shared collection (client logos, case studies). The editor
+ * shows it inside that section, so the pictures are managed where they appear.
+ */
+export type SectionCollection = {
+  endpoint: string;
+  schema: JsonSchema;
+  title: string;
+  description: string;
+  noun: string;
+};
+
 type Version = { version: number; publishedAt: string; publishedBy: string | null };
 
 const pathOf = (slug: string) => `/${slug}`;
+
+const LIVE_PREVIEW_KEY = "jp-admin-live-preview";
+/** Live preview pane on by default on wide screens; the choice is remembered. */
+function readLivePreview() {
+  if (typeof window === "undefined") return false;
+  try {
+    const v = localStorage.getItem(LIVE_PREVIEW_KEY);
+    if (v !== null) return v === "1";
+  } catch {
+    // ignore
+  }
+  return window.matchMedia("(min-width: 1280px)").matches;
+}
 const q = (slug: string) => `slug=${encodeURIComponent(slug)}`;
 
 /** Sections whose wording is easy to recognise in the list. */
 const sectionName = (type: string) => humanize(type).replace(/^Cta$/, "Call to action");
 
-export function PageEditor({ slug, schema }: { slug: string; schema: JsonSchema }) {
+export function PageEditor({
+  slug,
+  schema,
+  collections = {},
+}: {
+  slug: string;
+  schema: JsonSchema;
+  /** Keyed by section type. */
+  collections?: Record<string, SectionCollection>;
+}) {
   const toast = useToast();
   const { data, error, reload } = useApi<{ page: PageDoc }>(`/admin/pages/item?${q(slug)}`);
   const page = data?.page;
@@ -54,6 +90,15 @@ export function PageEditor({ slug, schema }: { slug: string; schema: JsonSchema 
   const [selected, setSelected] = useState<"settings" | number>("settings");
   const [busy, setBusy] = useState<null | "save" | "publish" | "discard" | "preview">(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [livePreview, setLivePreview] = useState(readLivePreview);
+  const toggleLivePreview = (on: boolean) => {
+    setLivePreview(on);
+    try {
+      localStorage.setItem(LIVE_PREVIEW_KEY, on ? "1" : "0");
+    } catch {
+      // private mode: just not remembered
+    }
+  };
 
   // (Re)load the editable copy whenever a new page document arrives (adjusting state while
   // rendering, as React recommends, instead of an effect).
@@ -170,7 +215,7 @@ export function PageEditor({ slug, schema }: { slug: string; schema: JsonSchema 
   }
 
   if (error) return <Notice tone="error">{error}</Notice>;
-  if (!page || !content) return <Loading />;
+  if (!page || !content) return <Loading shape="editor" label="Loading the page…" />;
 
   const sections = content.sections;
   const hasDraft = page.draft !== null || dirty;
@@ -242,6 +287,13 @@ export function PageEditor({ slug, schema }: { slug: string; schema: JsonSchema 
             </p>
           </div>
           <div className="adm-actions">
+            <Button
+              variant={livePreview ? "secondary" : "ghost"}
+              onClick={() => toggleLivePreview(!livePreview)}
+              aria-pressed={livePreview}
+            >
+              {livePreview ? "Hide live preview" : "Live preview"}
+            </Button>
             <Button variant="ghost" onClick={() => setHistoryOpen(true)}>
               History
             </Button>
@@ -267,7 +319,7 @@ export function PageEditor({ slug, schema }: { slug: string; schema: JsonSchema 
           </div>
         </div>
 
-        <div className="adm-editor__body">
+        <div className={cx("adm-editor__body", livePreview && "adm-editor__body--preview")}>
           <nav className="adm-outline" aria-label="Page sections">
             <button
               type="button"
@@ -375,11 +427,31 @@ export function PageEditor({ slug, schema }: { slug: string; schema: JsonSchema 
                   path={`sections.${selected}`}
                   skip={["type", "hidden"]}
                 />
+                {collections[current.type] && (
+                  <div className="adm-embed">
+                    <CollectionManager
+                      key={current.type}
+                      embedded
+                      {...collections[current.type]!}
+                    />
+                  </div>
+                )}
               </>
             ) : (
               <Empty>Choose a section on the left.</Empty>
             )}
           </fieldset>
+
+          {livePreview && (
+            <LivePreview
+              slug={slug}
+              content={content}
+              selected={typeof selected === "number" ? selected : null}
+              selectedHidden={!!current?.hidden}
+              onPick={setSelected}
+              onClose={() => toggleLivePreview(false)}
+            />
+          )}
         </div>
       </div>
 
@@ -467,7 +539,7 @@ function HistoryModal({
       </p>
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? (
-        <Loading />
+        <Loading shape="table" rows={4} />
       ) : (
         <table className="adm-table">
           <thead>

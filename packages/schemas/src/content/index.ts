@@ -4,3 +4,4 @@ export * from "./navigation";
 export * from "./page";
 export * from "./sections";
 export * from "./redirects";
+export * from "./theme-pictures";

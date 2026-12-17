@@ -79,7 +79,7 @@ export function Redirects() {
       />
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? (
-        <Loading />
+        <Loading shape="table" />
       ) : data.items.length === 0 ? (
         <Empty>
           No redirects yet. (The old WordPress addresses are already redirected by the site itself.)

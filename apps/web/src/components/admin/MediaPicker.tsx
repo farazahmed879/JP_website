@@ -59,7 +59,7 @@ function Library({ onPick }: { onPick: (img: PickedImage) => void }) {
       />
       {error && <Notice tone="error">{error}</Notice>}
       {loading && !data ? (
-        <Loading />
+        <Loading shape="grid" rows={8} />
       ) : data && data.items.length === 0 ? (
         <Empty>No uploaded images yet. Upload one above.</Empty>
       ) : (
@@ -90,7 +90,7 @@ function SiteImages({ onPick }: { onPick: (img: PickedImage) => void }) {
   }, [data, query]);
 
   if (error) return <Notice tone="error">{error}</Notice>;
-  if (!data) return <Loading />;
+  if (!data) return <Loading shape="grid" rows={8} />;
   return (
     <>
       <input

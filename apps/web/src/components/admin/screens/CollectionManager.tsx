@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ApiError, api, errorMessage, useApi } from "../api";
+import { ImageThumb } from "../ImageThumb";
 import {
   type JsonSchema,
   ObjectFields,
@@ -11,7 +12,11 @@ import {
 } from "../SchemaForm";
 import { Badge, Button, Empty, Loading, Modal, Notice, PageHeader, useToast } from "../ui";
 
-type Item = { _id: string; hidden?: boolean; image?: { src: string } } & Record<string, unknown>;
+type Item = {
+  _id: string;
+  hidden?: boolean;
+  image?: { src: string; width?: number; height?: number };
+} & Record<string, unknown>;
 
 /** Keep only the fields the schema knows (drops _id, key, order, timestamps...). */
 function pick(schema: JsonSchema, item: Record<string, unknown>) {
@@ -21,19 +26,25 @@ function pick(schema: JsonSchema, item: Record<string, unknown>) {
   return out;
 }
 
-/** Ordered list shown on the site (case studies, client logos): add, edit, hide, reorder, delete. */
+/**
+ * Ordered list shown on the site (case studies, client logos): add, edit, hide, reorder, delete.
+ * `embedded` shows it inside a page section in the page editor, with a small heading instead of
+ * the page header.
+ */
 export function CollectionManager({
   endpoint,
   schema,
   title,
   description,
   noun,
+  embedded = false,
 }: {
   endpoint: string;
   schema: JsonSchema;
   title: string;
   description: string;
   noun: string;
+  embedded?: boolean;
 }) {
   const toast = useToast();
   const { data, error, reload, setData } = useApi<{ items: Item[] }>(endpoint);
@@ -106,26 +117,36 @@ export function CollectionManager({
     }
   }
 
+  const addButton = (
+    <Button
+      variant="primary"
+      onClick={() => {
+        setErrors({});
+        setEditing({ id: null, value: defaultFor(schema) as Record<string, unknown> });
+      }}
+    >
+      + Add {noun}
+    </Button>
+  );
+
   return (
     <>
-      <PageHeader
-        title={title}
-        description={description}
-        actions={
-          <Button
-            variant="primary"
-            onClick={() => {
-              setErrors({});
-              setEditing({ id: null, value: defaultFor(schema) as Record<string, unknown> });
-            }}
-          >
-            + Add {noun}
-          </Button>
-        }
-      />
+      {embedded ? (
+        <div className="adm-embed__head">
+          <div>
+            <h3>
+              {title} {data && <span className="adm-count">{items.length}</span>}
+            </h3>
+            <p className="adm-hint">{description}</p>
+          </div>
+          {addButton}
+        </div>
+      ) : (
+        <PageHeader title={title} description={description} actions={addButton} />
+      )}
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? (
-        <Loading />
+        <Loading shape="list" />
       ) : items.length === 0 ? (
         <Empty>Nothing here yet.</Empty>
       ) : (
@@ -133,8 +154,14 @@ export function CollectionManager({
           {items.map((item, i) => (
             <li key={item._id} className={item.hidden ? "is-hidden" : undefined}>
               <div className="adm-collection__thumb">
-                {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail */}
-                {item.image?.src && <img src={item.image.src} alt="" loading="lazy" />}
+                {item.image?.src && (
+                  <ImageThumb
+                    src={item.image.src}
+                    title={summarize(item) || `${noun} ${i + 1}`}
+                    width={item.image.width}
+                    height={item.image.height}
+                  />
+                )}
               </div>
               <div className="adm-collection__text">
                 <strong>{summarize(item) || `${noun} ${i + 1}`}</strong>
