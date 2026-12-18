@@ -1120,7 +1120,7 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
 
     case "introPillars": {
       push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
-      push("subheading", "B1", "Subheading", cleanText(section.subheading), {
+      push("subheading", "B1", "Body Copy", cleanText(section.subheading), {
         fieldKeys: ["subheading"],
       });
       asArray(section.pillars).forEach((p, i) => {
@@ -1704,7 +1704,7 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
       pushPrimary("heading", "H2", "Heading", cleanText(section.heading), {
         fieldKeys: ["heading"],
       });
-      pushPrimary("subheading", "B1", "Subheading", cleanText(section.subheading), {
+      pushPrimary("subheading", "B1", "Body Copy", cleanText(section.subheading), {
         fieldKeys: ["subheading"],
       });
       const pillars = asArray(section.pillars);

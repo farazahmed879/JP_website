@@ -12,18 +12,22 @@ export function IntroPillars({
   section: SectionOf<"introPillars">;
   preview?: boolean;
 }) {
-  const heading = inspectable(section.componentStyles, "heading", "Section Heading", preview);
-  const subheading = inspectable(section.componentStyles, "subheading", "Subheading", preview);
+  const heading = inspectable(section.componentStyles, "heading", "Heading", preview, {
+    className: "jp-intro-title",
+  });
+  const bodyCopy = inspectable(section.componentStyles, "subheading", "Body Copy", preview, {
+    className: "jp-intro-copy",
+  });
   return (
     <section className="banBotSec">
       <div className="container">
-        {!heading.omit && (
+        {(!heading.omit || !bodyCopy.omit) && (
           <div className="row">
             <div className="col-12 text-center">
-              <h2 {...heading.props}>
-                {section.heading}{" "}
-                {!subheading.omit && <span {...subheading.props}>{section.subheading}</span>}
-              </h2>
+              <div className="jp-intro-head">
+                {!heading.omit && <h2 {...heading.props}>{section.heading}</h2>}
+                {!bodyCopy.omit && <p {...bodyCopy.props}>{section.subheading}</p>}
+              </div>
             </div>
           </div>
         )}

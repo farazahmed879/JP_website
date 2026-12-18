@@ -96,6 +96,7 @@ const LABELS: Record<string, string> = {
   href: "Link",
   pdfUrl: "PDF link",
   eyebrow: "Small heading (above the title)",
+  subheading: "Body copy",
   ogImage: "Social sharing image",
   seo: "Search & social",
   megaMenu: "Opens mega-menu",

@@ -248,3 +248,43 @@
 main:has(.jp-pv-mark) [data-pv-object] {
   cursor: pointer;
 }
+
+/* IntroPillars: keep Heading and Body Copy as independent sibling boxes matching legacy spacing. */
+.banBotSec .jp-intro-head {
+  max-width: 75%;
+  margin: auto;
+  padding: 100px 0 60px;
+}
+.banBotSec .jp-intro-title {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  text-transform: none;
+}
+.banBotSec .jp-intro-copy {
+  font-size: 20px;
+  line-height: 27px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-decoration: none;
+  color: #161816cc;
+  margin: 20px 140px 25px;
+  padding: 0;
+}
+@media (max-width: 1024px) {
+  .banBotSec .jp-intro-copy {
+    font-size: 16px;
+    line-height: 25px;
+    margin: 15px 0 10px;
+  }
+}
+@media (max-width: 767px) {
+  .banBotSec .jp-intro-head {
+    max-width: 100%;
+    padding: 50px 0;
+  }
+  .banBotSec .jp-intro-copy {
+    font-size: 18px;
+    margin: 15px 0 0;
+  }
+}
