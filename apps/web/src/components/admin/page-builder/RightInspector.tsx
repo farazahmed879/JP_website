@@ -1,0 +1,1548 @@
+"use client";
+
+import type {
+  ComponentAlign,
+  ComponentFontWeight,
+  ComponentLayout,
+  ComponentRadius,
+  ComponentStyleOverride,
+  ComponentTypography,
+  ComponentVariant,
+} from "@jp/schemas";
+import { useMemo, useState } from "react";
+import { cx } from "@/lib/cx";
+import { DEVICE_LABELS, type DeviceClass } from "../devicePresets";
+import { Icon } from "../icons";
+import { ImageThumb } from "../ImageThumb";
+import { MediaPicker } from "../MediaPicker";
+import type { SectionCollection } from "../PageEditor";
+import { CollectionManager } from "../screens/CollectionManager";
+import { humanize, type JsonSchema, SchemaField } from "../SchemaForm";
+import { Button, Empty, formatDate } from "../ui";
+import {
+  extractSectionStructure,
+  getComponentStyle,
+  type LayerNode,
+  type LayerTag,
+  sectionDisplayName,
+} from "./layers";
+
+type SectionRecord = { id: string; type: string; hidden?: boolean } & Record<string, unknown>;
+type InspectorGroup = "content" | "layout" | "style";
+type InspectorTab = "all" | InspectorGroup;
+
+const LAYOUT_FIELD_KEYS = new Set([
+  "column",
+  "alignCenter",
+  "sectionHeight",
+  "rowHeight",
+  "anchor",
+  "slider",
+  "size",
+  "itemTag",
+  "fullWidthText",
+  "animate",
+  "wrapperClass",
+]);
+
+const STYLE_FIELD_KEYS = new Set([
+  "variant",
+  "className",
+  "boxClass",
+  "infoClass",
+  "background",
+  "dark",
+  "bold",
+]);
+
+const SKIP_SECTION_KEYS = new Set(["id", "type", "hidden", "componentStyles"]);
+
+const COLOR_SWATCHES = [
+  { label: "White", hex: "#ffffff" },
+  { label: "Canvas", hex: "#f4f5f3" },
+  { label: "Light Gray", hex: "#e2e5e0" },
+  { label: "Muted", hex: "#646a63" },
+  { label: "Charcoal", hex: "#161816" },
+  { label: "JP Green", hex: "#0ca539" },
+  { label: "Deep Green", hex: "#08812c" },
+  { label: "Lime Accent", hex: "#7dba28" },
+  { label: "Blue", hex: "#2563eb" },
+  { label: "Amber", hex: "#d97706" },
+  { label: "Crimson", hex: "#c42b1c" },
+] as const;
+
+const TYPOGRAPHY_HEADINGS: readonly { value: ComponentTypography; label: string }[] = [
+  { value: "Display", label: "Display" },
+  { value: "H1", label: "H1" },
+  { value: "H2", label: "H2" },
+  { value: "H3", label: "H3" },
+];
+
+const TYPOGRAPHY_BODY: readonly { value: ComponentTypography; label: string }[] = [
+  { value: "B1", label: "B1" },
+  { value: "B2", label: "B2" },
+  { value: "Caption", label: "Caption" },
+];
+
+const VARIANT_OPTIONS: readonly { value: ComponentVariant; label: string }[] = [
+  { value: "Default", label: "Theme" },
+  { value: "Soft", label: "Soft" },
+  { value: "Solid", label: "Solid" },
+  { value: "Outline", label: "Outline" },
+];
+
+const WEIGHT_OPTIONS: readonly { value: ComponentFontWeight; label: string; title: string }[] = [
+  { value: "Normal", label: "Normal", title: "Normal (400)" },
+  { value: "Medium", label: "Med", title: "Medium (500)" },
+  { value: "Semibold", label: "Semi", title: "Semibold (600)" },
+  { value: "Bold", label: "Bold", title: "Bold (700)" },
+];
+
+const ALIGN_OPTIONS: readonly { value: ComponentAlign; label: string }[] = [
+  { value: "Left", label: "Left" },
+  { value: "Center", label: "Center" },
+  { value: "Right", label: "Right" },
+];
+
+const RADIUS_OPTIONS: readonly { value: ComponentRadius; label: string }[] = [
+  { value: "None", label: "None" },
+  { value: "MD", label: "MD" },
+  { value: "XL", label: "XL" },
+  { value: "Full", label: "Full" },
+];
+
+const GROUPS: readonly { id: InspectorGroup; label: string }[] = [
+  { id: "content", label: "Content" },
+  { id: "layout", label: "Layout" },
+  { id: "style", label: "Style" },
+];
+
+function InspectorGlyph({
+  kind,
+}: {
+  kind:
+    | "page"
+    | "section"
+    | "component"
+    | "alignLeft"
+    | "alignCenter"
+    | "alignRight"
+    | "palette"
+    | "reset";
+}) {
+  switch (kind) {
+    case "page":
+      return (
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" strokeWidth="1.4" />
+          <path
+            d="M2.4 8h11.2M8 2.3c1.6 1.6 2.5 3.6 2.5 5.7S9.6 12.1 8 13.7C6.4 12.1 5.5 10.1 5.5 8S6.4 3.9 8 2.3z"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.25"
+          />
+        </svg>
+      );
+    case "section":
+      return (
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <path
+            d="M8 2 1.8 5.2 8 8.4l6.2-3.2L8 2zM1.8 8.2 8 11.4l6.2-3.2M1.8 11.1 8 14.3l6.2-3.2"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+    case "component":
+      return (
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <circle cx="8" cy="8" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+          <path
+            d="M8 1.5v2.2M8 12.3v2.2M1.5 8h2.2M12.3 8h2.2"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case "alignLeft":
+      return (
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <path
+            d="M2.5 4h11M2.5 8h7.5M2.5 12h9.5"
+            stroke="currentColor"
+            strokeWidth="1.45"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case "alignCenter":
+      return (
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <path
+            d="M2.5 4h11M4.2 8h7.6M3.2 12h9.6"
+            stroke="currentColor"
+            strokeWidth="1.45"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case "alignRight":
+      return (
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <path
+            d="M2.5 4h11M6 8h7.5M4 12h9.5"
+            stroke="currentColor"
+            strokeWidth="1.45"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case "palette":
+      return (
+        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+          <path
+            d="M8 2a6 6 0 1 0 0 12h.8a1.5 1.5 0 0 0 1.2-2.4 1.3 1.3 0 0 1 1-2.1H12a2 2 0 0 0 2-2A5.8 5.8 0 0 0 8 2z"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.35"
+            strokeLinejoin="round"
+          />
+          <circle cx="5.5" cy="7" r="0.8" fill="currentColor" />
+          <circle cx="8" cy="5.2" r="0.8" fill="currentColor" />
+          <circle cx="10.6" cy="6.6" r="0.8" fill="currentColor" />
+        </svg>
+      );
+    case "reset":
+      return (
+        <svg viewBox="0 0 16 16" width="11.5" height="11.5" aria-hidden="true">
+          <path
+            d="M3.2 6.5A5.2 5.2 0 1 1 4 11.4M3 3.2v3.4h3.4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.45"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+  }
+}
+
+function classifyField(key: string): InspectorGroup {
+  if (LAYOUT_FIELD_KEYS.has(key)) return "layout";
+  if (STYLE_FIELD_KEYS.has(key)) return "style";
+  return "content";
+}
+
+function normalizePickerHex(color: string | undefined, fallback: string): string {
+  if (!color) return fallback;
+  const trimmed = color.trim();
+  if (/^#[0-9a-f]{6}$/i.test(trimmed)) return trimmed;
+  if (/^#[0-9a-f]{3}$/i.test(trimmed)) {
+    const [, r, g, b] = trimmed.split("");
+    return `#${r}${r}${g}${g}${b}${b}`;
+  }
+  return fallback;
+}
+
+function ColorSwatchControl({
+  label,
+  value,
+  allowTransparent = false,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  allowTransparent?: boolean;
+  onChange: (nextColor: string | undefined, coalesce?: boolean) => void;
+}) {
+  const normalized = value.toLowerCase();
+
+  return (
+    <div className="adm-ri__color">
+      <div className="adm-ri__ctrlhead">
+        <span className="adm-ri__ctrllabel">{label}</span>
+        <span className="adm-ri__ctrlmeta">
+          {value && (
+            <button
+              type="button"
+              className="adm-ri__clearbtn"
+              onClick={() => onChange(undefined)}
+              title={`Reset ${label} to theme default`}
+            >
+              Clear
+            </button>
+          )}
+          <span className="adm-ri__hex">{value || "Theme"}</span>
+        </span>
+      </div>
+
+      <div className="adm-ri__swatches">
+        {COLOR_SWATCHES.map((sw) => {
+          const isActive = normalized === sw.hex.toLowerCase();
+          return (
+            <button
+              key={sw.hex}
+              type="button"
+              title={`${sw.label} (${sw.hex})`}
+              aria-label={`${label}: ${sw.label}`}
+              aria-pressed={isActive}
+              className={cx(
+                "adm-ri__swatch",
+                sw.hex === "#ffffff" && "is-light",
+                isActive && "is-active",
+              )}
+              style={{ backgroundColor: sw.hex }}
+              onClick={() => onChange(isActive ? undefined : sw.hex)}
+            />
+          );
+        })}
+
+        {allowTransparent && (
+          <button
+            type="button"
+            title="Transparent"
+            aria-label={`${label}: Transparent`}
+            aria-pressed={normalized === "transparent"}
+            className={cx(
+              "adm-ri__swatch adm-ri__swatch--transparent",
+              normalized === "transparent" && "is-active",
+            )}
+            onClick={() => onChange(normalized === "transparent" ? undefined : "transparent")}
+          />
+        )}
+
+        <label className="adm-ri__picker" title={`Pick custom ${label.toLowerCase()}`}>
+          <input
+            type="color"
+            value={normalizePickerHex(value, "#0ca539")}
+            onChange={(e) => onChange(e.target.value, true)}
+            aria-label={`Custom ${label}`}
+          />
+          <span>Pick</span>
+        </label>
+      </div>
+    </div>
+  );
+}
+
+function ComponentStylePanel({
+  tag,
+  value,
+  onChange,
+  onReset,
+}: {
+  tag: LayerTag;
+  value: ComponentStyleOverride;
+  onChange: (next: ComponentStyleOverride, coalesce?: boolean) => void;
+  onReset: () => void;
+}) {
+  const hasAnyOverride = Boolean(
+    value.hidden ||
+    value.typography ||
+    value.fontWeight ||
+    (value.variant && value.variant !== "Default") ||
+    value.textColor ||
+    value.highlightColor ||
+    value.bgColor ||
+    value.borderColor ||
+    value.radius ||
+    value.align ||
+    layoutHasValues(value.layout) ||
+    layoutHasValues(value.tablet) ||
+    layoutHasValues(value.mobile),
+  );
+
+  const patch = (partial: Partial<ComponentStyleOverride>, coalesce = false) => {
+    onChange({ ...value, ...partial }, coalesce);
+  };
+
+  const showVariant = tag === "BTN" || tag === "PILL" || tag === "CARD" || tag === "FORM";
+
+  return (
+    <section className="adm-ri__card adm-ri__stylecard" aria-label="Component Style and Colors">
+      <div className="adm-ri__cardhead">
+        <span className="adm-ri__cardtitle">
+          <span className="adm-ri__cardicon adm-ri__cardicon--blue">
+            <InspectorGlyph kind="palette" />
+          </span>
+          Component Style &amp; Colors
+        </span>
+        {hasAnyOverride && (
+          <button
+            type="button"
+            className="adm-ri__resetbtn"
+            onClick={onReset}
+            title="Reset all component styles and visibility to defaults"
+          >
+            <InspectorGlyph kind="reset" />
+            <span>Reset</span>
+          </button>
+        )}
+      </div>
+
+      <div className="adm-ri__cardbody">
+        {/* Layer Visibility Toggle */}
+        <div className={cx("adm-ri__visrow", value.hidden && "is-hidden")}>
+          <div className="adm-ri__visinfo">
+            <span className="adm-ri__visicon">
+              <Icon name={value.hidden ? "eyeOff" : "eye"} />
+            </span>
+            <div>
+              <strong>Layer Visibility</strong>
+              <small>
+                {value.hidden ? "Hidden on site · dimmed in preview" : "Visible on page"}
+              </small>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={!value.hidden}
+            className={cx("adm-ri__visbtn", value.hidden && "is-hidden")}
+            onClick={() => patch({ hidden: value.hidden ? undefined : true })}
+          >
+            {value.hidden ? "Show Layer" : "Hide Layer"}
+          </button>
+        </div>
+
+        {/* Style Variant (Theme | Soft | Solid | Outline) for Buttons, Pills, Cards */}
+        {showVariant && (
+          <div className="adm-ri__ctrl">
+            <div className="adm-ri__ctrlhead">
+              <span className="adm-ri__ctrllabel">
+                {tag === "BTN" ? "Button Style" : tag === "PILL" ? "Pill Style" : "Surface Style"}
+              </span>
+            </div>
+            <div className="adm-ri__segrow adm-ri__segrow--4">
+              {VARIANT_OPTIONS.map((opt) => {
+                const active = (value.variant ?? "Default") === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={active}
+                    className={cx("adm-ri__segbtn", active && "is-active")}
+                    onClick={() =>
+                      patch({ variant: opt.value === "Default" ? undefined : opt.value })
+                    }
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Typography Preset (Display | H1 | H2 | H3 | B1 | B2 | Caption) */}
+        <div className="adm-ri__ctrl">
+          <div className="adm-ri__ctrlhead">
+            <span className="adm-ri__ctrllabel">Typography</span>
+            {value.typography && (
+              <button
+                type="button"
+                className="adm-ri__clearbtn"
+                onClick={() => patch({ typography: undefined })}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <div className="adm-ri__segrow adm-ri__segrow--4">
+            {TYPOGRAPHY_HEADINGS.map((opt) => {
+              const active = value.typography === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={active}
+                  className={cx("adm-ri__segbtn", active && "is-active")}
+                  onClick={() => patch({ typography: active ? undefined : opt.value })}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="adm-ri__segrow adm-ri__segrow--3">
+            {TYPOGRAPHY_BODY.map((opt) => {
+              const active = value.typography === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={active}
+                  className={cx("adm-ri__segbtn", active && "is-active")}
+                  onClick={() => patch({ typography: active ? undefined : opt.value })}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Font Weight (Normal | Medium | Semibold | Bold) */}
+        <div className="adm-ri__ctrl">
+          <div className="adm-ri__ctrlhead">
+            <span className="adm-ri__ctrllabel">Font Weight</span>
+            {value.fontWeight && (
+              <button
+                type="button"
+                className="adm-ri__clearbtn"
+                onClick={() => patch({ fontWeight: undefined })}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <div className="adm-ri__segrow adm-ri__segrow--4">
+            {WEIGHT_OPTIONS.map((opt) => {
+              const active = value.fontWeight === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  title={opt.title}
+                  aria-pressed={active}
+                  className={cx("adm-ri__segbtn", active && "is-active")}
+                  onClick={() => patch({ fontWeight: active ? undefined : opt.value })}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Alignment (Left | Center | Right) */}
+        <div className="adm-ri__ctrl">
+          <div className="adm-ri__ctrlhead">
+            <span className="adm-ri__ctrllabel">Alignment</span>
+            {value.align && (
+              <button
+                type="button"
+                className="adm-ri__clearbtn"
+                onClick={() => patch({ align: undefined })}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <div className="adm-ri__segrow adm-ri__segrow--3">
+            {ALIGN_OPTIONS.map((opt) => {
+              const active = value.align === opt.value;
+              const iconKind =
+                opt.value === "Left"
+                  ? "alignLeft"
+                  : opt.value === "Center"
+                    ? "alignCenter"
+                    : "alignRight";
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={active}
+                  className={cx("adm-ri__segbtn", active && "is-active")}
+                  onClick={() => patch({ align: active ? undefined : opt.value })}
+                >
+                  <InspectorGlyph kind={iconKind} />
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Colors: Text, Highlight, Background, Border */}
+        <ColorSwatchControl
+          label="Text Color"
+          value={value.textColor ?? ""}
+          onChange={(textColor, coalesce) => patch({ textColor }, coalesce)}
+        />
+        <ColorSwatchControl
+          label="Highlight Color"
+          value={value.highlightColor ?? ""}
+          onChange={(highlightColor, coalesce) => patch({ highlightColor }, coalesce)}
+        />
+        <ColorSwatchControl
+          label="Background Color"
+          value={value.bgColor ?? ""}
+          allowTransparent
+          onChange={(bgColor, coalesce) => patch({ bgColor }, coalesce)}
+        />
+        <ColorSwatchControl
+          label="Border Color"
+          value={value.borderColor ?? ""}
+          allowTransparent
+          onChange={(borderColor, coalesce) => patch({ borderColor }, coalesce)}
+        />
+
+        {/* Corner Radius (None | MD | XL | Full) */}
+        <div className="adm-ri__ctrl">
+          <div className="adm-ri__ctrlhead">
+            <span className="adm-ri__ctrllabel">Corner Radius</span>
+            {value.radius && (
+              <button
+                type="button"
+                className="adm-ri__clearbtn"
+                onClick={() => patch({ radius: undefined })}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <div className="adm-ri__segrow adm-ri__segrow--4">
+            {RADIUS_OPTIONS.map((opt) => {
+              const active = value.radius === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={active}
+                  className={cx("adm-ri__segbtn", active && "is-active")}
+                  onClick={() => patch({ radius: active ? undefined : opt.value })}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {hasAnyOverride && (
+          <button type="button" className="adm-ri__resetfull" onClick={onReset}>
+            <InspectorGlyph kind="reset" />
+            <span>Reset to Default</span>
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+const LAYOUT_KEY: Record<DeviceClass, "layout" | "tablet" | "mobile"> = {
+  desktop: "layout",
+  tablet: "tablet",
+  mobile: "mobile",
+};
+
+const LAYOUT_HINT: Record<DeviceClass, string> = {
+  desktop: "Applies to every screen size, unless Tablet or Mobile values override it.",
+  tablet: "Applies to screens up to 1024px wide and overrides the Desktop values.",
+  mobile: "Applies to screens up to 767px wide and overrides Desktop and Tablet values.",
+};
+
+function layoutHasValues(l: ComponentLayout | undefined): boolean {
+  return !!l && Object.values(l).some((v) => v !== undefined && v !== false);
+}
+
+const WIDTH_RE = /^(\d{1,4}(?:\.\d{1,2})?)(px|%|vw|rem)$/;
+const clampNum = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+
+function NumberRow({
+  label,
+  value,
+  min,
+  max,
+  unit = "px",
+  onChange,
+}: {
+  label: string;
+  value: number | undefined;
+  min: number;
+  max: number;
+  unit?: string;
+  onChange: (next: number | undefined) => void;
+}) {
+  return (
+    <label className="adm-ri__numrow">
+      <span>{label}</span>
+      <span className="adm-ri__numbox">
+        <input
+          type="number"
+          inputMode="numeric"
+          value={value ?? ""}
+          placeholder="auto"
+          min={min}
+          max={max}
+          onChange={(e) => {
+            const raw = e.target.value;
+            if (raw === "") return onChange(undefined);
+            const n = Number(raw);
+            if (Number.isFinite(n)) onChange(clampNum(n, min, max));
+          }}
+        />
+        <em>{unit}</em>
+      </span>
+    </label>
+  );
+}
+
+function WidthRow({
+  value,
+  onChange,
+}: {
+  value: string | undefined;
+  onChange: (next: string | undefined) => void;
+}) {
+  const match = value ? WIDTH_RE.exec(value) : null;
+  const [unit, setUnit] = useState<string>(match?.[2] ?? "%");
+  const amount = match?.[1] ?? "";
+  return (
+    <label className="adm-ri__numrow">
+      <span>Width</span>
+      <span className="adm-ri__numbox">
+        <input
+          type="number"
+          inputMode="decimal"
+          value={amount}
+          placeholder="auto"
+          min={0}
+          max={9999}
+          step={unit === "px" ? 1 : 0.5}
+          onChange={(e) => {
+            const raw = e.target.value;
+            if (raw === "") return onChange(undefined);
+            const n = Number(raw);
+            if (Number.isFinite(n) && n >= 0) onChange(`${clampNum(n, 0, 9999)}${unit}`);
+          }}
+        />
+        <select
+          aria-label="Width unit"
+          value={unit}
+          onChange={(e) => {
+            setUnit(e.target.value);
+            if (amount) onChange(`${amount}${e.target.value}`);
+          }}
+        >
+          <option value="%">%</option>
+          <option value="px">px</option>
+          <option value="vw">vw</option>
+          <option value="rem">rem</option>
+        </select>
+      </span>
+    </label>
+  );
+}
+
+/**
+ * Size & position of the selected component for the device class that is previewed in the canvas.
+ * Saved per device (desktop / tablet / mobile) and turned into media-query CSS on the live site.
+ */
+function SizePositionPanel({
+  device,
+  value,
+  onChange,
+}: {
+  device: DeviceClass;
+  value: ComponentStyleOverride;
+  onChange: (next: ComponentStyleOverride, coalesce?: boolean) => void;
+}) {
+  const key = LAYOUT_KEY[device];
+  const layout: ComponentLayout = value[key] ?? {};
+  const patch = (partial: Partial<ComponentLayout>) =>
+    onChange({ ...value, [key]: { ...layout, ...partial } }, true);
+  const dirtyHere = layoutHasValues(value[key]);
+
+  return (
+    <section className="adm-ri__card" aria-label="Size and position">
+      <div className="adm-ri__cardhead">
+        <span className="adm-ri__cardtitle">Size &amp; Position</span>
+        <span className="adm-ri__devbadge">{DEVICE_LABELS[device]}</span>
+      </div>
+      <div className="adm-ri__cardbody">
+        <p className="adm-ri__devhint">{LAYOUT_HINT[device]}</p>
+
+        <div className="adm-ri__devdots" aria-label="Devices with custom values">
+          {(["desktop", "tablet", "mobile"] as const).map((d) => (
+            <span
+              key={d}
+              className={cx(
+                "adm-ri__devdot",
+                layoutHasValues(value[LAYOUT_KEY[d]]) && "is-set",
+                d === device && "is-current",
+              )}
+              title={
+                layoutHasValues(value[LAYOUT_KEY[d]])
+                  ? `${DEVICE_LABELS[d]}: custom size/position`
+                  : `${DEVICE_LABELS[d]}: default`
+              }
+            >
+              {DEVICE_LABELS[d]}
+            </span>
+          ))}
+        </div>
+
+        <WidthRow value={layout.width} onChange={(width) => patch({ width })} />
+        <NumberRow
+          label="Font size"
+          value={layout.fontSize}
+          min={8}
+          max={200}
+          onChange={(fontSize) => patch({ fontSize })}
+        />
+
+        <div className="adm-ri__numgrid">
+          <NumberRow
+            label="Move X"
+            value={layout.offsetX}
+            min={-1200}
+            max={1200}
+            onChange={(offsetX) => patch({ offsetX })}
+          />
+          <NumberRow
+            label="Move Y"
+            value={layout.offsetY}
+            min={-1200}
+            max={1200}
+            onChange={(offsetY) => patch({ offsetY })}
+          />
+          <NumberRow
+            label="Margin top"
+            value={layout.marginTop}
+            min={-400}
+            max={400}
+            onChange={(marginTop) => patch({ marginTop })}
+          />
+          <NumberRow
+            label="Margin bottom"
+            value={layout.marginBottom}
+            min={-400}
+            max={400}
+            onChange={(marginBottom) => patch({ marginBottom })}
+          />
+          <NumberRow
+            label="Padding X"
+            value={layout.paddingX}
+            min={0}
+            max={400}
+            onChange={(paddingX) => patch({ paddingX })}
+          />
+          <NumberRow
+            label="Padding Y"
+            value={layout.paddingY}
+            min={0}
+            max={400}
+            onChange={(paddingY) => patch({ paddingY })}
+          />
+        </div>
+
+        <label className="adm-check adm-ri__hideon">
+          <input
+            type="checkbox"
+            checked={!!layout.hidden}
+            onChange={(e) => patch({ hidden: e.target.checked || undefined })}
+          />{" "}
+          Hide on {DEVICE_LABELS[device].toLowerCase()} only
+        </label>
+
+        {dirtyHere && (
+          <button
+            type="button"
+            className="adm-ri__resetfull"
+            onClick={() => onChange({ ...value, [key]: undefined })}
+          >
+            <InspectorGlyph kind="reset" />
+            <span>Reset {DEVICE_LABELS[device]} size &amp; position</span>
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function RightInspector({
+  slug,
+  pageVersion,
+  publishedAt,
+  pageContent,
+  sectionIndex,
+  sectionCount,
+  section,
+  sectionSchema,
+  selectedObjectId,
+  collection,
+  locked,
+  device,
+  onSelectPage,
+  onSelectObject,
+  onClearObject,
+  onOpenSeoModal,
+  onChangePageContent,
+  onChangeSection,
+  onMoveSection,
+  onDuplicateSection,
+  onRemoveSection,
+  onToggleSectionHidden,
+  onUpdateComponentStyle,
+  onResetComponentStyle,
+}: {
+  slug: string;
+  pageVersion: number;
+  publishedAt: string;
+  pageContent: Record<string, unknown>;
+  sectionIndex: number | null;
+  sectionCount: number;
+  section: SectionRecord | undefined;
+  sectionSchema: JsonSchema | undefined;
+  selectedObjectId: string | null;
+  collection?: SectionCollection;
+  locked: boolean;
+  /** Device class previewed in the canvas: size & position edits are saved for this device. */
+  device: DeviceClass;
+  onSelectPage: () => void;
+  onSelectObject: (objectId: string) => void;
+  onClearObject: () => void;
+  onOpenSeoModal: () => void;
+  onChangePageContent: (next: Record<string, unknown>, coalesce?: boolean) => void;
+  onChangeSection: (next: SectionRecord, coalesce?: boolean) => void;
+  onMoveSection: (delta: -1 | 1) => void;
+  onDuplicateSection: () => void;
+  onRemoveSection: () => void;
+  onToggleSectionHidden: () => void;
+  onUpdateComponentStyle: (
+    objectId: string,
+    nextStyle: ComponentStyleOverride,
+    coalesce?: boolean,
+  ) => void;
+  onResetComponentStyle: (objectId: string) => void;
+}) {
+  const [activeTab, setActiveTab] = useState<InspectorTab>("all");
+  const [pageTab, setPageTab] = useState<InspectorTab>("all");
+  const [ogPickerOpen, setOgPickerOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState<Record<InspectorGroup, boolean>>({
+    content: false,
+    layout: false,
+    style: false,
+  });
+
+  const structure = useMemo(
+    () => (section ? extractSectionStructure(section) : { primary: [], groups: [], allNodes: [] }),
+    [section],
+  );
+
+  const focusedLayer: LayerNode | null = useMemo(() => {
+    if (!section || !selectedObjectId) return null;
+    const found = structure.allNodes.find((l) => l.objectId === selectedObjectId);
+    if (found) return found;
+    return {
+      objectId: selectedObjectId,
+      tag: "CARD",
+      label: humanize(selectedObjectId.replace(/[-_]+/g, " ")),
+      preview: "",
+      binding: section.type === "caseStudies" ? { showCollection: true } : undefined,
+    };
+  }, [section, selectedObjectId, structure.allNodes]);
+
+  const groupedKeys = useMemo(() => {
+    const buckets: Record<InspectorGroup, string[]> = {
+      content: [],
+      layout: [],
+      style: [],
+    };
+    if (!sectionSchema?.properties) return buckets;
+    for (const [key, propSchema] of Object.entries(sectionSchema.properties)) {
+      if (SKIP_SECTION_KEYS.has(key) || propSchema.const !== undefined) continue;
+      buckets[classifyField(key)].push(key);
+    }
+    return buckets;
+  }, [sectionSchema]);
+
+  const sectionLabel = section ? sectionDisplayName(section.type) : "Page Settings";
+  const isPageRoot = sectionIndex === null || !section;
+  const isComponentFocused = !isPageRoot && focusedLayer !== null;
+
+  const effectiveTab: InspectorTab =
+    activeTab !== "all" &&
+    groupedKeys[activeTab].length === 0 &&
+    !(activeTab === "content" && collection)
+      ? "all"
+      : activeTab;
+
+  const seoObj = (
+    pageContent.seo && typeof pageContent.seo === "object" ? pageContent.seo : {}
+  ) as Record<string, unknown>;
+  const seoTitle = typeof seoObj.title === "string" ? seoObj.title : "";
+  const seoDesc = typeof seoObj.description === "string" ? seoObj.description : "";
+  const seoOg = typeof seoObj.ogImage === "string" ? seoObj.ogImage : "";
+  const wrapperClass = typeof pageContent.wrapperClass === "string" ? pageContent.wrapperClass : "";
+
+  const updateSeoField = (key: "title" | "description" | "ogImage", val: string | undefined) => {
+    const nextSeo: Record<string, unknown> = { ...seoObj };
+    if (val === undefined) delete nextSeo[key];
+    else nextSeo[key] = val;
+    onChangePageContent({ ...pageContent, seo: nextSeo }, true);
+  };
+
+  const setSectionKey = (key: string, nextVal: unknown) => {
+    if (!section) return;
+    const next: SectionRecord = { ...section };
+    if (nextVal === undefined) delete next[key];
+    else next[key] = nextVal;
+    onChangeSection(next, true);
+  };
+
+  const renderSectionField = (key: string) => {
+    if (!section || !sectionSchema?.properties || sectionIndex === null) return null;
+    const propSchema = sectionSchema.properties[key];
+    if (!propSchema) return null;
+    const required = new Set(sectionSchema.required ?? []);
+    return (
+      <SchemaField
+        key={key}
+        schema={propSchema}
+        value={section[key]}
+        onChange={(v) => setSectionKey(key, v)}
+        path={`sections.${sectionIndex}.${key}`}
+        name={key}
+        optional={!required.has(key)}
+        parent={section}
+      />
+    );
+  };
+
+  const renderFocusedContent = () => {
+    if (!section || !sectionSchema || !focusedLayer || sectionIndex === null) return null;
+    const binding = focusedLayer.binding;
+    const nodes: React.ReactNode[] = [];
+
+    // 1. Direct top-level field keys
+    if (binding?.fieldKeys?.length) {
+      for (const key of binding.fieldKeys) {
+        const rendered = renderSectionField(key);
+        if (rendered) nodes.push(rendered);
+      }
+    }
+
+    // 2. Scoped 1D array item (e.g. slides[0].title, pillars[1], cards[2].text)
+    if (binding?.arrayItem) {
+      const { prop, index, subKeys } = binding.arrayItem;
+      const list = Array.isArray(section[prop]) ? (section[prop] as unknown[]) : [];
+      const itemVal = list[index];
+      const itemSchema = sectionSchema.properties?.[prop]?.items;
+      if (itemVal && typeof itemVal === "object" && itemSchema?.properties) {
+        const itemObj = itemVal as Record<string, unknown>;
+        const required = new Set(itemSchema.required ?? []);
+        const keysToRender = (
+          subKeys?.length ? subKeys : Object.keys(itemSchema.properties)
+        ).filter(
+          (k) => k in itemSchema.properties! && itemSchema.properties![k]!.const === undefined,
+        );
+
+        const updateSubKey = (subKey: string, nextVal: unknown) => {
+          const nextItem: Record<string, unknown> = { ...itemObj };
+          if (nextVal === undefined) delete nextItem[subKey];
+          else nextItem[subKey] = nextVal;
+          const nextList = list.map((entry, idx) => (idx === index ? nextItem : entry));
+          onChangeSection({ ...section, [prop]: nextList }, true);
+        };
+
+        for (const subKey of keysToRender) {
+          const subSchema = itemSchema.properties[subKey];
+          if (!subSchema) continue;
+          nodes.push(
+            <SchemaField
+              key={`${prop}.${index}.${subKey}`}
+              schema={subSchema}
+              value={itemObj[subKey]}
+              onChange={(v) => updateSubKey(subKey, v)}
+              path={`sections.${sectionIndex}.${prop}.${index}.${subKey}`}
+              name={subKey}
+              optional={!required.has(subKey)}
+              parent={itemObj}
+            />,
+          );
+        }
+      }
+    }
+
+    // 3. Scoped 2D nested array item (e.g. principles.columns[c][i])
+    if (binding?.nestedArrayItem) {
+      const { prop, outerIndex, innerIndex, subKeys } = binding.nestedArrayItem;
+      const outerList = Array.isArray(section[prop]) ? (section[prop] as unknown[]) : [];
+      const innerList = Array.isArray(outerList[outerIndex])
+        ? (outerList[outerIndex] as unknown[])
+        : [];
+      const itemVal = innerList[innerIndex];
+      const itemSchema = sectionSchema.properties?.[prop]?.items?.items;
+      if (itemVal && typeof itemVal === "object" && itemSchema?.properties) {
+        const itemObj = itemVal as Record<string, unknown>;
+        const required = new Set(itemSchema.required ?? []);
+        const keysToRender = (
+          subKeys?.length ? subKeys : Object.keys(itemSchema.properties)
+        ).filter(
+          (k) => k in itemSchema.properties! && itemSchema.properties![k]!.const === undefined,
+        );
+
+        const updateNestedKey = (subKey: string, nextVal: unknown) => {
+          const nextItem: Record<string, unknown> = { ...itemObj };
+          if (nextVal === undefined) delete nextItem[subKey];
+          else nextItem[subKey] = nextVal;
+          const nextInner = innerList.map((entry, idx) => (idx === innerIndex ? nextItem : entry));
+          const nextOuter = outerList.map((col, cIdx) => (cIdx === outerIndex ? nextInner : col));
+          onChangeSection({ ...section, [prop]: nextOuter }, true);
+        };
+
+        for (const subKey of keysToRender) {
+          const subSchema = itemSchema.properties[subKey];
+          if (!subSchema) continue;
+          nodes.push(
+            <SchemaField
+              key={`${prop}.${outerIndex}.${innerIndex}.${subKey}`}
+              schema={subSchema}
+              value={itemObj[subKey]}
+              onChange={(v) => updateNestedKey(subKey, v)}
+              path={`sections.${sectionIndex}.${prop}.${outerIndex}.${innerIndex}.${subKey}`}
+              name={subKey}
+              optional={!required.has(subKey)}
+              parent={itemObj}
+            />,
+          );
+        }
+      }
+    }
+
+    const showCol = Boolean(binding?.showCollection && collection);
+    if (nodes.length === 0 && !showCol) return null;
+
+    return (
+      <section className="adm-ri__card" aria-label="Component Content">
+        <div className="adm-ri__cardhead">
+          <span className="adm-ri__cardtitle">Content</span>
+        </div>
+        <div className="adm-ri__cardbody">
+          {nodes}
+          {showCol && collection && (
+            <div className="adm-embed">
+              <CollectionManager key={section.type} embedded {...collection} />
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  };
+
+  return (
+    <aside className="adm-studio__right adm-ri" aria-label="Properties inspector">
+      {/* Two-Line Stacked Selection Header */}
+      <div className="adm-ri__head">
+        <div className="adm-ri__head-row1">
+          <div className="adm-ri__kickerwrap">
+            <span className={cx("adm-ri__badgeicon", isComponentFocused ? "is-blue" : "is-green")}>
+              <InspectorGlyph
+                kind={isPageRoot ? "page" : isComponentFocused ? "component" : "section"}
+              />
+            </span>
+            <span className="adm-ri__kicker">
+              {isPageRoot ? "SELECTED PAGE" : "SELECTED COMPONENT"}
+            </span>
+          </div>
+
+          {!isPageRoot && (
+            <button
+              type="button"
+              className="adm-ri__backpage"
+              onClick={onSelectPage}
+              title="Return to Page Settings"
+            >
+              ← Page
+            </button>
+          )}
+        </div>
+
+        <div className="adm-ri__head-row2">
+          <h2
+            className="adm-ri__title"
+            title={isComponentFocused ? focusedLayer.label : sectionLabel}
+          >
+            {isPageRoot ? "Page Settings" : isComponentFocused ? focusedLayer.label : sectionLabel}
+          </h2>
+          {isComponentFocused && (
+            <span className={cx("adm-lp__tag", `adm-lp__tag--${focusedLayer.tag.toLowerCase()}`)}>
+              {focusedLayer.tag}
+            </span>
+          )}
+        </div>
+
+        {/* Focused Component Breadcrumb OR Page/Section Segmented Tabs */}
+        {isComponentFocused ? (
+          <div className="adm-ri__crumb">
+            <span className="adm-ri__crumb-text" title={`${sectionLabel} › ${focusedLayer.label}`}>
+              {sectionLabel} › <strong>{focusedLayer.label}</strong>
+            </span>
+            <button
+              type="button"
+              className="adm-ri__crumb-btn"
+              onClick={onClearObject}
+              title={`Back to ${sectionLabel} section settings`}
+            >
+              ← Section
+            </button>
+          </div>
+        ) : isPageRoot ? (
+          <div className="adm-ri__tabs" role="tablist" aria-label="Page setting groups">
+            {(
+              [
+                { id: "all", label: "All", disabled: false },
+                { id: "content", label: "Content", disabled: false },
+                { id: "layout", label: "Layout", disabled: true },
+                { id: "style", label: "Style", disabled: false },
+              ] as const
+            ).map((tab) => {
+              const active = pageTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  disabled={tab.disabled}
+                  className={cx("adm-ri__tab", active && "is-active")}
+                  onClick={() => setPageTab(tab.id)}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="adm-ri__tabs" role="tablist" aria-label="Section property groups">
+            {(
+              [
+                { id: "all", label: "All" },
+                { id: "content", label: "Content" },
+                { id: "layout", label: "Layout" },
+                { id: "style", label: "Style" },
+              ] as const
+            ).map((tab) => {
+              const count =
+                tab.id === "all"
+                  ? groupedKeys.content.length +
+                    groupedKeys.layout.length +
+                    groupedKeys.style.length +
+                    (collection ? 1 : 0)
+                  : groupedKeys[tab.id].length + (tab.id === "content" && collection ? 1 : 0);
+              const disabled = tab.id !== "all" && count === 0;
+              const active = effectiveTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  disabled={disabled}
+                  className={cx("adm-ri__tab", active && "is-active")}
+                  onClick={() => setActiveTab(tab.id)}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Scrollable Inspector Body */}
+      <fieldset className="adm-studio__right-body adm-ri__body adm-lock" disabled={locked}>
+        {isPageRoot ? (
+          <div className="adm-ri__stack">
+            {(pageTab === "all" || pageTab === "content") && (
+              <section className="adm-ri__card">
+                <div className="adm-ri__cardhead">
+                  <span className="adm-ri__cardtitle">Content</span>
+                  <span className="adm-lp__pill">3</span>
+                </div>
+                <div className="adm-ri__cardbody">
+                  <div className="adm-field">
+                    <div className="adm-ri__ctrlhead">
+                      <label htmlFor="ri-seo-title">Page Title</label>
+                      <span className={cx("adm-ri__hex", seoTitle.length > 60 && "is-over")}>
+                        {seoTitle.length}/60
+                      </span>
+                    </div>
+                    <input
+                      id="ri-seo-title"
+                      className="adm-input"
+                      value={seoTitle}
+                      onChange={(e) => updateSeoField("title", e.target.value)}
+                      placeholder="Jami Partners – Page Title"
+                    />
+                  </div>
+
+                  <div className="adm-field">
+                    <label>URL Slug</label>
+                    <div className="adm-ri__slugpill">
+                      <code>/{slug || "home"}</code>
+                      <a href={`/${slug}`} target="_blank" rel="noopener" title="Open live page">
+                        Live v{pageVersion} ↗
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="adm-field">
+                    <div className="adm-ri__ctrlhead">
+                      <label htmlFor="ri-seo-desc">Meta Description</label>
+                      <span className={cx("adm-ri__hex", seoDesc.length > 160 && "is-over")}>
+                        {seoDesc.length}/160
+                      </span>
+                    </div>
+                    <textarea
+                      id="ri-seo-desc"
+                      className="adm-input"
+                      rows={4}
+                      value={seoDesc}
+                      onChange={(e) => updateSeoField("description", e.target.value)}
+                      placeholder="Concise summary shown in Google results and social cards…"
+                    />
+                  </div>
+
+                  <div className="adm-field">
+                    <label>Social Sharing Image (OG)</label>
+                    <div className="adm-ri__ogbox">
+                      {seoOg ? (
+                        <div className="adm-ri__ogthumb">
+                          <ImageThumb src={seoOg} title="Open Graph image" />
+                        </div>
+                      ) : null}
+                      <div className="adm-inline">
+                        <Button size="sm" onClick={() => setOgPickerOpen(true)}>
+                          {seoOg ? "Change image…" : "Choose image…"}
+                        </Button>
+                        {seoOg && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => updateSeoField("ogImage", undefined)}
+                          >
+                            Clear
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {(pageTab === "all" || pageTab === "style") && (
+              <section className="adm-ri__card">
+                <div className="adm-ri__cardhead">
+                  <span className="adm-ri__cardtitle">Style &amp; Metadata</span>
+                  <span className="adm-lp__pill">1</span>
+                </div>
+                <div className="adm-ri__cardbody">
+                  <div className="adm-field">
+                    <label htmlFor="ri-wrapper-class">
+                      Page Wrapper Class <span className="adm-optional">(optional)</span>
+                    </label>
+                    <input
+                      id="ri-wrapper-class"
+                      className="adm-input adm-mono"
+                      value={wrapperClass}
+                      onChange={(e) => {
+                        const next = { ...pageContent };
+                        if (e.target.value.trim()) next.wrapperClass = e.target.value;
+                        else delete next.wrapperClass;
+                        onChangePageContent(next, true);
+                      }}
+                      placeholder="Default theme wrapper"
+                    />
+                  </div>
+                  <div className="adm-studio__meta">
+                    <span>Published {formatDate(publishedAt)}</span>
+                  </div>
+                  <Button size="sm" onClick={onOpenSeoModal}>
+                    Open Full SEO &amp; Snippet Preview…
+                  </Button>
+                </div>
+              </section>
+            )}
+          </div>
+        ) : section && sectionSchema ? (
+          isComponentFocused && focusedLayer ? (
+            <div className="adm-ri__stack">
+              {/* Sub-component drill-down pills when inspecting a composite Slide or Card */}
+              {focusedLayer.children && focusedLayer.children.length > 0 && (
+                <section className="adm-ri__card">
+                  <div className="adm-ri__cardhead">
+                    <span className="adm-ri__cardtitle">Inner Elements</span>
+                    <span className="adm-lp__pill">{focusedLayer.children.length}</span>
+                  </div>
+                  <div className="adm-ri__chips">
+                    {focusedLayer.children.map((sub) => (
+                      <button
+                        key={sub.objectId}
+                        type="button"
+                        className="adm-ri__chip"
+                        onClick={() => onSelectObject(sub.objectId)}
+                      >
+                        <span
+                          className={cx("adm-lp__tag", `adm-lp__tag--${sub.tag.toLowerCase()}`)}
+                        >
+                          {sub.tag}
+                        </span>
+                        <span>{sub.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {renderFocusedContent()}
+
+              <SizePositionPanel
+                device={device}
+                value={getComponentStyle(section, focusedLayer.objectId)}
+                onChange={(nextStyle, coalesce) =>
+                  onUpdateComponentStyle(focusedLayer.objectId, nextStyle, coalesce)
+                }
+              />
+
+              <ComponentStylePanel
+                tag={focusedLayer.tag}
+                value={getComponentStyle(section, focusedLayer.objectId)}
+                onChange={(nextStyle, coalesce) =>
+                  onUpdateComponentStyle(focusedLayer.objectId, nextStyle, coalesce)
+                }
+                onReset={() => onResetComponentStyle(focusedLayer.objectId)}
+              />
+            </div>
+          ) : (
+            <div className="adm-ri__stack">
+              {/* Quick Section Controls & Visibility */}
+              <div className="adm-ri__secbar">
+                <div className="adm-studio__sectools">
+                  <button
+                    type="button"
+                    onClick={() => onMoveSection(-1)}
+                    disabled={sectionIndex === 0}
+                    title="Move section up"
+                  >
+                    ↑ Up
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onMoveSection(1)}
+                    disabled={sectionIndex === sectionCount - 1}
+                    title="Move section down"
+                  >
+                    ↓ Down
+                  </button>
+                  <button type="button" onClick={onDuplicateSection} title="Duplicate section">
+                    Duplicate
+                  </button>
+                  <button
+                    type="button"
+                    className="is-danger"
+                    onClick={onRemoveSection}
+                    title="Delete section"
+                  >
+                    Delete
+                  </button>
+                </div>
+
+                <label className="adm-check adm-hidetoggle">
+                  <input
+                    type="checkbox"
+                    checked={!!section.hidden}
+                    onChange={onToggleSectionHidden}
+                  />{" "}
+                  Hide section on public site
+                </label>
+              </div>
+
+              {/* Quick Component Style Jump Pills */}
+              {structure.primary.length > 0 && effectiveTab === "all" && (
+                <section className="adm-ri__card">
+                  <div className="adm-ri__cardhead">
+                    <span className="adm-ri__cardtitle">Styleable Components</span>
+                    <span className="adm-lp__pill">{structure.primary.length}</span>
+                  </div>
+                  <div className="adm-ri__chips">
+                    {structure.primary.map((node) => (
+                      <button
+                        key={node.objectId}
+                        type="button"
+                        className="adm-ri__chip"
+                        onClick={() => onSelectObject(node.objectId)}
+                        title={`Edit text, color, font & style for ${node.label}`}
+                      >
+                        <span
+                          className={cx("adm-lp__tag", `adm-lp__tag--${node.tag.toLowerCase()}`)}
+                        >
+                          {node.tag}
+                        </span>
+                        <span>{node.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Grouped Fields: Content | Layout | Style */}
+              {GROUPS.map((group) => {
+                const keys = groupedKeys[group.id];
+                const includeCollection = group.id === "content" && Boolean(collection);
+                const total = keys.length + (includeCollection ? 1 : 0);
+                if (total === 0) return null;
+                if (effectiveTab !== "all" && effectiveTab !== group.id) return null;
+
+                const isCollapsed = effectiveTab === "all" && collapsed[group.id];
+                return (
+                  <section key={group.id} className="adm-ri__card">
+                    <button
+                      type="button"
+                      className="adm-ri__groupbtn"
+                      onClick={() =>
+                        setCollapsed((prev) => ({ ...prev, [group.id]: !prev[group.id] }))
+                      }
+                      aria-expanded={!isCollapsed}
+                    >
+                      <span className="adm-ri__groupleft">
+                        <span className={cx("adm-lp__chev-icon", !isCollapsed && "is-open")}>
+                          ▸
+                        </span>
+                        <span>{group.label}</span>
+                      </span>
+                      <span className="adm-lp__pill">{total}</span>
+                    </button>
+
+                    {!isCollapsed && (
+                      <div className="adm-ri__cardbody">
+                        {keys.map(renderSectionField)}
+                        {includeCollection && collection && (
+                          <div className="adm-embed">
+                            <CollectionManager key={section.type} embedded {...collection} />
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
+          )
+        ) : (
+          <div className="adm-ri__pad">
+            <Empty>Select a section or component in Layers or the canvas to inspect it.</Empty>
+          </div>
+        )}
+      </fieldset>
+
+      <MediaPicker
+        open={ogPickerOpen}
+        onClose={() => setOgPickerOpen(false)}
+        onPick={(img) => {
+          updateSeoField("ogImage", img.src);
+          setOgPickerOpen(false);
+        }}
+      />
+    </aside>
+  );
+}

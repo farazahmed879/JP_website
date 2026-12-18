@@ -6,6 +6,7 @@ import { Img } from "@/components/ui/Img";
 import { Lines } from "@/components/ui/Lines";
 import { useQueryTab } from "@/lib/useQueryTab";
 import { spaced } from "@/lib/spaced";
+import { inspectable } from "./componentStyle";
 
 const FADE_MS = 400; // jQuery fadeIn() default
 
@@ -13,7 +14,13 @@ const FADE_MS = 400; // jQuery fadeIn() default
  * Services tabs (#expertSolSec). Like the theme: first tab open, ?tab=tab2 opens another tab and
  * scrolls here (the mega-menu links), clicking a tab fades its panel in.
  */
-export function ServiceTabs({ section }: { section: SectionOf<"serviceTabs"> }) {
+export function ServiceTabs({
+  section,
+  preview = false,
+}: {
+  section: SectionOf<"serviceTabs">;
+  preview?: boolean;
+}) {
   // Stable array: the ?tab= reader re-runs when it changes.
   const keys = useMemo(() => section.tabs.map((t) => t.key), [section.tabs]);
   const [active, setActive, syncTab] = useQueryTab(keys, keys[0] ?? "", "expertSolSec");
@@ -31,10 +38,14 @@ export function ServiceTabs({ section }: { section: SectionOf<"serviceTabs"> }) 
     }
   }, [active]);
 
+  const heading = inspectable(section.componentStyles, "heading", "Section Heading", preview, {
+    className: "text-center",
+  });
+
   return (
     <section id="expertSolSec" className="expertSolSec">
       <div className="container">
-        <h2 className="text-center">{section.heading}</h2>
+        {!heading.omit && <h2 {...heading.props}>{section.heading}</h2>}
         <div className="row tabBgArea">
           <div className="col-sm-3 d-flex flex-column">
             <div className="expLeftList">
@@ -67,8 +78,26 @@ export function ServiceTabs({ section }: { section: SectionOf<"serviceTabs"> }) 
           </div>
           <div className="col-sm-9">
             <div id="tabs-content" className="expDtl">
-              {section.tabs.map((tab) => {
+              {section.tabs.map((tab, i) => {
                 const Item = tab.itemTag;
+                const tabHeading = inspectable(
+                  section.componentStyles,
+                  `tab-${i}-heading`,
+                  `Tab ${i + 1} Heading`,
+                  preview,
+                );
+                const tabText = inspectable(
+                  section.componentStyles,
+                  `tab-${i}-text`,
+                  `Tab ${i + 1} Copy`,
+                  preview,
+                );
+                const tabItems = inspectable(
+                  section.componentStyles,
+                  `tab-${i}-items`,
+                  `Tab ${i + 1} List`,
+                  preview,
+                );
                 return (
                   <div
                     key={tab.key}
@@ -80,24 +109,28 @@ export function ServiceTabs({ section }: { section: SectionOf<"serviceTabs"> }) 
                     role="tabpanel"
                     style={{ display: tab.key === active ? "block" : "none" }}
                   >
-                    <h2>
-                      <Lines text={tab.heading} />
-                    </h2>
+                    {!tabHeading.omit && (
+                      <h2 {...tabHeading.props}>
+                        <Lines text={tab.heading} />
+                      </h2>
+                    )}
                     {"\n"}
-                    <p>{tab.text}</p>
+                    {!tabText.omit && <p {...tabText.props}>{tab.text}</p>}
                     {"\n"}
-                    <ul>
-                      {spaced(
-                        tab.items.map((item) => (
-                          <li key={item}>
-                            <Item>
-                              {item}
-                              <Img image={tab.itemIcon} alt="" />
-                            </Item>
-                          </li>
-                        )),
-                      )}
-                    </ul>
+                    {!tabItems.omit && (
+                      <ul {...tabItems.props}>
+                        {spaced(
+                          tab.items.map((item) => (
+                            <li key={item}>
+                              <Item>
+                                {item}
+                                <Img image={tab.itemIcon} alt="" />
+                              </Item>
+                            </li>
+                          )),
+                        )}
+                      </ul>
+                    )}
                   </div>
                 );
               })}

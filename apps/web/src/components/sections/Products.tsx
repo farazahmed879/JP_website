@@ -1,4 +1,4 @@
-import type { ImageAsset, SectionOf } from "@jp/schemas";
+import type { ComponentStylesMap, ImageAsset, SectionOf } from "@jp/schemas";
 import { Icon } from "@/components/ui/Icon";
 import { Img } from "@/components/ui/Img";
 import { Lines } from "@/components/ui/Lines";
@@ -6,6 +6,8 @@ import { Rich } from "@/components/ui/Rich";
 import { backgroundStyle } from "@/lib/background";
 import { cx } from "@/lib/cx";
 import { spaced } from "@/lib/spaced";
+import { inspectable } from "./componentStyle";
+import { InspectableImg } from "./InspectableImg";
 
 /** Product page sections (Biometric Suite, Pool Management System, IDC Adaptor). */
 
@@ -29,16 +31,45 @@ function IconList({ items }: { items: IconItem[] }) {
   );
 }
 
-function Heading({ eyebrow, children }: { eyebrow: string; children?: React.ReactNode }) {
+function Heading({
+  eyebrow,
+  children,
+  componentStyles,
+  preview,
+  headingId = "heading",
+  headingLabel = "Heading",
+  eyebrowId = "eyebrow",
+  eyebrowLabel = "Eyebrow",
+}: {
+  eyebrow: string;
+  children?: React.ReactNode;
+  componentStyles: ComponentStylesMap | undefined;
+  preview: boolean;
+  headingId?: string;
+  headingLabel?: string;
+  eyebrowId?: string;
+  eyebrowLabel?: string;
+}) {
+  const h = inspectable(componentStyles, headingId, headingLabel, preview);
+  const e = inspectable(componentStyles, eyebrowId, eyebrowLabel, preview);
+  if (h.omit) return null;
   return (
-    <h2>
-      <span>{eyebrow}</span>
+    <h2 {...h.props}>
+      {!e.omit && <span {...e.props}>{eyebrow}</span>}
       {children ? <> {children}</> : null}
     </h2>
   );
 }
 
-export function ProductIntro({ section }: { section: SectionOf<"productIntro"> }) {
+export function ProductIntro({
+  section,
+  preview = false,
+}: {
+  section: SectionOf<"productIntro">;
+  preview?: boolean;
+}) {
+  const text = inspectable(section.componentStyles, "text", "Body Copy", preview);
+  const note = inspectable(section.componentStyles, "note", "Note", preview, { className: "mb-0" });
   return (
     <section
       id={section.anchor}
@@ -49,39 +80,62 @@ export function ProductIntro({ section }: { section: SectionOf<"productIntro"> }
         <div className="row align-items-center">
           <div className={section.column}>
             <div className="touchSecArea">
-              <Heading eyebrow={section.eyebrow}>{section.heading}</Heading>
-              <p>{section.text}</p>
+              <Heading
+                eyebrow={section.eyebrow}
+                componentStyles={section.componentStyles}
+                preview={preview}
+              >
+                {section.heading}
+              </Heading>
+              {!text.omit && <p {...text.props}>{section.text}</p>}
             </div>
           </div>
           {section.image && (
             <div className="col-sm-6">
-              <Img image={section.image} alt="" />
+              <InspectableImg
+                image={section.image}
+                alt=""
+                componentStyles={section.componentStyles}
+                objectId="image"
+                label="Product Image"
+                preview={preview}
+              />
             </div>
           )}
         </div>
         {section.features && (
           <div className="row">
-            {section.features.map((feature) => (
-              <div key={feature.title} className="col-sm-4">
-                <div className="touchSecureList">
-                  <h3>
-                    <Img image={feature.icon} alt="" /> {feature.title}
-                  </h3>
-                  <ul>
-                    {spaced(
-                      feature.points.map((p) => (
-                        <li key={p}>
-                          <Icon name="check" /> {p}
-                        </li>
-                      )),
-                    )}
-                  </ul>
+            {section.features.map((feature, i) => {
+              const card = inspectable(
+                section.componentStyles,
+                `feature-${i}`,
+                `Feature ${i + 1}`,
+                preview,
+                { className: "touchSecureList" },
+              );
+              if (card.omit) return null;
+              return (
+                <div key={feature.title + i} className="col-sm-4">
+                  <div {...card.props}>
+                    <h3>
+                      <Img image={feature.icon} alt="" /> {feature.title}
+                    </h3>
+                    <ul>
+                      {spaced(
+                        feature.points.map((p) => (
+                          <li key={p}>
+                            <Icon name="check" /> {p}
+                          </li>
+                        )),
+                      )}
+                    </ul>
+                  </div>
                 </div>
-              </div>
-            ))}
-            {section.note && (
+              );
+            })}
+            {section.note && !note.omit && (
               <div className="col-sm-12">
-                <p className="mb-0">
+                <p {...note.props}>
                   <Rich text={section.note} />
                 </p>
               </div>
@@ -93,16 +147,25 @@ export function ProductIntro({ section }: { section: SectionOf<"productIntro"> }
   );
 }
 
-export function LogoRow({ section }: { section: SectionOf<"logoRow"> }) {
+export function LogoRow({
+  section,
+  preview = false,
+}: {
+  section: SectionOf<"logoRow">;
+  preview?: boolean;
+}) {
+  const title = inspectable(section.componentStyles, "title", "Row Title", preview);
   return (
     <section className="trustedArea">
       <div className="container">
         <div className="row align-items-center">
           <div className="col-sm-12">
             <ul>
-              <li>
-                <h3>{section.title}</h3>
-              </li>
+              {!title.omit && (
+                <li>
+                  <h3 {...title.props}>{section.title}</h3>
+                </li>
+              )}
               {spaced(
                 section.logos.map((logo, i) => (
                   <li key={i}>
@@ -118,70 +181,164 @@ export function LogoRow({ section }: { section: SectionOf<"logoRow"> }) {
   );
 }
 
-export function ModuleCards({ section }: { section: SectionOf<"moduleCards"> }) {
+export function ModuleCards({
+  section,
+  preview = false,
+}: {
+  section: SectionOf<"moduleCards">;
+  preview?: boolean;
+}) {
   return (
     <section id={section.anchor} className="greenSec" style={backgroundStyle(section.background)}>
       <div className="container">
         <div className="row">
           <div className="col-sm-12">
-            <Heading eyebrow={section.eyebrow}>{section.heading}</Heading>
+            <Heading
+              eyebrow={section.eyebrow}
+              componentStyles={section.componentStyles}
+              preview={preview}
+            >
+              {section.heading}
+            </Heading>
           </div>
-          {section.cards.map((card, i) => (
-            <div key={i} className="col-sm-4">
-              <div className="grayBox">
-                <h4>
-                  <Lines text={card.title} />
-                </h4>
-                <p>{card.text}</p>
+          {section.cards.map((card, i) => {
+            const box = inspectable(
+              section.componentStyles,
+              `card-${i}`,
+              `Module ${i + 1} Card`,
+              preview,
+              { className: "grayBox" },
+            );
+            if (box.omit) return null;
+            const cardTitle = inspectable(
+              section.componentStyles,
+              `card-${i}-title`,
+              `Module ${i + 1} Title`,
+              preview,
+            );
+            const cardText = inspectable(
+              section.componentStyles,
+              `card-${i}-text`,
+              `Module ${i + 1} Copy`,
+              preview,
+            );
+            return (
+              <div key={i} className="col-sm-4">
+                <div {...box.props}>
+                  {!cardTitle.omit && (
+                    <h4 {...cardTitle.props}>
+                      <Lines text={card.title} />
+                    </h4>
+                  )}
+                  {!cardText.omit && <p {...cardText.props}>{card.text}</p>}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>
   );
 }
 
-export function ChallengeCards({ section }: { section: SectionOf<"challengeCards"> }) {
+export function ChallengeCards({
+  section,
+  preview = false,
+}: {
+  section: SectionOf<"challengeCards">;
+  preview?: boolean;
+}) {
   return (
     <section id={section.anchor} className="challangeSec">
       <div className="container">
         <div className="row">
           <div className="col-sm-12">
-            <Heading eyebrow={section.eyebrow} />
+            <Heading
+              eyebrow={section.eyebrow}
+              componentStyles={section.componentStyles}
+              preview={preview}
+            />
           </div>
-          {section.cards.map((card) => (
-            <div key={card.title} className="col-sm-6">
-              <div className="chalangeGrayBox" style={backgroundStyle(card.background)}>
-                <h4>
-                  <Img image={card.icon} alt="" /> {card.title}
-                </h4>
-                <p>
-                  <Rich text={card.text} />
-                </p>
+          {section.cards.map((card, i) => {
+            const box = inspectable(
+              section.componentStyles,
+              `card-${i}`,
+              `Challenge ${i + 1} Card`,
+              preview,
+              { className: "chalangeGrayBox", style: backgroundStyle(card.background) },
+            );
+            if (box.omit) return null;
+            const cardTitle = inspectable(
+              section.componentStyles,
+              `card-${i}-title`,
+              `Challenge ${i + 1} Title`,
+              preview,
+            );
+            const cardText = inspectable(
+              section.componentStyles,
+              `card-${i}-text`,
+              `Challenge ${i + 1} Copy`,
+              preview,
+            );
+            return (
+              <div key={card.title + i} className="col-sm-6">
+                <div {...box.props}>
+                  {!cardTitle.omit && (
+                    <h4 {...cardTitle.props}>
+                      <Img image={card.icon} alt="" /> {card.title}
+                    </h4>
+                  )}
+                  {!cardText.omit && (
+                    <p {...cardText.props}>
+                      <Rich text={card.text} />
+                    </p>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>
   );
 }
 
-export function FingerprintFeatures({ section }: { section: SectionOf<"fingerprintFeatures"> }) {
+export function FingerprintFeatures({
+  section,
+  preview = false,
+}: {
+  section: SectionOf<"fingerprintFeatures">;
+  preview?: boolean;
+}) {
+  const text = inspectable(section.componentStyles, "text", "Body Copy", preview);
   return (
     <section id={section.anchor} className="biomatSec" style={backgroundStyle(section.background)}>
       <div className="container">
         <div className="row">
           <div className="col-sm-4 d-flex align-items-end">
-            <Img image={section.image} alt="" />
+            <InspectableImg
+              image={section.image}
+              alt=""
+              componentStyles={section.componentStyles}
+              objectId="image"
+              label="Feature Image"
+              preview={preview}
+            />
           </div>
           <div className="col-sm-8 d-flex align-items-center pl-5">
             <div className="bioCnt">
-              <Heading eyebrow={section.eyebrow}>{section.heading}</Heading>
-              <p>
-                <Lines text={section.text} />
-              </p>
+              <Heading
+                eyebrow={section.eyebrow}
+                componentStyles={section.componentStyles}
+                preview={preview}
+              >
+                {section.heading}
+              </Heading>
+              {!text.omit && (
+                <p {...text.props}>
+                  <Lines text={section.text} />
+                </p>
+              )}
               {section.groups.map((group, i) => (
                 <FeatureGroup key={i} group={group} />
               ))}
@@ -202,23 +359,45 @@ function FeatureGroup({ group }: { group: { title?: string; items: IconItem[] } 
   );
 }
 
-export function FaceFeatures({ section }: { section: SectionOf<"faceFeatures"> }) {
+export function FaceFeatures({
+  section,
+  preview = false,
+}: {
+  section: SectionOf<"faceFeatures">;
+  preview?: boolean;
+}) {
+  const text = inspectable(section.componentStyles, "text", "Body Copy", preview);
+  const listTitle = inspectable(section.componentStyles, "listTitle", "List Title", preview);
   return (
     <section id={section.anchor} className="faceSec" style={backgroundStyle(section.background)}>
       <div className="container">
         <div className="row">
           <div className="col-sm-12 text-center mb-5 pb-3">
-            <Img image={section.image} alt="" size={{ width: 500 }} />
+            <InspectableImg
+              image={section.image}
+              alt=""
+              size={{ width: 500 }}
+              componentStyles={section.componentStyles}
+              objectId="image"
+              label="Feature Image"
+              preview={preview}
+            />
           </div>
           <div className="col-sm-7">
             <div className="faceContent">
-              <Heading eyebrow={section.eyebrow}>{section.heading}</Heading>
-              <p>{section.text}</p>
+              <Heading
+                eyebrow={section.eyebrow}
+                componentStyles={section.componentStyles}
+                preview={preview}
+              >
+                {section.heading}
+              </Heading>
+              {!text.omit && <p {...text.props}>{section.text}</p>}
             </div>
           </div>
           <div className="col-sm-5">
             <div className="faeList">
-              <h6>{section.listTitle}</h6>
+              {!listTitle.omit && <h6 {...listTitle.props}>{section.listTitle}</h6>}
               <IconList items={section.items} />
             </div>
           </div>
@@ -228,14 +407,32 @@ export function FaceFeatures({ section }: { section: SectionOf<"faceFeatures"> }
   );
 }
 
-export function ImageBlock({ section }: { section: SectionOf<"imageBlock"> }) {
+export function ImageBlock({
+  section,
+  preview = false,
+}: {
+  section: SectionOf<"imageBlock">;
+  preview?: boolean;
+}) {
   return (
     <section id={section.anchor} className={section.className}>
       <div className="container">
         <div className="row">
           <div className="col-sm-12 text-center">
-            <Heading eyebrow={section.eyebrow} />
-            <Img image={section.image} alt="" size={section.size ?? false} />
+            <Heading
+              eyebrow={section.eyebrow}
+              componentStyles={section.componentStyles}
+              preview={preview}
+            />
+            <InspectableImg
+              image={section.image}
+              alt=""
+              size={section.size ?? false}
+              componentStyles={section.componentStyles}
+              objectId="image"
+              label="Image"
+              preview={preview}
+            />
           </div>
         </div>
       </div>
@@ -243,19 +440,39 @@ export function ImageBlock({ section }: { section: SectionOf<"imageBlock"> }) {
   );
 }
 
-export function OcrFeatures({ section }: { section: SectionOf<"ocrFeatures"> }) {
+export function OcrFeatures({
+  section,
+  preview = false,
+}: {
+  section: SectionOf<"ocrFeatures">;
+  preview?: boolean;
+}) {
+  const text = inspectable(section.componentStyles, "text", "Body Copy", preview);
   return (
     <section className="secOCRsec" style={backgroundStyle(section.background)}>
       <div className="container">
         <div className="row">
           <div className="col-sm-5">
             <div className="mobileCnt">
-              <Heading eyebrow={section.eyebrow}>{section.heading}</Heading>
-              <p>{section.text}</p>
+              <Heading
+                eyebrow={section.eyebrow}
+                componentStyles={section.componentStyles}
+                preview={preview}
+              >
+                {section.heading}
+              </Heading>
+              {!text.omit && <p {...text.props}>{section.text}</p>}
             </div>
           </div>
           <div className="col-sm-6 offset-1">
-            <Img image={section.image} alt="" />
+            <InspectableImg
+              image={section.image}
+              alt=""
+              componentStyles={section.componentStyles}
+              objectId="image"
+              label="Feature Image"
+              preview={preview}
+            />
           </div>
           <div className="col-sm-5">
             <FeatureGroup group={section.features} />
@@ -267,8 +484,23 @@ export function OcrFeatures({ section }: { section: SectionOf<"ocrFeatures"> }) 
         <div className="row">
           <div className="col-sm-12">
             <div className="dataFlowArea">
-              <Heading eyebrow={section.flowTitle} />
-              <Img image={section.flowImage} alt="" />
+              <Heading
+                eyebrow={section.flowTitle}
+                componentStyles={section.componentStyles}
+                preview={preview}
+                headingId="flowTitle"
+                headingLabel="Flow Title"
+                eyebrowId="flowTitleEyebrow"
+                eyebrowLabel="Flow Title Label"
+              />
+              <InspectableImg
+                image={section.flowImage}
+                alt=""
+                componentStyles={section.componentStyles}
+                objectId="flowImage"
+                label="Flow Diagram"
+                preview={preview}
+              />
             </div>
           </div>
         </div>
@@ -277,34 +509,53 @@ export function OcrFeatures({ section }: { section: SectionOf<"ocrFeatures"> }) 
   );
 }
 
-export function ProductStats({ section }: { section: SectionOf<"productStats"> }) {
+export function ProductStats({
+  section,
+  preview = false,
+}: {
+  section: SectionOf<"productStats">;
+  preview?: boolean;
+}) {
+  const text = inspectable(section.componentStyles, "text", "Body Copy", preview);
+  const renderedStats = section.stats.flatMap((stat, i) => {
+    const item = inspectable(section.componentStyles, `stat-${i}`, `Stat ${i + 1}`, preview);
+    if (item.omit) return [];
+    return [
+      <li key={stat.value + stat.label + i} {...item.props}>
+        <h6>{stat.value}</h6>
+        <p>
+          <Lines text={stat.label} />
+        </p>
+      </li>,
+    ];
+  });
   return (
     <section className="csSec">
       <div className="container">
         <div className="row">
           <div className="col-sm-6">
-            <Heading eyebrow={section.eyebrow}>
+            <Heading
+              eyebrow={section.eyebrow}
+              componentStyles={section.componentStyles}
+              preview={preview}
+            >
               <Lines text={section.heading} />
             </Heading>
-            <p>{section.text}</p>
+            {!text.omit && <p {...text.props}>{section.text}</p>}
           </div>
           <div className="col-sm-6 text-center">
-            <Img image={section.image} alt="" />
+            <InspectableImg
+              image={section.image}
+              alt=""
+              componentStyles={section.componentStyles}
+              objectId="image"
+              label="Feature Image"
+              preview={preview}
+            />
           </div>
           <div className="col-sm-12">
             <div className="list">
-              <ul>
-                {spaced(
-                  section.stats.map((stat) => (
-                    <li key={stat.value + stat.label}>
-                      <h6>{stat.value}</h6>
-                      <p>
-                        <Lines text={stat.label} />
-                      </p>
-                    </li>
-                  )),
-                )}
-              </ul>
+              <ul>{spaced(renderedStats)}</ul>
             </div>
           </div>
         </div>
@@ -313,7 +564,18 @@ export function ProductStats({ section }: { section: SectionOf<"productStats"> }
   );
 }
 
-export function MarketGap({ section }: { section: SectionOf<"marketGap"> }) {
+export function MarketGap({
+  section,
+  preview = false,
+}: {
+  section: SectionOf<"marketGap">;
+  preview?: boolean;
+}) {
+  const quoteCard = inspectable(section.componentStyles, "quoteCard", "Quote Card", preview, {
+    className: "whiteBox",
+  });
+  const quoteTitle = inspectable(section.componentStyles, "quoteTitle", "Quote Title", preview);
+  const quoteText = inspectable(section.componentStyles, "quoteText", "Quote Text", preview);
   return (
     <section
       id={section.anchor}
@@ -324,7 +586,13 @@ export function MarketGap({ section }: { section: SectionOf<"marketGap"> }) {
         <div className="row">
           <div className="col-sm-6">
             <div className="gapInfo">
-              <Heading eyebrow={section.eyebrow}>{section.heading}</Heading>
+              <Heading
+                eyebrow={section.eyebrow}
+                componentStyles={section.componentStyles}
+                preview={preview}
+              >
+                {section.heading}
+              </Heading>
               <ul>
                 {spaced(
                   section.points.map((p) => (
@@ -337,15 +605,19 @@ export function MarketGap({ section }: { section: SectionOf<"marketGap"> }) {
             </div>
           </div>
           <div className="col-sm-6">
-            <div className="whiteBox">
-              <div className="topImg">
-                <Img image={section.quoteImage} alt="" />{" "}
+            {!quoteCard.omit && (
+              <div {...quoteCard.props}>
+                <div className="topImg">
+                  <Img image={section.quoteImage} alt="" />{" "}
+                </div>
+                {!quoteTitle.omit && <h2 {...quoteTitle.props}>{section.quoteTitle}</h2>}
+                {!quoteText.omit && (
+                  <p {...quoteText.props}>
+                    <Rich text={section.quoteText} tag="span" />
+                  </p>
+                )}
               </div>
-              <h2>{section.quoteTitle}</h2>
-              <p>
-                <Rich text={section.quoteText} tag="span" />
-              </p>
-            </div>
+            )}
           </div>
         </div>
       </div>
@@ -353,22 +625,40 @@ export function MarketGap({ section }: { section: SectionOf<"marketGap"> }) {
   );
 }
 
-export function Purpose({ section }: { section: SectionOf<"purpose"> }) {
+export function Purpose({
+  section,
+  preview = false,
+}: {
+  section: SectionOf<"purpose">;
+  preview?: boolean;
+}) {
+  const text = inspectable(section.componentStyles, "text", "Body Copy", preview);
   return (
     <section id={section.anchor} className="purposeSec" style={backgroundStyle(section.background)}>
       <div className="container">
         <div className="row align-items-center">
           <div className="col-sm-6">
             <div className="purposeInfo">
-              <Heading eyebrow={section.eyebrow}>
+              <Heading
+                eyebrow={section.eyebrow}
+                componentStyles={section.componentStyles}
+                preview={preview}
+              >
                 <Rich text={section.heading} />
               </Heading>
-              <p>{section.text}</p>
+              {!text.omit && <p {...text.props}>{section.text}</p>}
             </div>
           </div>
           <div className="col-sm-6">
             <div className="purposeImg">
-              <Img image={section.image} alt="" />{" "}
+              <InspectableImg
+                image={section.image}
+                alt=""
+                componentStyles={section.componentStyles}
+                objectId="image"
+                label="Feature Image"
+                preview={preview}
+              />{" "}
             </div>
           </div>
           <div className="col-sm-12">
@@ -390,10 +680,24 @@ export function Purpose({ section }: { section: SectionOf<"purpose"> }) {
 
 type PmsBox = SectionOf<"coreBenefits">["boxes"][number];
 
-function Box({ box }: { box: PmsBox }) {
+function Box({
+  box,
+  objectId,
+  label,
+  componentStyles,
+  preview,
+}: {
+  box: PmsBox;
+  objectId: string;
+  label: string;
+  componentStyles: ComponentStylesMap | undefined;
+  preview: boolean;
+}) {
+  const card = inspectable(componentStyles, objectId, label, preview, { className: box.boxClass });
+  if (card.omit) return null;
   return (
     <div className={box.column}>
-      <div className={box.boxClass}>
+      <div {...card.props}>
         <div className="boxImg">
           <Img image={box.image} alt="" />
         </div>
@@ -414,28 +718,53 @@ function Box({ box }: { box: PmsBox }) {
   );
 }
 
-export function CoreBenefits({ section }: { section: SectionOf<"coreBenefits"> }) {
+export function CoreBenefits({
+  section,
+  preview = false,
+}: {
+  section: SectionOf<"coreBenefits">;
+  preview?: boolean;
+}) {
+  const text = inspectable(section.componentStyles, "text", "Body Copy", preview);
   return (
     <section id={section.anchor} className="coreBenefitSec">
       <div className="container">
         <div className="row justify-content-center">
           <div className="col-8">
             <div className="coreInfo text-center">
-              <Heading eyebrow={section.eyebrow}>
+              <Heading
+                eyebrow={section.eyebrow}
+                componentStyles={section.componentStyles}
+                preview={preview}
+              >
                 <Rich text={section.heading} />
               </Heading>
-              <p>{section.text}</p>
+              {!text.omit && <p {...text.props}>{section.text}</p>}
             </div>
           </div>
         </div>
         <div className="row pmsBoxMain">
           {section.boxes.map((box, i) => (
-            <Box key={i} box={box} />
+            <Box
+              key={i}
+              box={box}
+              objectId={`box-${i}`}
+              label={`Benefit Box ${i + 1}`}
+              componentStyles={section.componentStyles}
+              preview={preview}
+            />
           ))}
         </div>
         <div className="row">
           {section.halfBoxes.map((box, i) => (
-            <Box key={i} box={box} />
+            <Box
+              key={i}
+              box={box}
+              objectId={`halfBox-${i}`}
+              label={`Half Box ${i + 1}`}
+              componentStyles={section.componentStyles}
+              preview={preview}
+            />
           ))}
         </div>
       </div>
@@ -443,26 +772,50 @@ export function CoreBenefits({ section }: { section: SectionOf<"coreBenefits"> }
   );
 }
 
-export function IdcServices({ section }: { section: SectionOf<"idcServices"> }) {
+export function IdcServices({
+  section,
+  preview = false,
+}: {
+  section: SectionOf<"idcServices">;
+  preview?: boolean;
+}) {
+  const renderedItems = section.items.flatMap((item, i) => {
+    const binding = inspectable(
+      section.componentStyles,
+      `item-${i}`,
+      `Service Item ${i + 1}`,
+      preview,
+    );
+    if (binding.omit) return [];
+    return [
+      <li key={i} {...binding.props}>
+        <Img image={item.icon} alt="" size={{ width: 64, height: 64 }} />{" "}
+        <p>
+          <Lines text={item.label} />
+        </p>
+      </li>,
+    ];
+  });
   return (
     <section id={section.anchor} className="idcServices">
       <div className="container">
         <div className="row">
           <div className="col-sm-12 text-center">
-            <Heading eyebrow={section.eyebrow} />
-            <ul>
-              {spaced(
-                section.items.map((item, i) => (
-                  <li key={i}>
-                    <Img image={item.icon} alt="" size={{ width: 64, height: 64 }} />{" "}
-                    <p>
-                      <Lines text={item.label} />
-                    </p>
-                  </li>
-                )),
-              )}
-            </ul>
-            <Img image={section.image} alt="" size={{ width: 1188, height: 277 }} />
+            <Heading
+              eyebrow={section.eyebrow}
+              componentStyles={section.componentStyles}
+              preview={preview}
+            />
+            <ul>{spaced(renderedItems)}</ul>
+            <InspectableImg
+              image={section.image}
+              alt=""
+              size={{ width: 1188, height: 277 }}
+              componentStyles={section.componentStyles}
+              objectId="image"
+              label="Services Diagram"
+              preview={preview}
+            />
           </div>
         </div>
       </div>

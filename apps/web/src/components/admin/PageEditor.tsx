@@ -1,23 +1,35 @@
 "use client";
 
+import { type ComponentStyleOverride, pageContentSchema, type Seo } from "@jp/schemas";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cx } from "@/lib/cx";
 import { ApiError, api, ensureSession, errorMessage, useApi } from "./api";
-import { LivePreview } from "./LivePreview";
-import { CollectionManager } from "./screens/CollectionManager";
+import { LivePreview, type LiveStylePatch } from "./LivePreview";
+import type { DeviceClass } from "./devicePresets";
 import {
-  type JsonSchema,
-  ObjectFields,
-  SchemaFormProvider,
-  defaultFor,
-  humanize,
-  summarize,
-} from "./SchemaForm";
+  BLUEPRINT_CATEGORIES,
+  BLUEPRINT_LIST,
+  type BlueprintId,
+  buildBlueprintContent,
+} from "./page-builder/blueprints";
+import { NewPageModal, type PageSummary, SeoModal } from "./page-builder/EditorModals";
+import {
+  createStarterSection,
+  getComponentStyle,
+  makeSectionId,
+  resetComponentStyle,
+  sectionDisplayName,
+  toggleLayerHidden,
+  updateComponentStyle,
+} from "./page-builder/layers";
+import { LeftPanel, type LeftPanelTab } from "./page-builder/LeftPanel";
+import { RightInspector } from "./page-builder/RightInspector";
+import { type JsonSchema, SchemaFormProvider } from "./SchemaForm";
 import {
   Badge,
   Button,
-  Empty,
   Loading,
   Modal,
   Notice,
@@ -37,6 +49,7 @@ type PageDoc = {
   publishedAt: string;
   draftUpdatedAt: string | null;
 };
+
 /**
  * A list that a section shows from a shared collection (client logos, case studies). The editor
  * shows it inside that section, so the pictures are managed where they appear.
@@ -50,25 +63,331 @@ export type SectionCollection = {
 };
 
 type Version = { version: number; publishedAt: string; publishedBy: string | null };
+type OpenMenu = "pages" | "blueprints" | "settings" | null;
+type DraftHistory = { past: Content[]; future: Content[]; lastAt: number };
+
+const HISTORY_LIMIT = 50;
+const COALESCE_MS = 450;
 
 const pathOf = (slug: string) => `/${slug}`;
-
-const LIVE_PREVIEW_KEY = "jp-admin-live-preview";
-/** Live preview pane on by default on wide screens; the choice is remembered. */
-function readLivePreview() {
-  if (typeof window === "undefined") return false;
-  try {
-    const v = localStorage.getItem(LIVE_PREVIEW_KEY);
-    if (v !== null) return v === "1";
-  } catch {
-    // ignore
-  }
-  return window.matchMedia("(min-width: 1280px)").matches;
-}
 const q = (slug: string) => `slug=${encodeURIComponent(slug)}`;
 
-/** Sections whose wording is easy to recognise in the list. */
-const sectionName = (type: string) => humanize(type).replace(/^Cta$/, "Call to action");
+function StudioIcon({
+  kind,
+}: {
+  kind:
+    | "panelLeft"
+    | "panelRight"
+    | "layers"
+    | "blocks"
+    | "undo"
+    | "redo"
+    | "blueprints"
+    | "settings"
+    | "history"
+    | "save"
+    | "check"
+    | "focus"
+    | "unfocus"
+    | "chevron"
+    | "plus"
+    | "download"
+    | "upload"
+    | "globe";
+}) {
+  switch (kind) {
+    case "panelLeft":
+      return (
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <rect
+            x="1.75"
+            y="2.25"
+            width="12.5"
+            height="11.5"
+            rx="1.8"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.35"
+          />
+          <path d="M6 2.5v11" stroke="currentColor" strokeWidth="1.35" />
+        </svg>
+      );
+    case "panelRight":
+      return (
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <rect
+            x="1.75"
+            y="2.25"
+            width="12.5"
+            height="11.5"
+            rx="1.8"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.35"
+          />
+          <path d="M10 2.5v11" stroke="currentColor" strokeWidth="1.35" />
+        </svg>
+      );
+    case "layers":
+      return (
+        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+          <path
+            d="M8 2 1.8 5.2 8 8.4l6.2-3.2L8 2zM1.8 8.2 8 11.4l6.2-3.2M1.8 11.1 8 14.3l6.2-3.2"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.35"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+    case "blocks":
+      return (
+        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+          <rect
+            x="2"
+            y="2"
+            width="5"
+            height="5"
+            rx="1"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.35"
+          />
+          <rect
+            x="9"
+            y="2"
+            width="5"
+            height="5"
+            rx="1"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.35"
+          />
+          <rect
+            x="2"
+            y="9"
+            width="5"
+            height="5"
+            rx="1"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.35"
+          />
+          <path
+            d="M11.5 9.2v4.6M9.2 11.5h4.6"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case "undo":
+      return (
+        <svg viewBox="0 0 16 16" width="13.5" height="13.5" aria-hidden="true">
+          <path
+            d="M5.5 4 2.5 7l3 3M3 7h6.2a3.8 3.8 0 1 1 0 7.6H7.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+    case "redo":
+      return (
+        <svg viewBox="0 0 16 16" width="13.5" height="13.5" aria-hidden="true">
+          <path
+            d="m10.5 4 3 3-3 3M13 7H6.8a3.8 3.8 0 1 0 0 7.6h1.7"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+    case "blueprints":
+      return (
+        <svg viewBox="0 0 16 16" width="13.5" height="13.5" aria-hidden="true">
+          <rect
+            x="1.75"
+            y="2.25"
+            width="12.5"
+            height="11.5"
+            rx="1.6"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.35"
+          />
+          <path d="M1.75 6h12.5M6.5 6v7.75" stroke="currentColor" strokeWidth="1.35" />
+        </svg>
+      );
+    case "settings":
+      return (
+        <svg viewBox="0 0 16 16" width="13.5" height="13.5" aria-hidden="true">
+          <path
+            d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"
+            stroke="currentColor"
+            strokeWidth="1.35"
+            strokeLinecap="round"
+          />
+          <circle
+            cx="5.5"
+            cy="4.5"
+            r="1.5"
+            fill="var(--adm-surface)"
+            stroke="currentColor"
+            strokeWidth="1.3"
+          />
+          <circle
+            cx="10.5"
+            cy="8"
+            r="1.5"
+            fill="var(--adm-surface)"
+            stroke="currentColor"
+            strokeWidth="1.3"
+          />
+          <circle
+            cx="6.5"
+            cy="11.5"
+            r="1.5"
+            fill="var(--adm-surface)"
+            stroke="currentColor"
+            strokeWidth="1.3"
+          />
+        </svg>
+      );
+    case "history":
+      return (
+        <svg viewBox="0 0 16 16" width="13.5" height="13.5" aria-hidden="true">
+          <path
+            d="M2.4 8a5.6 5.6 0 1 0 1.5-3.8L2.2 5.8M2.2 2.8v3h3M8 5v3.2l2.2 1.3"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.35"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+    case "save":
+      return (
+        <svg viewBox="0 0 16 16" width="13.5" height="13.5" aria-hidden="true">
+          <path
+            d="M3 2.25h8.2l2.55 2.55V13a.75.75 0 0 1-.75.75H3A.75.75 0 0 1 2.25 13V3A.75.75 0 0 1 3 2.25z"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.35"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M5.25 2.5v3.25h5V2.5M4.75 13.5V9.25h6.5v4.25"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.3"
+          />
+        </svg>
+      );
+    case "check":
+      return (
+        <svg viewBox="0 0 16 16" width="13.5" height="13.5" aria-hidden="true">
+          <path
+            d="m3.2 8.3 3.1 3.1 6.5-6.6"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+    case "focus":
+      return (
+        <svg viewBox="0 0 16 16" width="13.5" height="13.5" aria-hidden="true">
+          <path
+            d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+    case "unfocus":
+      return (
+        <svg viewBox="0 0 16 16" width="13.5" height="13.5" aria-hidden="true">
+          <path
+            d="M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+    case "chevron":
+      return (
+        <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+          <path
+            d="m2.5 4.5 3.5 3.5 3.5-3.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+    case "plus":
+      return (
+        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+          <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
+    case "download":
+      return (
+        <svg viewBox="0 0 16 16" width="13.5" height="13.5" aria-hidden="true">
+          <path
+            d="M8 2.5v7.5M5 7.2 8 10.2l3-3M2.8 12.8h10.4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+    case "upload":
+      return (
+        <svg viewBox="0 0 16 16" width="13.5" height="13.5" aria-hidden="true">
+          <path
+            d="M8 10.2V2.7M5 5.5 8 2.5l3 3M2.8 12.8h10.4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+    case "globe":
+      return (
+        <svg viewBox="0 0 16 16" width="13.5" height="13.5" aria-hidden="true">
+          <circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" strokeWidth="1.35" />
+          <path
+            d="M2.4 8h11.2M8 2.3c1.6 1.6 2.5 3.6 2.5 5.7S9.6 12.1 8 13.7C6.4 12.1 5.5 10.1 5.5 8S6.4 3.9 8 2.3z"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.2"
+          />
+        </svg>
+      );
+  }
+}
 
 export function PageEditor({
   slug,
@@ -80,47 +399,163 @@ export function PageEditor({
   /** Keyed by section type. */
   collections?: Record<string, SectionCollection>;
 }) {
+  const router = useRouter();
   const toast = useToast();
   const { data, error, reload } = useApi<{ page: PageDoc }>(`/admin/pages/item?${q(slug)}`);
+  const { data: pagesData, reload: reloadPages } = useApi<{ pages: PageSummary[] }>("/admin/pages");
   const page = data?.page;
 
   const [content, setContent] = useState<Content | null>(null);
+  const [baselineJson, setBaselineJson] = useState("");
   const [dirty, setDirty] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [selected, setSelected] = useState<"settings" | number>("settings");
-  const [busy, setBusy] = useState<null | "save" | "publish" | "discard" | "preview">(null);
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const [livePreview, setLivePreview] = useState(readLivePreview);
-  const toggleLivePreview = (on: boolean) => {
-    setLivePreview(on);
-    try {
-      localStorage.setItem(LIVE_PREVIEW_KEY, on ? "1" : "0");
-    } catch {
-      // private mode: just not remembered
-    }
-  };
+  const [history, setHistory] = useState<DraftHistory>({ past: [], future: [], lastAt: 0 });
 
-  // (Re)load the editable copy whenever a new page document arrives (adjusting state while
-  // rendering, as React recommends, instead of an effect).
+  // Selection state: sectionIndex === null represents the Page root node.
+  const [selectedSection, setSelectedSection] = useState<number | null>(null);
+  const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  const [stylePatch, setStylePatch] = useState<LiveStylePatch | null>(null);
+  // Device class previewed in the canvas: size & position edits are saved for this device.
+  const [device, setDevice] = useState<DeviceClass>("desktop");
+
+  // 3-pane studio drawer state
+  const [leftOpen, setLeftOpen] = useState(true);
+  const [leftTab, setLeftTab] = useState<LeftPanelTab>("layers");
+  const [rightOpen, setRightOpen] = useState(true);
+
+  // Toolbar menus & modals
+  const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
+  const [pageQuery, setPageQuery] = useState("");
+  const [seoOpen, setSeoOpen] = useState(false);
+  const [newPageOpen, setNewPageOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [busy, setBusy] = useState<null | "save" | "publish" | "discard" | "preview">(null);
+
+  const barRef = useRef<HTMLElement>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
+  const savedTimerRef = useRef<number | null>(null);
+
+  // (Re)load the editable copy whenever a new page document arrives.
   const [loaded, setLoaded] = useState<PageDoc | undefined>(undefined);
   if (page && page !== loaded) {
+    const initial = structuredClone(page.draft ?? page.published);
     setLoaded(page);
-    setContent(structuredClone(page.draft ?? page.published));
+    setContent(initial);
+    setBaselineJson(JSON.stringify(initial));
     setDirty(false);
     setErrors({});
+    if (!loaded) {
+      setHistory({ past: [], future: [], lastAt: 0 });
+      setSelectedSection(null);
+      setSelectedObjectId(null);
+      setExpandedIds(new Set(initial.sections.map((s) => s.id)));
+    }
   }
 
   useUnsavedWarning(dirty);
 
-  const sectionSchemas = useMemo(() => schema.properties!.sections!.items!.oneOf ?? [], [schema]);
-  const schemaFor = (type: string) =>
-    sectionSchemas.find((s) => s.properties?.type?.const === type);
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
+    };
+  }, []);
 
-  const change = (next: Content) => {
-    setContent(next);
-    setDirty(true);
-  };
-  const setSections = (sections: Section[]) => content && change({ ...content, sections });
+  // Close open toolbar dropdowns on outside click or Escape.
+  useEffect(() => {
+    if (!openMenu) return;
+    const onDown = (e: MouseEvent) => {
+      if (barRef.current && !barRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenMenu(null);
+    };
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onEsc);
+    return () => {
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onEsc);
+    };
+  }, [openMenu]);
+
+  const sectionSchemas = useMemo(() => schema.properties!.sections!.items!.oneOf ?? [], [schema]);
+  const schemaFor = useCallback(
+    (type: string) => sectionSchemas.find((s) => s.properties?.type?.const === type),
+    [sectionSchemas],
+  );
+
+  const commitChange = useCallback(
+    (next: Content, opts?: { coalesce?: boolean }) => {
+      const now = Date.now();
+      const coalesce = opts?.coalesce === true;
+      if (content) {
+        const snapshot = structuredClone(content);
+        setHistory((h) => {
+          if (coalesce && h.past.length > 0 && now - h.lastAt < COALESCE_MS) {
+            return { past: h.past, future: [], lastAt: now };
+          }
+          return {
+            past: [...h.past, snapshot].slice(-HISTORY_LIMIT),
+            future: [],
+            lastAt: coalesce ? now : 0,
+          };
+        });
+      }
+      setContent(next);
+      setDirty(JSON.stringify(next) !== baselineJson);
+      setJustSaved(false);
+    },
+    [content, baselineJson],
+  );
+
+  const undo = useCallback(() => {
+    if (!content || history.past.length === 0) return;
+    const prev = history.past[history.past.length - 1];
+    if (!prev) return;
+    const restored = structuredClone(prev);
+    const currentSnap = structuredClone(content);
+    setHistory((h) => ({
+      past: h.past.slice(0, -1),
+      future: [currentSnap, ...h.future].slice(0, HISTORY_LIMIT),
+      lastAt: 0,
+    }));
+    setContent(restored);
+    setDirty(JSON.stringify(restored) !== baselineJson);
+    setErrors({});
+    setSelectedSection((sel) =>
+      sel !== null && sel >= restored.sections.length
+        ? restored.sections.length > 0
+          ? restored.sections.length - 1
+          : null
+        : sel,
+    );
+  }, [content, history.past, baselineJson]);
+
+  const redo = useCallback(() => {
+    if (!content || history.future.length === 0) return;
+    const next = history.future[0];
+    if (!next) return;
+    const restored = structuredClone(next);
+    const currentSnap = structuredClone(content);
+    setHistory((h) => ({
+      past: [...h.past, currentSnap].slice(-HISTORY_LIMIT),
+      future: h.future.slice(1),
+      lastAt: 0,
+    }));
+    setContent(restored);
+    setDirty(JSON.stringify(restored) !== baselineJson);
+    setErrors({});
+    setSelectedSection((sel) =>
+      sel !== null && sel >= restored.sections.length
+        ? restored.sections.length > 0
+          ? restored.sections.length - 1
+          : null
+        : sel,
+    );
+  }, [content, history.future, baselineJson]);
 
   const save = useCallback(
     async (quiet = false) => {
@@ -128,10 +563,14 @@ export function PageEditor({
       setBusy("save");
       try {
         await api(`/admin/pages/draft?${q(slug)}`, { method: "PUT", body: content });
+        setBaselineJson(JSON.stringify(content));
         setDirty(false);
         setErrors({});
-        await reload();
-        if (!quiet) toast("success", "Draft saved. It is not on the site until you publish.");
+        setJustSaved(true);
+        if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
+        savedTimerRef.current = window.setTimeout(() => setJustSaved(false), 2200);
+        await Promise.all([reload(), reloadPages()]);
+        if (!quiet) toast("success", "Draft saved. Publish when ready to go live.");
         return true;
       } catch (err) {
         if (err instanceof ApiError && err.status === 400) {
@@ -139,33 +578,65 @@ export function PageEditor({
           toast("error", `Please fix ${Object.keys(err.details).length} field(s) marked in red.`);
           const first = Object.keys(err.details)[0] ?? "";
           const m = /^sections\.(\d+)/.exec(first);
-          setSelected(m ? Number(m[1]) : "settings");
-        } else toast("error", errorMessage(err));
+          setSelectedSection(m ? Number(m[1]) : null);
+          setSelectedObjectId(null);
+          setRightOpen(true);
+        } else {
+          toast("error", errorMessage(err));
+        }
         return false;
       } finally {
         setBusy(null);
       }
     },
-    [content, slug, toast, reload],
+    [content, slug, toast, reload, reloadPages],
   );
 
-  // Ctrl/Cmd+S saves the draft.
+  // Global keyboard shortcuts: Ctrl/Cmd+S (Save), Ctrl/Cmd+Z (Undo), Ctrl/Cmd+Shift+Z / Ctrl+Y (Redo).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const key = e.key.toLowerCase();
+
+      if (key === "s" && !e.shiftKey) {
         e.preventDefault();
-        if (dirty) void save();
+        if (dirty && !busy) void save();
+        return;
+      }
+
+      const target = e.target as HTMLElement | null;
+      const inTextInput = !!target?.closest(
+        "textarea, [contenteditable='true'], input:not([type='checkbox']):not([type='radio']):not([type='button'])",
+      );
+      if (inTextInput) return;
+
+      if (key === "z" && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+      } else if ((key === "z" && e.shiftKey) || (key === "y" && !e.shiftKey)) {
+        e.preventDefault();
+        redo();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [dirty, save]);
+  }, [dirty, busy, save, undo, redo]);
 
-  async function preview() {
+  const filteredPages = useMemo(() => {
+    const list = pagesData?.pages ?? [];
+    const query = pageQuery.trim().toLowerCase();
+    if (!query) return list;
+    return list.filter(
+      (p) => p.title.toLowerCase().includes(query) || `/${p.slug}`.toLowerCase().includes(query),
+    );
+  }, [pagesData?.pages, pageQuery]);
+
+  async function openPreviewTab(e: React.MouseEvent<HTMLAnchorElement>) {
+    e.preventDefault();
     if (dirty && !(await save(true))) return;
     setBusy("preview");
     try {
-      await ensureSession(); // fresh cookie for the preview tab
+      await ensureSession();
       window.open(`/admin/preview${slug ? "/" + slug : ""}`, "_blank", "noopener");
     } finally {
       setBusy(null);
@@ -186,12 +657,12 @@ export function PageEditor({
         `/admin/pages/publish?${q(slug)}`,
         { method: "POST" },
       );
-      await reload();
+      await Promise.all([reload(), reloadPages()]);
       toast(
         r.revalidated ? "success" : "error",
         r.revalidated
           ? `Published (version ${r.version}). The site is updated.`
-          : `Published (version ${r.version}), but the site could not be refreshed. It will update on the next publish or deploy.`,
+          : `Published (version ${r.version}), but the site cache could not be refreshed immediately.`,
       );
     } catch (err) {
       toast("error", errorMessage(err));
@@ -201,11 +672,13 @@ export function PageEditor({
   }
 
   async function discard() {
-    if (!window.confirm("Throw away the draft and go back to the published version?")) return;
+    setOpenMenu(null);
+    if (!window.confirm("Throw away the draft and revert to the published version?")) return;
     setBusy("discard");
     try {
       if (page?.draft) await api(`/admin/pages/draft?${q(slug)}`, { method: "DELETE" });
-      await reload(); // resets the editor to the published content
+      setHistory({ past: [], future: [], lastAt: 0 });
+      await Promise.all([reload(), reloadPages()]);
       toast("success", "Draft discarded.");
     } catch (err) {
       toast("error", errorMessage(err));
@@ -214,246 +687,858 @@ export function PageEditor({
     }
   }
 
+  function navigateToSlug(nextSlug: string) {
+    setOpenMenu(null);
+    if (nextSlug === slug) return;
+    if (
+      dirty &&
+      !window.confirm("You have unsaved changes on this page. Switch pages without saving?")
+    ) {
+      return;
+    }
+    router.push(
+      nextSlug ? `/admin/pages/edit?slug=${encodeURIComponent(nextSlug)}` : "/admin/pages/edit",
+    );
+  }
+
+  function loadBlueprint(blueprintId: BlueprintId, name: string) {
+    if (!content) return;
+    setOpenMenu(null);
+    if (
+      content.sections.length > 0 &&
+      !window.confirm(
+        `Replace current sections with the "${name}" blueprint? (You can press Ctrl+Z to undo.)`,
+      )
+    ) {
+      return;
+    }
+    const existingTitle = typeof content.seo.title === "string" ? content.seo.title.trim() : "";
+    const bp = buildBlueprintContent(blueprintId, {
+      title: blueprintId === "jp-homepage" ? undefined : existingTitle || page?.title,
+      slug,
+    });
+    const nextContent: Content = {
+      seo:
+        existingTitle && blueprintId !== "jp-homepage"
+          ? { ...bp.seo, ...content.seo, title: existingTitle }
+          : (bp.seo as Record<string, unknown>),
+      ...(content.wrapperClass ? { wrapperClass: content.wrapperClass } : {}),
+      sections: bp.sections as unknown as Section[],
+    };
+    commitChange(nextContent);
+    setErrors({});
+    setSelectedSection(nextContent.sections.length > 0 ? 0 : null);
+    setSelectedObjectId(null);
+    setExpandedIds(new Set(nextContent.sections.map((s) => s.id)));
+    toast("success", `Loaded "${name}" blueprint.`);
+  }
+
+  function exportJson() {
+    if (!content) return;
+    setOpenMenu(null);
+    const fileBase = (slug || "home").replace(/\//g, "-");
+    const blob = new Blob([JSON.stringify(content, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${fileBase}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast("success", `Exported ${fileBase}.json`);
+  }
+
+  async function importJsonFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    setOpenMenu(null);
+    if (!file) return;
+    try {
+      const rawText = await file.text();
+      const parsedJson = JSON.parse(rawText) as unknown;
+      const candidate =
+        parsedJson &&
+        typeof parsedJson === "object" &&
+        "content" in parsedJson &&
+        (parsedJson as { content?: unknown }).content &&
+        typeof (parsedJson as { content?: unknown }).content === "object"
+          ? (parsedJson as { content: unknown }).content
+          : parsedJson;
+
+      const validated = pageContentSchema.safeParse(candidate);
+      if (!validated.success) {
+        const first = validated.error.issues[0];
+        const where = first?.path.length ? `${first.path.join(".")}: ` : "";
+        toast("error", `Invalid page JSON (${where}${first?.message ?? "schema mismatch"}).`);
+        return;
+      }
+
+      const nextContent = validated.data as unknown as Content;
+      commitChange(nextContent);
+      setErrors({});
+      setSelectedSection(nextContent.sections.length > 0 ? 0 : null);
+      setSelectedObjectId(null);
+      setExpandedIds(new Set(nextContent.sections.map((s) => s.id)));
+      toast("success", `Imported ${file.name} into draft.`);
+    } catch {
+      toast("error", "Could not parse JSON file.");
+    } finally {
+      if (importInputRef.current) importInputRef.current.value = "";
+    }
+  }
+
   if (error) return <Notice tone="error">{error}</Notice>;
   if (!page || !content) return <Loading shape="editor" label="Loading the page…" />;
 
   const sections = content.sections;
   const hasDraft = page.draft !== null || dirty;
+  const isFocusMode = !leftOpen && !rightOpen;
+
   const errorCount = (prefix: string) =>
     Object.keys(errors).filter((k) => k === prefix || k.startsWith(prefix + ".")).length;
+  const pageErrorCount = errorCount("seo") + errorCount("wrapperClass");
 
-  const moveSection = (i: number, by: number) => {
+  const setSections = (nextSections: Section[], coalesce = false) =>
+    commitChange({ ...content, sections: nextSections }, { coalesce });
+
+  const moveSection = (i: number, by: -1 | 1) => {
     const j = i + by;
     if (j < 0 || j >= sections.length) return;
     const next = [...sections];
     [next[i], next[j]] = [next[j]!, next[i]!];
     setSections(next);
-    if (selected === i) setSelected(j);
+    if (selectedSection === i) setSelectedSection(j);
+    else if (selectedSection === j) setSelectedSection(i);
     setErrors({});
   };
+
   const addSection = (type: string) => {
-    const s = schemaFor(type);
-    if (!s) return;
-    const fresh = { ...(defaultFor(s) as Section), id: `${type}-${Date.now().toString(36)}` };
-    const at = typeof selected === "number" ? selected + 1 : sections.length;
+    const fresh = createStarterSection(type, schemaFor(type)) as Section;
+    const at = selectedSection !== null ? selectedSection + 1 : sections.length;
     setSections([...sections.slice(0, at), fresh, ...sections.slice(at)]);
-    setSelected(at);
+    setSelectedSection(at);
+    setSelectedObjectId(null);
+    setExpandedIds((prev) => new Set(prev).add(fresh.id));
     setErrors({});
   };
+
   const removeSection = (i: number) => {
-    if (!window.confirm(`Remove the "${sectionName(sections[i]!.type)}" section from this page?`))
+    const target = sections[i];
+    if (!target) return;
+    if (!window.confirm(`Remove the "${sectionDisplayName(target.type)}" section from this page?`))
       return;
-    setSections(sections.filter((_, k) => k !== i));
-    setSelected("settings");
+    const next = sections.filter((_, k) => k !== i);
+    setSections(next);
+    if (selectedSection === i) {
+      setSelectedSection(next.length > 0 ? Math.min(i, next.length - 1) : null);
+      setSelectedObjectId(null);
+    } else if (selectedSection !== null && selectedSection > i) {
+      setSelectedSection(selectedSection - 1);
+    }
     setErrors({});
   };
+
   const duplicateSection = (i: number) => {
-    const copy = {
-      ...structuredClone(sections[i]!),
-      id: `${sections[i]!.type}-${Date.now().toString(36)}`,
+    const source = sections[i];
+    if (!source) return;
+    const copy: Section = {
+      ...structuredClone(source),
+      id: makeSectionId(source.type),
     };
     setSections([...sections.slice(0, i + 1), copy, ...sections.slice(i + 1)]);
-    setSelected(i + 1);
+    setSelectedSection(i + 1);
+    setSelectedObjectId(null);
+    setExpandedIds((prev) => new Set(prev).add(copy.id));
     setErrors({});
   };
-  const current = typeof selected === "number" ? sections[selected] : undefined;
+
+  const toggleSectionHidden = (i: number) => {
+    setSections(sections.map((s, k) => (k === i ? { ...s, hidden: !s.hidden || undefined } : s)));
+  };
+
+  const toggleComponentHidden = (sectionIndex: number, objectId: string) => {
+    const target = sections[sectionIndex];
+    if (!target) return;
+    const updated = toggleLayerHidden(target, objectId);
+    setSections(sections.map((s, k) => (k === sectionIndex ? updated : s)));
+    setStylePatch((prev) => ({
+      seq: (prev?.seq ?? 0) + 1,
+      index: sectionIndex,
+      objectId,
+      style: getComponentStyle(updated, objectId),
+    }));
+  };
+
+  const handleUpdateComponentStyle = (
+    sectionIndex: number,
+    objectId: string,
+    nextStyle: ComponentStyleOverride,
+    coalesce = false,
+  ) => {
+    const target = sections[sectionIndex];
+    if (!target) return;
+    const updated = updateComponentStyle(target, objectId, nextStyle);
+    setSections(
+      sections.map((s, k) => (k === sectionIndex ? updated : s)),
+      coalesce,
+    );
+    setStylePatch((prev) => ({
+      seq: (prev?.seq ?? 0) + 1,
+      index: sectionIndex,
+      objectId,
+      style: getComponentStyle(updated, objectId),
+    }));
+  };
+
+  const handleResetComponentStyle = (sectionIndex: number, objectId: string) => {
+    setSections(
+      sections.map((s, k) => (k === sectionIndex ? resetComponentStyle(s, objectId) : s)),
+    );
+    setStylePatch((prev) => ({
+      seq: (prev?.seq ?? 0) + 1,
+      index: sectionIndex,
+      objectId,
+      style: {},
+    }));
+  };
+
+  const handleAddArrayItem = (
+    sectionIndex: number,
+    prop: string,
+    newItem: Record<string, unknown>,
+    newObjectId: string,
+  ) => {
+    const sec = sections[sectionIndex];
+    if (!sec) return;
+    const list = Array.isArray(sec[prop]) ? (sec[prop] as unknown[]) : [];
+    const updated: Section = { ...sec, [prop]: [...list, newItem] };
+    setSections(sections.map((s, k) => (k === sectionIndex ? updated : s)));
+    setSelectedSection(sectionIndex);
+    setSelectedObjectId(newObjectId);
+    setExpandedIds((prev) => new Set(prev).add(sec.id));
+  };
+
+  const handleMoveArrayItem = (
+    sectionIndex: number,
+    prop: string,
+    fromIndex: number,
+    delta: -1 | 1,
+  ) => {
+    const sec = sections[sectionIndex];
+    if (!sec) return;
+    const list = Array.isArray(sec[prop]) ? [...(sec[prop] as unknown[])] : [];
+    const toIndex = fromIndex + delta;
+    if (toIndex < 0 || toIndex >= list.length) return;
+    [list[fromIndex], list[toIndex]] = [list[toIndex], list[fromIndex]];
+    const updated: Section = { ...sec, [prop]: list };
+    setSections(sections.map((s, k) => (k === sectionIndex ? updated : s)));
+  };
+
+  const handleRemoveArrayItem = (sectionIndex: number, prop: string, itemIndex: number) => {
+    const sec = sections[sectionIndex];
+    if (!sec) return;
+    const list = Array.isArray(sec[prop]) ? (sec[prop] as unknown[]) : [];
+    if (itemIndex < 0 || itemIndex >= list.length) return;
+    if (!window.confirm("Remove this item?")) return;
+    const updated: Section = { ...sec, [prop]: list.filter((_, idx) => idx !== itemIndex) };
+    setSections(sections.map((s, k) => (k === sectionIndex ? updated : s)));
+    if (selectedSection === sectionIndex) {
+      setSelectedObjectId(null);
+    }
+  };
+
+  const toggleExpand = (sectionId: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(sectionId)) next.delete(sectionId);
+      else next.add(sectionId);
+      return next;
+    });
+  };
+
+  const expandAll = (expand: boolean) => {
+    setExpandedIds(expand ? new Set(sections.map((s) => s.id)) : new Set());
+  };
+
+  const selectLeftTab = (tab: LeftPanelTab) => {
+    setLeftTab(tab);
+    setLeftOpen(true);
+  };
+
+  const toggleFocusCanvas = () => {
+    if (isFocusMode) {
+      setLeftOpen(true);
+      setRightOpen(true);
+    } else {
+      setLeftOpen(false);
+      setRightOpen(false);
+    }
+  };
+
+  const handleCanvasPick = (index: number, objectId?: string) => {
+    if (index < 0) {
+      setSelectedSection(null);
+      setSelectedObjectId(null);
+      return;
+    }
+    setSelectedSection(index);
+    setSelectedObjectId(objectId ?? null);
+    const sec = sections[index];
+    if (sec) {
+      setExpandedIds((prev) => (prev.has(sec.id) ? prev : new Set(prev).add(sec.id)));
+    }
+  };
+
+  const current = selectedSection !== null ? sections[selectedSection] : undefined;
   const currentSchema = current ? schemaFor(current.type) : undefined;
 
   return (
     <SchemaFormProvider errors={errors}>
-      <div className="adm-editor">
-        <div className="adm-editor__bar">
-          <div>
-            <Link href="/admin/pages" className="adm-back">
-              ← Pages
-            </Link>
-            <h1>{page.title}</h1>
-            <p className="adm-editor__status">
-              <a href={pathOf(slug)} target="_blank" rel="noopener">
-                {pathOf(slug)} ↗
-              </a>
-              <span>
-                Published version {page.version} · {formatDate(page.publishedAt)}
-              </span>
-              {dirty ? (
-                <Badge tone="amber">Unsaved changes</Badge>
-              ) : page.draft ? (
-                <Badge tone="blue">
-                  Draft saved {formatDate(page.draftUpdatedAt)}, not published
-                </Badge>
-              ) : (
-                <Badge tone="green">Live version</Badge>
-              )}
-            </p>
-          </div>
-          <div className="adm-actions">
-            <Button
-              variant={livePreview ? "secondary" : "ghost"}
-              onClick={() => toggleLivePreview(!livePreview)}
-              aria-pressed={livePreview}
-            >
-              {livePreview ? "Hide live preview" : "Live preview"}
-            </Button>
-            <Button variant="ghost" onClick={() => setHistoryOpen(true)}>
-              History
-            </Button>
-            {hasDraft && (
-              <Button variant="ghost" onClick={discard} busy={busy === "discard"}>
-                Discard draft
-              </Button>
-            )}
-            <Button onClick={() => save()} busy={busy === "save"} disabled={!dirty}>
-              Save draft
-            </Button>
-            <Button onClick={preview} busy={busy === "preview"} disabled={!hasDraft}>
-              Preview
-            </Button>
-            <Button
-              variant="primary"
-              onClick={publish}
-              busy={busy === "publish"}
-              disabled={!hasDraft}
-            >
-              Publish
-            </Button>
-          </div>
-        </div>
+      <div className="adm-studio">
+        <input
+          ref={importInputRef}
+          type="file"
+          accept=".json,application/json"
+          className="adm-visually-hidden"
+          tabIndex={-1}
+          onChange={importJsonFile}
+        />
 
-        <div className={cx("adm-editor__body", livePreview && "adm-editor__body--preview")}>
-          <nav className="adm-outline" aria-label="Page sections">
+        {/* Compact 52px Single-Row Top Toolbar */}
+        <header ref={barRef} className="adm-studio__bar">
+          {/* Left Cluster */}
+          <div className="adm-tb__cluster adm-tb__cluster--left">
+            <Link
+              href="/admin/pages"
+              className="adm-tb__btn adm-tb__back"
+              title="Back to Pages"
+              onClick={(e) => {
+                if (
+                  dirty &&
+                  !window.confirm("You have unsaved changes. Leave this page without saving?")
+                ) {
+                  e.preventDefault();
+                }
+              }}
+            >
+              <span aria-hidden="true">←</span>
+              <span className="adm-tb__label--md">Pages</span>
+            </Link>
+
             <button
               type="button"
-              className={cx("adm-outline__item", selected === "settings" && "is-active")}
-              onClick={() => setSelected("settings")}
+              className={cx("adm-tb__iconbtn", leftOpen && "is-active")}
+              onClick={() => setLeftOpen((o) => !o)}
+              aria-pressed={leftOpen}
+              aria-label={leftOpen ? "Hide left panel" : "Show left panel"}
+              title={leftOpen ? "Hide left panel" : "Show left panel"}
             >
-              <span className="adm-outline__title">Page settings</span>
-              <span className="adm-outline__sub">Search title, description, sharing image</span>
-              {errorCount("seo") + errorCount("wrapperClass") > 0 && <Badge tone="red">Fix</Badge>}
+              <StudioIcon kind="panelLeft" />
             </button>
-            <p className="adm-outline__label">Sections (top to bottom)</p>
-            <ol>
-              {sections.map((s, i) => (
-                <li key={s.id + i}>
-                  <button
-                    type="button"
-                    className={cx(
-                      "adm-outline__item",
-                      selected === i && "is-active",
-                      s.hidden && "is-hidden",
-                    )}
-                    onClick={() => setSelected(i)}
-                  >
-                    <span className="adm-outline__title">
-                      {sectionName(s.type)}
-                      {s.hidden && <Badge>Hidden</Badge>}
-                      {errorCount(`sections.${i}`) > 0 && (
-                        <Badge tone="red">{errorCount(`sections.${i}`)} to fix</Badge>
-                      )}
-                    </span>
-                    <span className="adm-outline__sub">{summarize(s) || "—"}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-            <AddSection types={sectionSchemas} onAdd={addSection} />
-          </nav>
 
-          <fieldset
-            className="adm-panel adm-lock"
-            disabled={busy === "save" || busy === "publish" || busy === "discard"}
-          >
-            {selected === "settings" ? (
-              <>
-                <h2>Page settings</h2>
-                <p className="adm-hint">
-                  The title and description appear in Google results and when the page is shared.
-                  Keep the description around 150 characters.
-                </p>
-                <ObjectFields
-                  schema={schema}
-                  value={content}
-                  onChange={(v) => change(v as Content)}
-                  path=""
-                  skip={["sections"]}
+            {/* Compact Layers | Blocks segmented pill switch */}
+            <div className="adm-tb__seg" role="tablist" aria-label="Left panel mode">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={leftOpen && leftTab === "layers"}
+                className={cx("adm-tb__seg-btn", leftOpen && leftTab === "layers" && "is-active")}
+                onClick={() => selectLeftTab("layers")}
+                title="Page Layers & Inner Components"
+              >
+                <StudioIcon kind="layers" />
+                <span>Layers</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={leftOpen && leftTab === "blocks"}
+                className={cx("adm-tb__seg-btn", leftOpen && leftTab === "blocks" && "is-active")}
+                onClick={() => selectLeftTab("blocks")}
+                title="Insert Section Blocks"
+              >
+                <StudioIcon kind="blocks" />
+                <span>Blocks</span>
+              </button>
+            </div>
+
+            {/* Page Switcher Dropdown */}
+            <div className="adm-tb__menuwrap adm-tb__switcher">
+              <button
+                type="button"
+                className={cx("adm-tb__btn adm-tb__pagebtn", openMenu === "pages" && "is-open")}
+                onClick={() => {
+                  setOpenMenu((m) => (m === "pages" ? null : "pages"));
+                  setPageQuery("");
+                }}
+                aria-expanded={openMenu === "pages"}
+                title={`${page.title} (${pathOf(slug)}) — ${dirty ? "Unsaved changes" : page.draft ? "Draft saved" : "Published"}`}
+              >
+                <span
+                  className={cx("adm-tb__dot", dirty || page.draft ? "is-amber" : "is-green")}
+                  aria-hidden="true"
                 />
-              </>
-            ) : current && currentSchema ? (
-              <>
-                <div className="adm-panel__head">
-                  <h2>{sectionName(current.type)}</h2>
-                  <div className="adm-itemtools adm-itemtools--labeled">
+                <span className="adm-tb__pagetitle">{page.title}</span>
+                <span className="adm-tb__pageslug">{pathOf(slug)}</span>
+                <StudioIcon kind="chevron" />
+              </button>
+
+              {openMenu === "pages" && (
+                <div className="adm-tb__dropdown adm-tb__dropdown--pages" role="menu">
+                  <div className="adm-tb__drop-search">
+                    <input
+                      type="search"
+                      className="adm-tb__search"
+                      autoFocus
+                      value={pageQuery}
+                      onChange={(e) => setPageQuery(e.target.value)}
+                      placeholder="Filter pages by title or path…"
+                      aria-label="Filter pages"
+                    />
+                  </div>
+                  <div className="adm-tb__drop-scroll">
+                    {filteredPages.map((p) => {
+                      const isCurrent = p.slug === slug;
+                      const isDraft = isCurrent ? hasDraft : p.hasDraft;
+                      return (
+                        <button
+                          key={p.slug}
+                          type="button"
+                          role="menuitem"
+                          className={cx("adm-tb__pageitem", isCurrent && "is-current")}
+                          onClick={() => navigateToSlug(p.slug)}
+                        >
+                          <div className="adm-tb__pageitem-main">
+                            <span className="adm-tb__pageitem-title">
+                              {p.title}
+                              {p.hidden && <span className="adm-tb__microtag">Hidden</span>}
+                            </span>
+                            <span className="adm-tb__pageitem-slug">{pathOf(p.slug)}</span>
+                          </div>
+                          <div className="adm-tb__pageitem-meta">
+                            <span
+                              className={cx(
+                                "adm-tb__dot",
+                                p.hidden ? "is-muted" : isDraft ? "is-amber" : "is-green",
+                              )}
+                              title={
+                                p.hidden
+                                  ? "Hidden from site"
+                                  : isDraft
+                                    ? "Unpublished draft"
+                                    : "Published"
+                              }
+                            />
+                            {isCurrent && (
+                              <span className="adm-tb__check" aria-hidden="true">
+                                <StudioIcon kind="check" />
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                    {filteredPages.length === 0 && (
+                      <p className="adm-tb__drop-empty">
+                        No pages match &ldquo;{pageQuery}&rdquo;.
+                      </p>
+                    )}
+                  </div>
+                  <div className="adm-tb__drop-foot">
                     <button
                       type="button"
-                      onClick={() => moveSection(selected as number, -1)}
-                      disabled={selected === 0}
+                      className="adm-tb__newpage"
+                      onClick={() => {
+                        setOpenMenu(null);
+                        setNewPageOpen(true);
+                      }}
                     >
-                      ↑ Up
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => moveSection(selected as number, 1)}
-                      disabled={selected === sections.length - 1}
-                    >
-                      ↓ Down
-                    </button>
-                    <button type="button" onClick={() => duplicateSection(selected as number)}>
-                      Duplicate
-                    </button>
-                    <button type="button" onClick={() => removeSection(selected as number)}>
-                      Remove
+                      <StudioIcon kind="plus" />
+                      <span>New Page</span>
                     </button>
                   </div>
                 </div>
-                <label className="adm-check adm-hidetoggle">
-                  <input
-                    type="checkbox"
-                    checked={!!current.hidden}
-                    onChange={(e) =>
-                      setSections(
-                        sections.map((s, k) =>
-                          k === selected ? { ...s, hidden: e.target.checked || undefined } : s,
-                        ),
-                      )
-                    }
-                  />{" "}
-                  Hide this section on the site (keeps its content)
-                </label>
-                <ObjectFields
-                  schema={currentSchema}
-                  value={current}
-                  onChange={(v) =>
-                    setSections(sections.map((s, k) => (k === selected ? (v as Section) : s)))
-                  }
-                  path={`sections.${selected}`}
-                  skip={["type", "hidden"]}
-                />
-                {collections[current.type] && (
-                  <div className="adm-embed">
-                    <CollectionManager
-                      key={current.type}
-                      embedded
-                      {...collections[current.type]!}
-                    />
-                  </div>
-                )}
-              </>
-            ) : (
-              <Empty>Choose a section on the left.</Empty>
-            )}
-          </fieldset>
+              )}
+            </div>
 
-          {livePreview && (
+            {/* Undo / Redo */}
+            <div className="adm-tb__pair" role="group" aria-label="Draft history">
+              <button
+                type="button"
+                className="adm-tb__pair-btn"
+                disabled={history.past.length === 0}
+                onClick={undo}
+                aria-label="Undo"
+                title="Undo (Ctrl+Z)"
+              >
+                <StudioIcon kind="undo" />
+              </button>
+              <button
+                type="button"
+                className="adm-tb__pair-btn"
+                disabled={history.future.length === 0}
+                onClick={redo}
+                aria-label="Redo"
+                title="Redo (Ctrl+Shift+Z)"
+              >
+                <StudioIcon kind="redo" />
+              </button>
+            </div>
+          </div>
+
+          {/* Right Cluster */}
+          <div className="adm-tb__cluster adm-tb__cluster--right">
+            {/* Blueprints ▾ */}
+            <div className="adm-tb__menuwrap">
+              <button
+                type="button"
+                className={cx("adm-tb__btn", openMenu === "blueprints" && "is-open")}
+                onClick={() => setOpenMenu((m) => (m === "blueprints" ? null : "blueprints"))}
+                aria-expanded={openMenu === "blueprints"}
+                title="Load a multi-section page blueprint"
+              >
+                <span className="adm-tb__brandicon">
+                  <StudioIcon kind="blueprints" />
+                </span>
+                <span className="adm-tb__label--lg">Blueprints</span>
+                <StudioIcon kind="chevron" />
+              </button>
+
+              {openMenu === "blueprints" && (
+                <div
+                  className="adm-tb__dropdown adm-tb__dropdown--right adm-tb__dropdown--blueprints"
+                  role="menu"
+                >
+                  <div className="adm-tb__drop-head">
+                    <strong>Page Blueprints</strong>
+                    <span>Populate the draft with a schema-ready multi-section layout.</span>
+                  </div>
+                  <div className="adm-tb__drop-scroll">
+                    {BLUEPRINT_CATEGORIES.map((category) => {
+                      const items = BLUEPRINT_LIST.filter((b) => b.category === category);
+                      if (!items.length) return null;
+                      return (
+                        <div key={category} className="adm-tb__bpgroup">
+                          <p className="adm-tb__bpgroup-label">{category}</p>
+                          {items.map((bp) => (
+                            <button
+                              key={bp.id}
+                              type="button"
+                              role="menuitem"
+                              className="adm-tb__bpitem"
+                              onClick={() => loadBlueprint(bp.id, bp.name)}
+                            >
+                              <div className="adm-tb__bpitem-top">
+                                <strong>{bp.name}</strong>
+                                <span>{bp.badge}</span>
+                              </div>
+                              <p>{bp.description}</p>
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Settings ▾ */}
+            <div className="adm-tb__menuwrap">
+              <button
+                type="button"
+                className={cx("adm-tb__btn", openMenu === "settings" && "is-open")}
+                onClick={() => setOpenMenu((m) => (m === "settings" ? null : "settings"))}
+                aria-expanded={openMenu === "settings"}
+                title="SEO & Open Graph, Export/Import JSON"
+              >
+                <StudioIcon kind="settings" />
+                <span className="adm-tb__label--xl">Settings</span>
+                {pageErrorCount > 0 && <span className="adm-tb__errdot" aria-hidden="true" />}
+                <StudioIcon kind="chevron" />
+              </button>
+
+              {openMenu === "settings" && (
+                <div
+                  className="adm-tb__dropdown adm-tb__dropdown--right adm-tb__dropdown--settings"
+                  role="menu"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="adm-tb__menuitem"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      setSeoOpen(true);
+                    }}
+                  >
+                    <span className="adm-tb__brandicon">
+                      <StudioIcon kind="globe" />
+                    </span>
+                    <span>SEO &amp; Open Graph…</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="adm-tb__menuitem"
+                    onClick={exportJson}
+                  >
+                    <StudioIcon kind="download" />
+                    <span>Export Page JSON</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="adm-tb__menuitem"
+                    onClick={() => importInputRef.current?.click()}
+                  >
+                    <StudioIcon kind="upload" />
+                    <span>Import Page JSON…</span>
+                  </button>
+                  {hasDraft && (
+                    <>
+                      <div className="adm-tb__sep" />
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="adm-tb__menuitem adm-tb__menuitem--danger"
+                        onClick={discard}
+                        disabled={busy !== null}
+                      >
+                        <span>Discard Draft</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* History */}
+            <button
+              type="button"
+              className="adm-tb__btn"
+              onClick={() => setHistoryOpen(true)}
+              title={`Published version history (v${page.version})`}
+            >
+              <StudioIcon kind="history" />
+              <span className="adm-tb__label--xl">History</span>
+            </button>
+
+            {/* Save Draft */}
+            <button
+              type="button"
+              className={cx("adm-tb__btn", justSaved && "is-saved")}
+              disabled={(!dirty && !justSaved) || busy !== null}
+              onClick={() => void save()}
+              title="Save draft (Ctrl+S)"
+            >
+              {justSaved ? (
+                <span className="adm-tb__brandicon">
+                  <StudioIcon kind="check" />
+                </span>
+              ) : (
+                <StudioIcon kind="save" />
+              )}
+              <span>{busy === "save" ? "Saving…" : justSaved ? "Saved" : "Save"}</span>
+            </button>
+
+            {/* Preview ↗ */}
+            <a
+              href={`/admin/preview${slug ? "/" + slug : ""}`}
+              target="_blank"
+              rel="noopener"
+              onClick={openPreviewTab}
+              className={cx("adm-tb__btn", busy === "preview" && "is-busy")}
+              title="Open live draft preview in a new tab"
+            >
+              <span className="adm-tb__label--lg">Preview</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+
+            {/* Publish (#0ca539) */}
+            <button
+              type="button"
+              className="adm-tb__publish"
+              disabled={!hasDraft || busy !== null}
+              onClick={publish}
+              title={
+                hasDraft
+                  ? `Publish changes to ${pathOf(slug)}`
+                  : "All changes are already published"
+              }
+            >
+              {busy === "publish" ? "Publishing…" : "Publish"}
+            </button>
+
+            {/* Focus Canvas & Right Inspector Toggles */}
+            <button
+              type="button"
+              className={cx("adm-tb__iconbtn", isFocusMode && "is-active")}
+              onClick={toggleFocusCanvas}
+              aria-pressed={isFocusMode}
+              aria-label={isFocusMode ? "Exit Focus Canvas" : "Focus Canvas"}
+              title={
+                isFocusMode
+                  ? "Exit Focus Canvas (restore panels)"
+                  : "Focus Canvas (collapse Left & Right panels)"
+              }
+            >
+              <StudioIcon kind={isFocusMode ? "unfocus" : "focus"} />
+            </button>
+
+            <button
+              type="button"
+              className={cx("adm-tb__iconbtn", rightOpen && "is-active")}
+              onClick={() => setRightOpen((o) => !o)}
+              aria-pressed={rightOpen}
+              aria-label={rightOpen ? "Hide right inspector" : "Show right inspector"}
+              title={rightOpen ? "Hide right inspector" : "Show right inspector"}
+            >
+              <StudioIcon kind="panelRight" />
+            </button>
+          </div>
+        </header>
+
+        {/* 3-Pane Studio Workspace */}
+        <div
+          className={cx(
+            "adm-studio__work",
+            leftOpen && rightOpen && "is-both",
+            leftOpen && !rightOpen && "is-left",
+            !leftOpen && rightOpen && "is-right",
+            !leftOpen && !rightOpen && "is-focus",
+          )}
+        >
+          {leftOpen && (
+            <div className="adm-studio__left">
+              <LeftPanel
+                tab={leftTab}
+                onTabChange={setLeftTab}
+                pageTitle={page.title}
+                slug={slug}
+                sections={sections}
+                selectedSection={selectedSection}
+                selectedObjectId={selectedObjectId}
+                expandedIds={expandedIds}
+                onToggleExpand={toggleExpand}
+                onExpandAll={expandAll}
+                onSelectPage={() => {
+                  setSelectedSection(null);
+                  setSelectedObjectId(null);
+                }}
+                onSelectSection={(i) => {
+                  setSelectedSection(i);
+                  setSelectedObjectId(null);
+                }}
+                onSelectLayer={(secIdx, objId) => {
+                  setSelectedSection(secIdx);
+                  setSelectedObjectId(objId);
+                }}
+                onMoveSection={moveSection}
+                onDuplicateSection={duplicateSection}
+                onRemoveSection={removeSection}
+                onToggleSectionHidden={toggleSectionHidden}
+                onToggleLayerHidden={toggleComponentHidden}
+                onAddArrayItem={handleAddArrayItem}
+                onMoveArrayItem={handleMoveArrayItem}
+                onRemoveArrayItem={handleRemoveArrayItem}
+                onInsertBlock={addSection}
+                pageErrorCount={pageErrorCount}
+                sectionErrorCount={(i) => errorCount(`sections.${i}`)}
+              />
+            </div>
+          )}
+
+          <div className="adm-studio__canvas">
             <LivePreview
               slug={slug}
               content={content}
-              selected={typeof selected === "number" ? selected : null}
+              selected={selectedSection}
+              selectedObjectId={selectedObjectId}
               selectedHidden={!!current?.hidden}
-              onPick={setSelected}
-              onClose={() => toggleLivePreview(false)}
+              stylePatch={stylePatch}
+              onPick={handleCanvasPick}
+              onDeviceChange={setDevice}
+            />
+          </div>
+
+          {rightOpen && (
+            <RightInspector
+              slug={slug}
+              pageVersion={page.version}
+              publishedAt={page.publishedAt}
+              pageContent={content}
+              sectionIndex={selectedSection}
+              sectionCount={sections.length}
+              section={current}
+              sectionSchema={currentSchema}
+              selectedObjectId={selectedObjectId}
+              collection={current ? collections[current.type] : undefined}
+              locked={busy === "save" || busy === "publish" || busy === "discard"}
+              device={device}
+              onSelectPage={() => {
+                setSelectedSection(null);
+                setSelectedObjectId(null);
+              }}
+              onSelectObject={(objId) => setSelectedObjectId(objId)}
+              onClearObject={() => setSelectedObjectId(null)}
+              onOpenSeoModal={() => setSeoOpen(true)}
+              onChangePageContent={(next, coalesce) => commitChange(next as Content, { coalesce })}
+              onChangeSection={(nextSec, coalesce) => {
+                if (selectedSection === null) return;
+                setSections(
+                  sections.map((s, k) => (k === selectedSection ? nextSec : s)),
+                  coalesce,
+                );
+              }}
+              onMoveSection={(delta) => {
+                if (selectedSection !== null) moveSection(selectedSection, delta);
+              }}
+              onDuplicateSection={() => {
+                if (selectedSection !== null) duplicateSection(selectedSection);
+              }}
+              onRemoveSection={() => {
+                if (selectedSection !== null) removeSection(selectedSection);
+              }}
+              onToggleSectionHidden={() => {
+                if (selectedSection !== null) toggleSectionHidden(selectedSection);
+              }}
+              onUpdateComponentStyle={(objId, nextStyle, coalesce) => {
+                if (selectedSection !== null) {
+                  handleUpdateComponentStyle(selectedSection, objId, nextStyle, coalesce);
+                }
+              }}
+              onResetComponentStyle={(objId) => {
+                if (selectedSection !== null) handleResetComponentStyle(selectedSection, objId);
+              }}
             />
           )}
         </div>
       </div>
+
+      <SeoModal
+        open={seoOpen}
+        slug={slug}
+        seo={content.seo}
+        onClose={() => setSeoOpen(false)}
+        onApply={(nextSeo: Seo) => {
+          commitChange({ ...content, seo: nextSeo as unknown as Record<string, unknown> });
+          toast("success", "SEO & Open Graph updated in draft.");
+        }}
+      />
+
+      <NewPageModal
+        open={newPageOpen}
+        onClose={() => setNewPageOpen(false)}
+        onCreated={async (created) => {
+          setNewPageOpen(false);
+          await reloadPages();
+          toast("success", `Created "${created.title}" (/${created.slug}).`);
+          router.push(`/admin/pages/edit?slug=${encodeURIComponent(created.slug)}`);
+        }}
+      />
 
       <HistoryModal
         open={historyOpen}
@@ -463,36 +1548,12 @@ export function PageEditor({
         onClose={() => setHistoryOpen(false)}
         onRestored={async () => {
           setHistoryOpen(false);
-          await reload();
-          toast("success", "Old version copied into the draft. Check it, then publish.");
+          setHistory({ past: [], future: [], lastAt: 0 });
+          await Promise.all([reload(), reloadPages()]);
+          toast("success", "Old version copied into the draft. Review it, then publish.");
         }}
       />
     </SchemaFormProvider>
-  );
-}
-
-function AddSection({ types, onAdd }: { types: JsonSchema[]; onAdd: (type: string) => void }) {
-  const names = types
-    .map((t) => String(t.properties?.type?.const ?? ""))
-    .filter(Boolean)
-    .sort((a, b) => sectionName(a).localeCompare(sectionName(b)));
-  return (
-    <div className="adm-addsection">
-      <select
-        className="adm-input"
-        value=""
-        aria-label="Add a section"
-        onChange={(e) => e.target.value && onAdd(e.target.value)}
-      >
-        <option value="">+ Add a section…</option>
-        {names.map((n) => (
-          <option key={n} value={n}>
-            {sectionName(n)}
-          </option>
-        ))}
-      </select>
-      <small className="adm-hint">Added below the selected section.</small>
-    </div>
   );
 }
 

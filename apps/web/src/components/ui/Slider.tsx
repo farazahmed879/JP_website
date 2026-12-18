@@ -156,6 +156,7 @@ export function Slider({
   const [animate, setAnimate] = useState(true);
   const [paused, setPaused] = useState(false);
   const [dragPx, setDragPx] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ startX: number; startY: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
@@ -202,6 +203,22 @@ export function Slider({
     const id = requestAnimationFrame(() => requestAnimationFrame(() => setAnimate(true)));
     return () => cancelAnimationFrame(id);
   }, [animate]);
+
+  // Allow the live preview editor bridge to jump directly to a specific logical slide index.
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || !canSlide) return;
+    const onGoto = (e: Event) => {
+      const target = (e as CustomEvent<number>).detail;
+      if (typeof target !== "number" || target < 0 || target >= count) return;
+      if (target === normalized) return;
+      setAnimate(false);
+      busy.current = false;
+      setIndex(target);
+    };
+    el.addEventListener("jp-pv-goto", onGoto);
+    return () => el.removeEventListener("jp-pv-goto", onGoto);
+  }, [canSlide, count, normalized]);
 
   // Autoplay: pauses on hover/focus, in background tabs, and for reduced-motion users.
   useEffect(() => {
@@ -321,6 +338,7 @@ export function Slider({
 
   return (
     <Tag
+      ref={rootRef as React.RefObject<never>}
       className={`${className} slick-initialized slick-slider${dotCount ? " slick-dotted" : ""}`}
       data-slider={uid}
       role="region"

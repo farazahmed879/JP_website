@@ -93,6 +93,7 @@ function Frame({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const isStudio = pathname === "/admin/pages/edit";
   const isActive = (href: string) =>
     href === "/admin"
       ? pathname === "/admin"
@@ -107,7 +108,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className={cx("adm-app", collapsed && "is-collapsed")}>
+    <div className={cx("adm-app", collapsed && "is-collapsed", isStudio && "adm-app--studio")}>
       <aside className={cx("adm-sidebar", menuOpen && "is-open")}>
         <div className="adm-brand">
           <Link href="/admin" onClick={() => setMenuOpen(false)} title="Jami Partners Admin">
@@ -188,7 +189,7 @@ function Frame({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </aside>
-      <main className="adm-main">
+      <main className={cx("adm-main", isStudio && "adm-main--studio")}>
         {user.mustChangePassword && (
           <div className="adm-pwwarn" role="alert">
             <span className="adm-pwwarn__dot" aria-hidden="true" />

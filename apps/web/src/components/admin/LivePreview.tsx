@@ -1,46 +1,141 @@
 "use client";
 
+import type { ComponentStyleOverride } from "@jp/schemas";
 import { useEffect, useRef, useState } from "react";
 import { cx } from "@/lib/cx";
 import { ApiError, api, errorMessage } from "./api";
+import {
+  DEFAULT_PRESET_ID,
+  DEVICE_LABELS,
+  DEVICE_PRESETS,
+  type DeviceClass,
+  findPreset,
+} from "./devicePresets";
 import type { PreviewMessage } from "./LivePreviewBridge";
 
-/** Wait this long after the last change before refreshing the preview. */
-const DEBOUNCE_MS = 700;
-const WIDTHS = { desktop: 1280, mobile: 390 } as const;
-type Device = keyof typeof WIDTHS;
+/** Wait this long after the last change before refreshing the SSR preview. */
+const DEBOUNCE_MS = 500;
+const STAGE_PAD = 12;
+const MIN_ZOOM = 0.1;
+const MAX_ZOOM = 1.5;
+const ZOOM_STEP = 0.1;
+const ZOOM_PRESETS = [0.25, 0.5, 0.75, 0.9, 1, 1.25] as const;
+
+const DEVICE_ORDER: readonly DeviceClass[] = ["desktop", "tablet", "mobile"];
+
+type Device = DeviceClass;
+type ZoomMode = "auto" | "manual";
+
+export type LiveStylePatch = {
+  seq: number;
+  index: number;
+  objectId: string;
+  style: ComponentStyleOverride;
+};
+
+function DeviceIcon({ device }: { device: Device }) {
+  if (device === "desktop") {
+    return (
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+        <rect
+          x="1.5"
+          y="2.5"
+          width="13"
+          height="9"
+          rx="1.2"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.3"
+        />
+        <path
+          d="M5.5 13.5h5M8 11.5v2"
+          stroke="currentColor"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+  if (device === "tablet") {
+    return (
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+        <rect
+          x="3"
+          y="1.75"
+          width="10"
+          height="12.5"
+          rx="1.4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.3"
+        />
+        <circle cx="8" cy="12.1" r="0.65" fill="currentColor" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <rect
+        x="4.5"
+        y="1.75"
+        width="7"
+        height="12.5"
+        rx="1.4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+      />
+      <circle cx="8" cy="12.1" r="0.65" fill="currentColor" />
+    </svg>
+  );
+}
 
 /**
- * Live preview pane of the page editor: shows the unsaved content with the real site layout,
- * refreshing shortly after each change. Two frames take turns, so the old view stays until the new
- * one has loaded (no flash) and the scroll position carries over. The section being edited is
- * outlined; clicking a section in the preview opens it in the editor.
+ * Interactive responsive canvas of the page builder: renders the real site (Header + sections +
+ * Footer with site.css and IBM Plex Sans) inside a double-buffered iframe beneath a clean centered
+ * Desktop/Tablet/Mobile viewport & Auto/Manual zoom toolbar.
  */
 export function LivePreview({
   slug,
   content,
   selected,
-  selectedHidden,
+  selectedObjectId = null,
+  selectedHidden = false,
+  stylePatch = null,
   onPick,
+  onDeviceChange,
   onClose,
 }: {
   slug: string;
   content: unknown;
   /** Index of the section being edited (null: page settings). */
   selected: number | null;
-  selectedHidden: boolean;
-  onPick: (index: number) => void;
-  onClose: () => void;
+  /** Inner `[data-pv-object]` being inspected, if any. */
+  selectedObjectId?: string | null;
+  selectedHidden?: boolean;
+  /** Latest instant style override to patch live in the DOM before SSR reload finishes. */
+  stylePatch?: LiveStylePatch | null;
+  onPick: (index: number, objectId?: string) => void;
+  /** Tells the editor which device class is previewed (the inspector edits that class's values). */
+  onDeviceChange?: (device: DeviceClass) => void;
+  /** Optional close button handler (omitted when canvas is always-on in 3-pane layout). */
+  onClose?: () => void;
 }) {
   const [device, setDevice] = useState<Device>("desktop");
+  const [presetIds, setPresetIds] = useState<Record<DeviceClass, string>>({
+    ...DEFAULT_PRESET_ID,
+  });
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [zoomMode, setZoomMode] = useState<ZoomMode>("auto");
+  const [manualZoom, setManualZoom] = useState(1);
   const [srcs, setSrcs] = useState<[string | null, string | null]>([null, null]);
   const [active, setActive] = useState<0 | 1>(0);
   const [status, setStatus] = useState<{ tone: "busy" | "ok" | "warn"; text: string }>({
     tone: "busy",
-    text: "Loading preview…",
+    text: "Loading…",
   });
   const [box, setBox] = useState({ width: 0, height: 0 });
-  /** For the "Open in a tab" link and to show frames once one has loaded. */
   const [openToken, setOpenToken] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -52,17 +147,47 @@ export function LivePreview({
   const loadedOnce = useRef(false);
   const scrolledOnce = useRef(false);
   const selectedRef = useRef(selected);
+  const selectedObjectRef = useRef(selectedObjectId);
 
   const post = (frame: HTMLIFrameElement | null, msg: PreviewMessage) =>
     frame?.contentWindow?.postMessage(msg, window.location.origin);
   const select = (frame: HTMLIFrameElement | null, scroll: boolean) =>
-    post(frame, { type: "jp-pv-select", index: selectedRef.current ?? -1, scroll });
+    post(frame, {
+      type: "jp-pv-select",
+      index: selectedRef.current ?? -1,
+      objectId: selectedObjectRef.current ?? null,
+      scroll,
+    });
 
-  // Send the content (debounced), then load it into the frame that is not showing.
+  // Close the preset menu on outside click, Escape, or when focus moves into the preview frame.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = () => setMenuOpen(false);
+    const onDown = (e: MouseEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) close();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("blur", close);
+    return () => {
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("blur", close);
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
+    onDeviceChange?.(device);
+  }, [device, onDeviceChange]);
+
+  // Send the content (debounced), then load it into the inactive double-buffered frame.
   useEffect(() => {
     let cancelled = false;
     const timer = window.setTimeout(async () => {
-      setStatus({ tone: "busy", text: "Updating…" });
+      setStatus({ tone: "busy", text: "Syncing…" });
       try {
         const r = await api<{ token: string }>(
           `/admin/pages/live-preview?slug=${encodeURIComponent(slug)}`,
@@ -80,7 +205,7 @@ export function LivePreview({
           err instanceof ApiError && err.status === 400
             ? {
                 tone: "warn",
-                text: `Preview paused: ${Object.keys(err.details).length} field(s) need fixing.`,
+                text: `${Object.keys(err.details).length} field(s) need fixing`,
               }
             : { tone: "warn", text: errorMessage(err) },
         );
@@ -92,11 +217,22 @@ export function LivePreview({
     };
   }, [content, slug]);
 
+  // Apply style/visibility edits instantly (<16ms) in the currently visible iframe.
+  useEffect(() => {
+    if (!stylePatch) return;
+    post(frames[activeRef.current].current, {
+      type: "jp-pv-patch-style",
+      index: stylePatch.index,
+      objectId: stylePatch.objectId,
+      style: stylePatch.style,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stylePatch]);
+
   function onFrameLoad(i: 0 | 1) {
     const frame = frames[i].current;
     if (!frame || !srcs[i] || (i === activeRef.current && loadedOnce.current)) return;
     const old = frames[activeRef.current].current;
-    // Keep the reader where they were.
     const y = loadedOnce.current ? (old?.contentWindow?.scrollY ?? 0) : 0;
     frame.contentWindow?.scrollTo(0, y);
     activeRef.current = i;
@@ -104,114 +240,274 @@ export function LivePreview({
     select(frame, !loadedOnce.current);
     loadedOnce.current = true;
     setReady(true);
-    setStatus({ tone: "ok", text: "Up to date" });
+    setStatus({ tone: "ok", text: "Synced" });
   }
 
-  // The section being edited: outline it and scroll to it.
+  // Outline & smoothly scroll whenever selection changes from Left Panel or Right Inspector.
   useEffect(() => {
     selectedRef.current = selected;
+    selectedObjectRef.current = selectedObjectId;
     select(frames[activeRef.current].current, true);
-    // frames are refs
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected]);
+  }, [selected, selectedObjectId]);
 
-  // A section clicked in the preview opens in the editor.
+  // Receive click-to-inspect events from the active preview frame.
   useEffect(() => {
     const onMessage = (e: MessageEvent<PreviewMessage>) => {
       if (e.origin !== window.location.origin) return;
       const from = frames.findIndex((f) => f.current?.contentWindow === e.source);
       if (from < 0) return;
       if (e.data?.type === "jp-pv-ready") {
-        // The frame's script is listening now: outline the section being edited (and scroll to
-        // it the first time; later refreshes keep the reader's position).
         select(frames[from]!.current, !scrolledOnce.current);
         scrolledOnce.current = true;
-      } else if (e.data?.type === "jp-pv-pick" && from === activeRef.current) onPick(e.data.index);
+      } else if (e.data?.type === "jp-pv-pick" && from === activeRef.current) {
+        onPick(e.data.index, e.data.objectId);
+      }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onPick]);
 
-  // Fit the site's width into the pane.
+  // Measure available canvas area so Auto fit computes an exact scale.
   useEffect(() => {
     const el = stage.current;
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
-      const r = entry!.contentRect;
+      if (!entry) return;
+      const r = entry.contentRect;
       setBox({ width: r.width, height: r.height });
     });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
-  const width = WIDTHS[device];
-  const scale = box.width ? Math.min(1, box.width / width) : 1;
+  const preset = findPreset(device, presetIds[device]);
+  const width = preset.width;
+  const availableWidth = Math.max(240, box.width - STAGE_PAD * 2);
+  const availableHeight = Math.max(320, box.height - STAGE_PAD * 2);
+  const autoScale = box.width > 0 ? Math.min(1, Math.max(0.1, availableWidth / width)) : 1;
+  const scale = zoomMode === "auto" ? autoScale : manualZoom;
+  const zoomPercent = Math.round(scale * 100);
+
+  const stepZoom = (delta: number) => {
+    const base = zoomMode === "auto" ? Math.round(autoScale * 10) / 10 : manualZoom;
+    const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round((base + delta) * 100) / 100));
+    setZoomMode("manual");
+    setManualZoom(next);
+  };
+
+  const scaledWidth = Math.round(width * scale);
+  const artboardStyle = {
+    width: `${scaledWidth}px`,
+    height: `${availableHeight}px`,
+  };
   const frameStyle = {
     width: `${width}px`,
-    height: `${box.height / scale}px`,
+    height: `${Math.ceil(availableHeight / scale)}px`,
     transform: `scale(${scale})`,
-    left: `${Math.max(0, (box.width - width * scale) / 2)}px`,
   };
 
   return (
-    <aside className="adm-livepv" aria-label="Live preview">
-      <div className="adm-livepv__bar">
-        <strong>Live preview</strong>
-        <span className={cx("adm-livepv__status", `is-${status.tone}`)} role="status">
-          {status.text}
-        </span>
-        <div className="adm-tabs adm-livepv__devices" role="tablist" aria-label="Screen size">
-          {(["desktop", "mobile"] as const).map((d) => (
-            <button key={d} role="tab" aria-selected={device === d} onClick={() => setDevice(d)}>
-              {d === "desktop" ? "Desktop" : "Phone"}
-            </button>
-          ))}
-        </div>
-        {openToken && (
-          <a
-            href={`/admin/live-preview/${openToken}`}
-            target="_blank"
-            rel="noopener"
-            className="adm-livepv__open"
+    <aside className="adm-livepv" aria-label="Interactive page canvas">
+      <div className="adm-livepv__bar adm-livepv__bar--clean">
+        <div className="adm-livepv__meta">
+          <span
+            className={cx("adm-livepv__status", `is-${status.tone}`)}
+            role="status"
+            title={status.text}
           >
-            Open ↗
-          </a>
-        )}
-        <button
-          type="button"
-          className="adm-iconbtn"
-          onClick={onClose}
-          aria-label="Close live preview"
-          title="Close live preview"
-        >
-          ×
-        </button>
+            <span className="adm-livepv__status-text">{status.text}</span>
+          </span>
+        </div>
+
+        <div className="adm-livepv__center">
+          <div className="adm-livepv__devices" role="tablist" aria-label="Viewport size">
+            {DEVICE_ORDER.map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={device === id}
+                title={`${DEVICE_LABELS[id]} (${findPreset(id, presetIds[id]).width}px)`}
+                className={cx("adm-livepv__device", device === id && "is-active")}
+                onClick={() => {
+                  setDevice(id);
+                  setMenuOpen(false);
+                }}
+              >
+                <DeviceIcon device={id} />
+              </button>
+            ))}
+          </div>
+
+          <div className="adm-livepv__presetwrap" ref={menuRef}>
+            <button
+              type="button"
+              className={cx("adm-livepv__preset", menuOpen && "is-open")}
+              aria-haspopup="listbox"
+              aria-expanded={menuOpen}
+              title={`${preset.label}: ${preset.width} × ${preset.height}`}
+              onClick={() => setMenuOpen((o) => !o)}
+            >
+              <span className="adm-livepv__preset-name">{preset.label}</span>
+              <span className="adm-livepv__preset-dims">
+                {preset.width}×{preset.height}
+              </span>
+              <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
+                <path
+                  d="m2.5 4.5 3.5 3.5 3.5-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+
+            {menuOpen && (
+              <ul
+                className="adm-livepv__presetmenu"
+                role="listbox"
+                aria-label={`${DEVICE_LABELS[device]} screen sizes`}
+              >
+                <li className="adm-livepv__presethead" role="presentation">
+                  {DEVICE_LABELS[device]} screen sizes
+                </li>
+                {DEVICE_PRESETS[device].map((p) => {
+                  const active = p.id === preset.id;
+                  return (
+                    <li key={p.id} role="presentation">
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        className={cx("adm-livepv__presetitem", active && "is-active")}
+                        onClick={() => {
+                          setPresetIds((prev) => ({ ...prev, [device]: p.id }));
+                          setMenuOpen(false);
+                        }}
+                      >
+                        <span className="adm-livepv__presetitem-check" aria-hidden="true">
+                          {active ? "✓" : ""}
+                        </span>
+                        <span className="adm-livepv__presetitem-name">{p.label}</span>
+                        <span className="adm-livepv__presetitem-dims">
+                          {p.width} × {p.height}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+
+          <span className="adm-livepv__divider" aria-hidden="true" />
+
+          <div className="adm-livepv__zoom" role="group" aria-label="Canvas zoom">
+            <button
+              type="button"
+              className="adm-livepv__zoom-step"
+              onClick={() => stepZoom(-ZOOM_STEP)}
+              disabled={zoomMode === "manual" && manualZoom <= MIN_ZOOM}
+              aria-label="Zoom out"
+              title="Zoom out"
+            >
+              −
+            </button>
+            <button
+              type="button"
+              className="adm-livepv__zoom-step"
+              onClick={() => stepZoom(ZOOM_STEP)}
+              disabled={zoomMode === "manual" && manualZoom >= MAX_ZOOM}
+              aria-label="Zoom in"
+              title="Zoom in"
+            >
+              +
+            </button>
+            <select
+              className="adm-livepv__zoom-select"
+              aria-label="Zoom level"
+              value={zoomMode === "auto" ? "auto" : String(manualZoom)}
+              onChange={(e) => {
+                if (e.target.value === "auto") {
+                  setZoomMode("auto");
+                } else {
+                  setZoomMode("manual");
+                  setManualZoom(Number(e.target.value));
+                }
+              }}
+            >
+              <option value="auto">
+                {zoomMode === "auto" ? `${zoomPercent}% (Auto)` : "Auto"}
+              </option>
+              {zoomMode === "manual" &&
+                !ZOOM_PRESETS.includes(manualZoom as (typeof ZOOM_PRESETS)[number]) && (
+                  <option value={String(manualZoom)}>{zoomPercent}%</option>
+                )}
+              {ZOOM_PRESETS.map((z) => (
+                <option key={z} value={String(z)}>
+                  {Math.round(z * 100)}%
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="adm-livepv__actions">
+          {openToken && (
+            <a
+              href={`/admin/live-preview/${openToken}`}
+              target="_blank"
+              rel="noopener"
+              className="adm-livepv__open"
+              title="Open preview frame in a new tab"
+            >
+              ↗
+            </a>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              className="adm-iconbtn"
+              onClick={onClose}
+              aria-label="Close live preview"
+              title="Close live preview"
+            >
+              ×
+            </button>
+          )}
+        </div>
       </div>
+
       {selectedHidden && (
-        <p className="adm-livepv__note">This section is hidden, so it isn&apos;t in the preview.</p>
+        <p className="adm-livepv__note">This section is hidden on the public site.</p>
       )}
-      <div className="adm-livepv__stage" ref={stage}>
-        {([0, 1] as const).map((i) =>
-          srcs[i] ? (
-            <iframe
-              key={i}
-              ref={frames[i]}
-              src={srcs[i]!}
-              title={i === active ? "Live preview of the page" : "Preview (loading)"}
-              className={cx("adm-livepv__frame", i === active && ready && "is-active")}
-              style={frameStyle}
-              onLoad={() => onFrameLoad(i)}
-              tabIndex={i === active ? 0 : -1}
-              aria-hidden={i === active ? undefined : true}
-            />
-          ) : null,
-        )}
+
+      <div
+        className={cx("adm-livepv__stage", zoomMode === "manual" && "is-scrollable")}
+        ref={stage}
+      >
+        <div className="adm-livepv__artboard" style={artboardStyle}>
+          {([0, 1] as const).map((i) =>
+            srcs[i] ? (
+              <iframe
+                key={i}
+                ref={frames[i]}
+                src={srcs[i]!}
+                title={i === active ? "Live preview of the page" : "Preview (loading)"}
+                className={cx("adm-livepv__frame", i === active && ready && "is-active")}
+                style={frameStyle}
+                onLoad={() => onFrameLoad(i)}
+                tabIndex={i === active ? 0 : -1}
+                aria-hidden={i === active ? undefined : true}
+              />
+            ) : null,
+          )}
+        </div>
       </div>
-      <p className="adm-livepv__hint">
-        Changes show here as you type. Nothing is on the site until you save and publish. Click a
-        section in the preview to edit it.
-      </p>
     </aside>
   );
 }

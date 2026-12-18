@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { imageSchema, multiline, safeSrc } from "./common";
+import { sectionBase as base } from "./section-base";
 import { THEME_PICTURES as T, themeImage, themeImageBy, themeImageByIndex } from "./theme-pictures";
 
 /**
@@ -10,10 +11,6 @@ import { THEME_PICTURES as T, themeImage, themeImageBy, themeImageByIndex } from
  * - `rich` fields may wrap words in **double asterisks** for the emphasis the live site had
  *   (rendered as <b>, <strong> or <span>, whichever that element used).
  */
-const base = {
-  id: z.string(),
-  hidden: z.boolean().optional(),
-};
 
 /** In-page anchor (`id` attribute) that the product pages' sub-navigation scrolls to. */
 const anchor = z.string().optional();

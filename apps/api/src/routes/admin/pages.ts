@@ -16,6 +16,20 @@ export const pagesRouter = Router();
 const slugOf = (query: Record<string, unknown>) =>
   parseOr400(slugSchema, typeof query.slug === "string" ? query.slug : "");
 
+const RESERVED_SLUGS = new Set(["admin", "api", "media", "internal", "assets"]);
+
+const createPageSchema = z.object({
+  slug: slugSchema,
+  title: z.string().trim().min(1, "Title is required").max(200),
+  content: pageContentSchema,
+});
+
+function duplicateSlugError(slug: string) {
+  return new HttpError(409, `A page at "/${slug}" already exists`, {
+    slug: "A page with this path already exists.",
+  });
+}
+
 async function findPage(slug: string) {
   const page = await PageModel.findOne({ slug });
   if (!page) throw new HttpError(404, "Page not found");
@@ -39,6 +53,61 @@ pagesRouter.get("/", async (_req, res) => {
       draftUpdatedAt: p.draftUpdatedAt,
       hidden: p.hidden === true,
     })),
+  });
+});
+
+/** Create a new page in MongoDB, record version 1, audit log, and revalidate the page list. */
+pagesRouter.post("/", async (req, res) => {
+  const { slug, title, content } = parseOr400(createPageSchema, req.body);
+  const firstSegment = slug.split("/")[0];
+  if (firstSegment && RESERVED_SLUGS.has(firstSegment)) {
+    throw new HttpError(400, "Invalid data", { slug: "This URL prefix is reserved." });
+  }
+  if (await PageModel.exists({ slug })) throw duplicateSlugError(slug);
+
+  const now = new Date();
+  let page;
+  try {
+    page = await PageModel.create({
+      slug,
+      title,
+      published: content,
+      draft: null,
+      version: 1,
+      publishedAt: now,
+      publishedBy: req.user!.id as never,
+      draftUpdatedAt: null,
+      draftUpdatedBy: null,
+      hidden: false,
+    });
+  } catch (err) {
+    if (typeof err === "object" && err && (err as { code?: number }).code === 11000) {
+      throw duplicateSlugError(slug);
+    }
+    throw err;
+  }
+
+  await PageVersion.create({
+    slug,
+    version: 1,
+    content,
+    publishedAt: now,
+    publishedBy: req.user!.id,
+  });
+  await audit(req, "page.create", `page:${slug}`, { meta: { title, version: 1 } });
+
+  const revalidated = await revalidate(tags.page(slug), tags.pages);
+  res.status(201).json({
+    page: {
+      slug: page.slug,
+      title: page.title,
+      version: page.version,
+      publishedAt: page.publishedAt,
+      hasDraft: page.draft !== null,
+      draftUpdatedAt: page.draftUpdatedAt,
+      hidden: page.hidden === true,
+    },
+    revalidated,
   });
 });
 

@@ -4,9 +4,16 @@ import { Slider } from "@/components/ui/Slider";
 import { preload } from "react-dom";
 import { backgroundStyle } from "@/lib/background";
 import { cx } from "@/lib/cx";
+import { inspectable } from "./componentStyle";
 
 /** Home hero (.bannerSlider): Slick settings copied from the theme's scripts.js. */
-export function HeroSlider({ section }: { section: SectionOf<"heroSlider"> }) {
+export function HeroSlider({
+  section,
+  preview = false,
+}: {
+  section: SectionOf<"heroSlider">;
+  preview?: boolean;
+}) {
   // The first slide's background is the home page's largest paint: fetch it before the CSS.
   const first = section.slides[0];
   if (first)
@@ -21,32 +28,62 @@ export function HeroSlider({ section }: { section: SectionOf<"heroSlider"> }) {
       label="Highlights"
       settings={{ dots: true, arrows: false, speed: 300, infinite: true }}
     >
-      {section.slides.map((slide, i) => (
-        <section
-          key={i}
-          className={cx("bannerSec", slide.variant)}
-          style={backgroundStyle(slide.background)}
-        >
-          <div className="container">
-            <div className="row align-items-center">
-              <div className="col-sm-6">
-                <div className="banInfo" data-aos={slide.animate ? "fade-up" : undefined}>
-                  {/* Every slide uses <h1> like the live site (theme styles `.banInfo h1`). SEO: Phase 5. */}
-                  <h1>
-                    <Lines text={slide.title} />
-                  </h1>
-                  <p className={slide.fullWidthText ? "pr-0" : undefined}>{slide.text}</p>
-                  <div className="banBtn">
-                    <a href="#" className="generalFormBtn">
-                      {slide.buttonLabel}
-                    </a>
+      {section.slides.map((slide, i) => {
+        const title = inspectable(
+          section.componentStyles,
+          `slide-${i}-title`,
+          `Slide ${i + 1} Heading`,
+          preview,
+        );
+        const text = inspectable(
+          section.componentStyles,
+          `slide-${i}-text`,
+          `Slide ${i + 1} Copy`,
+          preview,
+          { className: slide.fullWidthText ? "pr-0" : undefined },
+        );
+        const button = inspectable(
+          section.componentStyles,
+          `slide-${i}-button`,
+          `Slide ${i + 1} CTA`,
+          preview,
+          { className: "generalFormBtn" },
+        );
+        const slideBox = inspectable(
+          section.componentStyles,
+          `slide-${i}`,
+          `Slide ${i + 1}`,
+          preview,
+          { className: cx("bannerSec", slide.variant), style: backgroundStyle(slide.background) },
+        );
+        if (slideBox.omit) return null;
+        return (
+          <section key={i} {...slideBox.props}>
+            <div className="container">
+              <div className="row align-items-center">
+                <div className="col-sm-6">
+                  <div className="banInfo" data-aos={slide.animate ? "fade-up" : undefined}>
+                    {/* Every slide uses <h1> like the live site (theme styles `.banInfo h1`). SEO: Phase 5. */}
+                    {!title.omit && (
+                      <h1 {...title.props}>
+                        <Lines text={slide.title} />
+                      </h1>
+                    )}
+                    {!text.omit && <p {...text.props}>{slide.text}</p>}
+                    {!button.omit && (
+                      <div className="banBtn">
+                        <a href="#" {...button.props}>
+                          {slide.buttonLabel}
+                        </a>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
-      ))}
+          </section>
+        );
+      })}
     </Slider>
   );
 }

@@ -5,68 +5,98 @@ import { Lines } from "@/components/ui/Lines";
 import { Slider } from "@/components/ui/Slider";
 import { getCaseStudies } from "@/content";
 import { cx } from "@/lib/cx";
+import { inspectable } from "./componentStyle";
 
 /** "Success stories" carousel (.postListSec): Slick settings copied from the theme's scripts.js. */
-export async function CaseStudies({ section }: { section: SectionOf<"caseStudies"> }) {
+export async function CaseStudies({
+  section,
+  preview = false,
+}: {
+  section: SectionOf<"caseStudies">;
+  preview?: boolean;
+}) {
   const studies = await getCaseStudies();
+  const heading = inspectable(section.componentStyles, "heading", "Section Heading", preview);
+  const carousel = inspectable(
+    section.componentStyles,
+    "carousel",
+    "Case Studies Carousel",
+    preview,
+  );
   return (
     <section className="postListSec">
       <div className="container postlist">
-        <div className="row">
-          <div className="col-sm-8">
-            <h2>{section.heading}</h2>
-          </div>
-          <div className="col-sm-4"></div>
-        </div>
-        <Slider
-          className="row servBloSlider"
-          label={section.heading}
-          settings={{
-            dots: false,
-            infinite: true,
-            arrows: true,
-            autoplay: true,
-            autoplaySpeed: 2000,
-            speed: 300,
-            slidesToShow: 3,
-            slidesToScroll: 1,
-          }}
-          responsive={[
-            { breakpoint: 1026, settings: { slidesToShow: 2 } },
-            { breakpoint: 800, settings: { slidesToShow: 1, arrows: false, dots: true } },
-          ]}
-          arrowClasses={["pull-left", "pull-right"]}
-          prevArrow={
-            // eslint-disable-next-line @next/next/no-img-element -- svg arrow
-            <img src="/assets/images/slider-left-arrow.svg" width={40} height={40} alt="" />
-          }
-          nextArrow={
-            // eslint-disable-next-line @next/next/no-img-element -- svg arrow
-            <img src="/assets/images/slider-right-arrow.svg" alt="" />
-          }
-        >
-          {studies.map((study, i) => (
-            <div key={study.id} className="col-sm-4">
-              <div className={cx("post-single-list", i === 0 && "tabPad0")}>
-                <div className="postImgArea">
-                  <h6>
-                    <Lines text={study.client} />
-                  </h6>
-                  <Img image={study.image} alt="" />
-                </div>
-                <div className="postInfo">
-                  <h4>
-                    <Lines text={study.title} />
-                  </h4>
-                  <p>{study.summary}</p>
-                  <a href={study.pdfUrl} target="_blank" rel="noopener">
-                    View Casestudy <Icon name="chevron-right" />
-                  </a>
-                </div>
-              </div>
+        {!heading.omit && (
+          <div className="row">
+            <div className="col-sm-8">
+              <h2 {...heading.props}>{section.heading}</h2>
             </div>
-          ))}
-        </Slider>
+            <div className="col-sm-4"></div>
+          </div>
+        )}
+        {!carousel.omit && (
+          <div {...carousel.props}>
+            <Slider
+              className="row servBloSlider"
+              label={section.heading}
+              settings={{
+                dots: false,
+                infinite: true,
+                arrows: true,
+                autoplay: true,
+                autoplaySpeed: 2000,
+                speed: 300,
+                slidesToShow: 3,
+                slidesToScroll: 1,
+              }}
+              responsive={[
+                { breakpoint: 1026, settings: { slidesToShow: 2 } },
+                { breakpoint: 800, settings: { slidesToShow: 1, arrows: false, dots: true } },
+              ]}
+              arrowClasses={["pull-left", "pull-right"]}
+              prevArrow={
+                // eslint-disable-next-line @next/next/no-img-element -- svg arrow
+                <img src="/assets/images/slider-left-arrow.svg" width={40} height={40} alt="" />
+              }
+              nextArrow={
+                // eslint-disable-next-line @next/next/no-img-element -- svg arrow
+                <img src="/assets/images/slider-right-arrow.svg" alt="" />
+              }
+            >
+              {studies.map((study, i) => {
+                const card = inspectable(
+                  section.componentStyles,
+                  `study-${i}`,
+                  `Case Study ${i + 1}`,
+                  preview,
+                  { className: cx("post-single-list", i === 0 && "tabPad0") },
+                );
+                if (card.omit) return null;
+                return (
+                  <div key={study.id} className="col-sm-4">
+                    <div {...card.props}>
+                      <div className="postImgArea">
+                        <h6>
+                          <Lines text={study.client} />
+                        </h6>
+                        <Img image={study.image} alt="" />
+                      </div>
+                      <div className="postInfo">
+                        <h4>
+                          <Lines text={study.title} />
+                        </h4>
+                        <p>{study.summary}</p>
+                        <a href={study.pdfUrl} target="_blank" rel="noopener">
+                          View Casestudy <Icon name="chevron-right" />
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </Slider>
+          </div>
+        )}
       </div>
     </section>
   );

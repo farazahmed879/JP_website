@@ -32,9 +32,14 @@ import {
   Purpose,
 } from "./Products";
 import { ServiceTabs } from "./ServiceTabs";
+import { hashCss, safeKey, sectionResponsiveCss, withResponsiveKeys } from "./responsiveCss";
 
 /** Props every section component receives; `path` is the page URL (breadcrumbs link to it). */
-type SectionProps<T extends SectionType> = { section: SectionOf<T>; path: string };
+type SectionProps<T extends SectionType> = {
+  section: SectionOf<T>;
+  path: string;
+  preview?: boolean;
+};
 
 /** Section `type` -> component. Adding a section type = schema + component + one line here. */
 const REGISTRY: { [T in SectionType]: ComponentType<SectionProps<T>> } = {
@@ -96,13 +101,35 @@ export function SectionRenderer({
 }) {
   return sections.map((section, i) => {
     if (section.hidden) return null;
-    const Component = REGISTRY[section.type] as ComponentType<{ section: Section; path: string }>;
-    const rendered = <Component key={section.id} section={section} path={path} />;
-    if (!markers) return rendered;
+    const Component = REGISTRY[section.type] as ComponentType<{
+      section: Section;
+      path: string;
+      preview?: boolean;
+    }>;
+    // Size & position set per device (desktop / tablet / mobile) becomes real media-query CSS.
+    const css = sectionResponsiveCss(section.id, section.componentStyles, markers);
+    const rendered = (
+      <Component
+        key={section.id}
+        section={withResponsiveKeys(section)}
+        path={path}
+        preview={markers}
+      />
+    );
+    const body = css ? (
+      <>
+        <style href={`jp-r-${safeKey(section.id)}-${hashCss(css)}`} precedence="default">
+          {css}
+        </style>
+        {rendered}
+      </>
+    ) : (
+      rendered
+    );
     return (
       <Fragment key={section.id + i}>
-        <div className="jp-pv-mark" data-pv-section={i} data-pv-type={section.type} />
-        {rendered}
+        {markers && <div className="jp-pv-mark" data-pv-section={i} data-pv-type={section.type} />}
+        {body}
       </Fragment>
     );
   });

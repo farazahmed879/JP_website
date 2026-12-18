@@ -98,3 +98,153 @@
     height: var(--jp-logo-h-mobile, 36px);
   }
 }
+
+/* Per-component visual overrides emitted by resolveComponentStyle() (zero Tailwind, CSP-safe). */
+.jp-cs-typo-display {
+  font-size: clamp(2.25rem, 4.5vw, 3.75rem) !important;
+  line-height: 1.05 !important;
+  letter-spacing: -0.025em !important;
+}
+.jp-cs-typo-h1 {
+  font-size: clamp(1.875rem, 3.6vw, 3.35rem) !important;
+  line-height: 1.08 !important;
+  letter-spacing: -0.02em !important;
+}
+.jp-cs-typo-h2 {
+  font-size: clamp(1.5rem, 2.8vw, 2.25rem) !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.015em !important;
+}
+.jp-cs-typo-h3 {
+  font-size: clamp(1.25rem, 2vw, 1.5rem) !important;
+  line-height: 1.3 !important;
+  letter-spacing: -0.01em !important;
+}
+.jp-cs-typo-b1 {
+  font-size: clamp(1rem, 1.2vw, 1.125rem) !important;
+  line-height: 1.625 !important;
+}
+.jp-cs-typo-b2 {
+  font-size: 0.875rem !important;
+  line-height: 1.625 !important;
+}
+.jp-cs-typo-caption {
+  font-size: 0.75rem !important;
+  line-height: 1.5 !important;
+  letter-spacing: 0.025em !important;
+}
+
+.jp-cs-fw-normal {
+  font-weight: 400 !important;
+}
+.jp-cs-fw-medium {
+  font-weight: 500 !important;
+}
+.jp-cs-fw-semibold {
+  font-weight: 600 !important;
+}
+.jp-cs-fw-bold {
+  font-weight: 700 !important;
+}
+
+.jp-cs-radius-none {
+  border-radius: 0 !important;
+}
+.jp-cs-radius-md {
+  border-radius: 8px !important;
+}
+.jp-cs-radius-xl {
+  border-radius: 16px !important;
+}
+.jp-cs-radius-full {
+  border-radius: 9999px !important;
+}
+
+.jp-cs-align-left {
+  text-align: left !important;
+}
+.jp-cs-align-center {
+  text-align: center !important;
+}
+.jp-cs-align-right {
+  text-align: right !important;
+}
+
+.jp-cs-var-soft {
+  background-image: none !important;
+  background-color: var(--jp-cs-bg, rgba(12, 165, 57, 0.14)) !important;
+  color: var(--jp-cs-color, #08812c) !important;
+  -webkit-text-fill-color: var(--jp-cs-color, #08812c) !important;
+}
+.jp-cs-var-solid {
+  background-image: none !important;
+  background-color: var(--jp-cs-bg, #0ca539) !important;
+  color: var(--jp-cs-color, #ffffff) !important;
+  -webkit-text-fill-color: var(--jp-cs-color, #ffffff) !important;
+  border-color: var(--jp-cs-border, transparent) !important;
+}
+.jp-cs-var-outline {
+  background-image: none !important;
+  background-color: var(--jp-cs-bg, transparent) !important;
+  border: 1.5px solid var(--jp-cs-border, currentColor) !important;
+}
+
+.jp-cs-color {
+  color: var(--jp-cs-color) !important;
+  -webkit-text-fill-color: var(--jp-cs-color) !important;
+}
+.jp-cs-hl > span,
+.jp-cs-hl > b,
+.jp-cs-hl > strong {
+  background-image: none !important;
+  color: var(--jp-cs-highlight) !important;
+  -webkit-text-fill-color: var(--jp-cs-highlight) !important;
+}
+.jp-cs-bg {
+  background-image: none !important;
+  background-color: var(--jp-cs-bg) !important;
+}
+.jp-cs-border {
+  border: 1.5px solid var(--jp-cs-border) !important;
+}
+
+/* Edit preview only (/admin/live-preview/*): dimmed hidden components with a "Hidden" pill badge. */
+.jp-pv-hidden {
+  position: relative !important;
+  opacity: 0.38 !important;
+  outline: 1px dashed #b45309 !important;
+  outline-offset: 2px;
+  transition: opacity 0.15s ease;
+}
+.jp-pv-hidden:hover {
+  opacity: 0.62 !important;
+}
+.jp-pv-hidden::after {
+  content: "Hidden";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 20;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: #92400e;
+  color: #fff;
+  font:
+    600 10px/1.4 ui-sans-serif,
+    system-ui,
+    -apple-system,
+    sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.jp-pv-img-hidden {
+  display: inline-block;
+  max-width: 100%;
+}
+
+/* Edit preview only: pointer affordance on every click-to-inspect element. */
+main:has(.jp-pv-mark) [data-pv-object] {
+  cursor: pointer;
+}

@@ -1,12 +1,27 @@
 import type { SectionOf } from "@jp/schemas";
 import { Lines } from "@/components/ui/Lines";
 import { cx } from "@/lib/cx";
+import { inspectable } from "./componentStyle";
 
 const POPUP_CLASS = { general: "generalFormBtn", partner: "defaultBtn partnerFormBtn" } as const;
 
 /** Full-width image band with an optional text box (.focusedSec). */
-export function FocusBanner({ section }: { section: SectionOf<"focusBanner"> }) {
+export function FocusBanner({
+  section,
+  preview = false,
+}: {
+  section: SectionOf<"focusBanner">;
+  preview?: boolean;
+}) {
   const hasInfo = section.heading || section.text || section.button;
+  const card = inspectable(section.componentStyles, "card", "Info Box", preview, {
+    className: "focusedInfo",
+  });
+  const heading = inspectable(section.componentStyles, "heading", "Heading", preview);
+  const text = inspectable(section.componentStyles, "text", "Body Copy", preview);
+  const button = inspectable(section.componentStyles, "button", "CTA Button", preview, {
+    className: section.button ? POPUP_CLASS[section.button.popup] : undefined,
+  });
   return (
     <section
       className={cx("focusedSec", section.variant)}
@@ -21,16 +36,16 @@ export function FocusBanner({ section }: { section: SectionOf<"focusBanner"> }) 
           style={section.rowHeight ? { height: section.rowHeight } : undefined}
         >
           <div className="col-sm-6">
-            {hasInfo && (
-              <div className="focusedInfo">
-                {section.heading && <h2>{section.heading}</h2>}
-                {section.text && (
-                  <p>
+            {hasInfo && !card.omit && (
+              <div {...card.props}>
+                {section.heading && !heading.omit && <h2 {...heading.props}>{section.heading}</h2>}
+                {section.text && !text.omit && (
+                  <p {...text.props}>
                     <Lines text={section.text} />
                   </p>
                 )}
-                {section.button && (
-                  <a className={POPUP_CLASS[section.button.popup]} href="#">
+                {section.button && !button.omit && (
+                  <a href="#" {...button.props}>
                     {section.button.label}
                   </a>
                 )}

@@ -1,16 +1,35 @@
 import { z } from "zod";
 import { imageSchema, multiline, safeHref } from "./common";
+import { sectionBase } from "./section-base";
 import { innerSections } from "./sections-inner";
 import { THEME_PICTURES as T, themeImage, themeImageBy } from "./theme-pictures";
+
+export {
+  componentAlignSchema,
+  componentLayoutSchema,
+  componentSize,
+  componentFontWeightSchema,
+  componentRadiusSchema,
+  componentStyleOverrideSchema,
+  componentStylesSchema,
+  componentTypographySchema,
+  componentVariantSchema,
+  safeColor,
+  type ComponentAlign,
+  type ComponentLayout,
+  type ComponentFontWeight,
+  type ComponentRadius,
+  type ComponentStyleOverride,
+  type ComponentStylesMap,
+  type ComponentTypography,
+  type ComponentVariant,
+} from "./section-base";
 
 /**
  * Page sections. A page is an ordered list of these; the admin edits each one with a form built
  * from its schema. `type` picks the React component that renders it (apps/web/src/components/sections).
  */
-const base = {
-  id: z.string(),
-  hidden: z.boolean().optional(),
-};
+const base = sectionBase;
 
 // ---------- shared (used on several pages) ----------
 

@@ -1,0 +1,821 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { cx } from "@/lib/cx";
+import { Icon } from "../icons";
+import {
+  BLOCK_CATALOG,
+  BLOCK_CATEGORIES,
+  type BlockCategory,
+  extractSectionStructure,
+  isLayerHidden,
+  sectionDisplayName,
+} from "./layers";
+
+export type LeftPanelTab = "layers" | "blocks";
+
+export type LeftPanelSection = {
+  id: string;
+  type: string;
+  hidden?: boolean;
+} & Record<string, unknown>;
+
+function SectionGlyph({ type }: { type: string }) {
+  if (type === "heroSlider" || type === "pageBanner" || type === "productBanner") {
+    return (
+      <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+        <rect
+          x="1.5"
+          y="2.5"
+          width="13"
+          height="11"
+          rx="1.8"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.35"
+        />
+        <path d="M4 6h8M4 9h5" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (
+    type === "contactBlock" ||
+    type === "contactPageForm" ||
+    type === "cta" ||
+    type === "focusBanner"
+  ) {
+    return (
+      <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+        <path
+          d="M2.5 3.5h11v7.5H6l-3.5 2.5z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.35"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+      <rect
+        x="2"
+        y="2.2"
+        width="5.2"
+        height="5.2"
+        rx="1"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+      />
+      <rect
+        x="8.8"
+        y="2.2"
+        width="5.2"
+        height="5.2"
+        rx="1"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+      />
+      <rect
+        x="2"
+        y="8.8"
+        width="12"
+        height="4.8"
+        rx="1"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+      />
+    </svg>
+  );
+}
+
+export function LeftPanel({
+  tab,
+  onTabChange,
+  pageTitle,
+  slug,
+  sections,
+  selectedSection,
+  selectedObjectId,
+  expandedIds,
+  onToggleExpand,
+  onExpandAll,
+  onSelectPage,
+  onSelectSection,
+  onSelectLayer,
+  onMoveSection,
+  onDuplicateSection,
+  onRemoveSection,
+  onToggleSectionHidden,
+  onToggleLayerHidden,
+  onAddArrayItem,
+  onMoveArrayItem,
+  onRemoveArrayItem,
+  onInsertBlock,
+  pageErrorCount,
+  sectionErrorCount,
+}: {
+  tab: LeftPanelTab;
+  onTabChange: (tab: LeftPanelTab) => void;
+  pageTitle: string;
+  slug: string;
+  sections: LeftPanelSection[];
+  selectedSection: number | null;
+  selectedObjectId: string | null;
+  expandedIds: ReadonlySet<string>;
+  onToggleExpand: (sectionId: string) => void;
+  onExpandAll: (expand: boolean) => void;
+  onSelectPage: () => void;
+  onSelectSection: (index: number) => void;
+  onSelectLayer: (sectionIndex: number, objectId: string) => void;
+  onMoveSection: (index: number, delta: -1 | 1) => void;
+  onDuplicateSection: (index: number) => void;
+  onRemoveSection: (index: number) => void;
+  onToggleSectionHidden: (index: number) => void;
+  onToggleLayerHidden: (sectionIndex: number, objectId: string) => void;
+  onAddArrayItem: (
+    sectionIndex: number,
+    prop: string,
+    newItem: Record<string, unknown>,
+    newObjectId: string,
+  ) => void;
+  onMoveArrayItem: (sectionIndex: number, prop: string, fromIndex: number, delta: -1 | 1) => void;
+  onRemoveArrayItem: (sectionIndex: number, prop: string, itemIndex: number) => void;
+  onInsertBlock: (type: string) => void;
+  pageErrorCount: number;
+  sectionErrorCount: (index: number) => number;
+}) {
+  const [blockQuery, setBlockQuery] = useState("");
+  const [closedCategories, setClosedCategories] = useState<Set<BlockCategory>>(() => new Set());
+  const [expandedItems, setExpandedItems] = useState<Set<string>>(() => new Set());
+
+  const structures = useMemo(() => sections.map((s) => extractSectionStructure(s)), [sections]);
+
+  const expandableIds = useMemo(
+    () =>
+      sections
+        .filter((_, i) => {
+          const st = structures[i];
+          return Boolean(st && (st.primary.length > 0 || st.groups.length > 0));
+        })
+        .map((s) => s.id),
+    [sections, structures],
+  );
+  const allExpanded = expandableIds.length > 0 && expandableIds.every((id) => expandedIds.has(id));
+
+  const filteredCatalog = useMemo(() => {
+    const q = blockQuery.trim().toLowerCase();
+    if (!q) return BLOCK_CATALOG;
+    return BLOCK_CATALOG.filter(
+      (b) =>
+        b.label.toLowerCase().includes(q) ||
+        b.type.toLowerCase().includes(q) ||
+        b.description.toLowerCase().includes(q) ||
+        b.category.toLowerCase().includes(q),
+    );
+  }, [blockQuery]);
+
+  const toggleCategory = (cat: BlockCategory) => {
+    setClosedCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(cat)) next.delete(cat);
+      else next.add(cat);
+      return next;
+    });
+  };
+
+  const toggleItemExpand = (itemKey: string) => {
+    setExpandedItems((prev) => {
+      const next = new Set(prev);
+      if (next.has(itemKey)) next.delete(itemKey);
+      else next.add(itemKey);
+      return next;
+    });
+  };
+
+  if (tab === "blocks") {
+    const targetName =
+      selectedSection !== null && sections[selectedSection]
+        ? `below "${sectionDisplayName(sections[selectedSection].type)}"`
+        : "at bottom of page";
+
+    return (
+      <aside className="adm-lp" aria-label="Section blocks drawer">
+        <div className="adm-lp__head">
+          <div className="adm-lp__head-title">
+            <span>Blocks</span>
+            <span className="adm-lp__pill">{BLOCK_CATALOG.length}</span>
+          </div>
+          <span className="adm-lp__subhint" title={`New section inserts ${targetName}`}>
+            Inserts {selectedSection !== null ? `#${selectedSection + 2}` : "at end"}
+          </span>
+        </div>
+
+        <div className="adm-lp__search">
+          <input
+            type="search"
+            className="adm-lp__search-input"
+            value={blockQuery}
+            onChange={(e) => setBlockQuery(e.target.value)}
+            placeholder="Search sections…"
+            aria-label="Filter section blocks"
+          />
+        </div>
+
+        <div className="adm-lp__scroll">
+          {BLOCK_CATEGORIES.map((category) => {
+            const items = filteredCatalog.filter((b) => b.category === category);
+            if (items.length === 0) return null;
+            const isOpen = blockQuery.trim().length > 0 || !closedCategories.has(category);
+            return (
+              <div key={category} className="adm-lp__cat">
+                <button
+                  type="button"
+                  className="adm-lp__cat-head"
+                  onClick={() => toggleCategory(category)}
+                  aria-expanded={isOpen}
+                >
+                  <span className={cx("adm-lp__chev-icon", isOpen && "is-open")} aria-hidden="true">
+                    ▸
+                  </span>
+                  <span className="adm-lp__cat-name">{category}</span>
+                  <span className="adm-lp__cat-count">{items.length}</span>
+                </button>
+                {isOpen && (
+                  <div className="adm-lp__cat-list">
+                    {items.map((block) => (
+                      <button
+                        key={block.type}
+                        type="button"
+                        className="adm-lp__block"
+                        onClick={() => onInsertBlock(block.type)}
+                        title={`Insert ${block.label}`}
+                      >
+                        <div className="adm-lp__block-top">
+                          <span className="adm-lp__block-icon">
+                            <SectionGlyph type={block.type} />
+                          </span>
+                          <span className="adm-lp__block-name">{block.label}</span>
+                          <span className="adm-lp__block-plus" aria-hidden="true">
+                            +
+                          </span>
+                        </div>
+                        <p className="adm-lp__block-desc">{block.description}</p>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          {filteredCatalog.length === 0 && (
+            <p className="adm-lp__empty-text">
+              No section blocks match &ldquo;{blockQuery}&rdquo;.
+            </p>
+          )}
+        </div>
+      </aside>
+    );
+  }
+
+  return (
+    <aside className="adm-lp" aria-label="Sections and components outline">
+      {/* Sticky Outline Header + Page Root Card */}
+      <div className="adm-lp__top">
+        <div className="adm-lp__head">
+          <div className="adm-lp__head-title">
+            <span className="adm-lp__head-icon" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="13" height="13">
+                <path
+                  d="M2.5 3.5h11M2.5 8h7.5M2.5 12.5h9.5"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </span>
+            <span>Sections &amp; Components</span>
+            <span className="adm-lp__pill">{sections.length}</span>
+          </div>
+          <div className="adm-lp__head-actions">
+            {expandableIds.length > 0 && (
+              <button
+                type="button"
+                className="adm-lp__iconmini"
+                onClick={() => onExpandAll(!allExpanded)}
+                title={allExpanded ? "Collapse all sections" : "Expand all sections"}
+                aria-label={allExpanded ? "Collapse all sections" : "Expand all sections"}
+              >
+                <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                  {allExpanded ? (
+                    <path
+                      d="m4.5 4.5 3.5 3 3.5-3M4.5 11.5l3.5-3 3.5 3"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.45"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  ) : (
+                    <path
+                      d="m4.5 6.5 3.5-3 3.5 3M4.5 9.5l3.5 3 3.5-3"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.45"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  )}
+                </svg>
+              </button>
+            )}
+            <button
+              type="button"
+              className="adm-lp__addbtn"
+              onClick={() => onTabChange("blocks")}
+              title="Add a new section block"
+            >
+              + Add
+            </button>
+          </div>
+        </div>
+
+        {/* Page Root Selector Card */}
+        <div className="adm-lp__pagewrap">
+          <button
+            type="button"
+            className={cx("adm-lp__page", selectedSection === null && "is-active")}
+            onClick={onSelectPage}
+            title={`${pageTitle} (/${slug})`}
+          >
+            <span className="adm-lp__page-icon" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="13" height="13">
+                <path
+                  d="M4 2h5.2L12.5 5.3V14H4V2zM9 2v3.5h3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.35"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+            <span className="adm-lp__page-title">{pageTitle || "Page Settings"}</span>
+            {pageErrorCount > 0 ? (
+              <span className="adm-lp__err" title={`${pageErrorCount} page setting issue(s)`}>
+                {pageErrorCount}
+              </span>
+            ) : (
+              <span className="adm-lp__page-badge">Page</span>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Stacked Section Cards -> Component Cards -> Nested Array Groups */}
+      <div className="adm-lp__scroll adm-lp__scroll--cards">
+        {sections.length === 0 ? (
+          <div className="adm-lp__empty">
+            <p>No sections on this page yet.</p>
+            <button
+              type="button"
+              className="adm-btn adm-btn--primary adm-btn--sm"
+              onClick={() => onTabChange("blocks")}
+            >
+              + Browse Blocks
+            </button>
+          </div>
+        ) : (
+          <ol className="adm-lp__cards">
+            {sections.map((section, index) => {
+              const st = structures[index] ?? { primary: [], groups: [], allNodes: [] };
+              const totalCount =
+                st.primary.length + st.groups.reduce((sum, g) => sum + g.items.length, 0);
+              const hasContent = totalCount > 0;
+              const isExpanded = expandedIds.has(section.id);
+              const isSectionActive = selectedSection === index && selectedObjectId === null;
+              const isWithinSection = selectedSection === index;
+              const errs = sectionErrorCount(index);
+
+              return (
+                <li
+                  key={`${section.id}-${index}`}
+                  className={cx(
+                    "adm-lp__seccard",
+                    isWithinSection && "is-within",
+                    isSectionActive && "is-active",
+                    section.hidden && "is-hidden",
+                  )}
+                >
+                  {/* Section Header Row */}
+                  <div className="adm-lp__sec">
+                    <button
+                      type="button"
+                      className="adm-lp__chev"
+                      disabled={!hasContent}
+                      onClick={() => onToggleExpand(section.id)}
+                      aria-label={isExpanded ? "Collapse section" : "Expand section"}
+                      aria-expanded={hasContent ? isExpanded : undefined}
+                    >
+                      {hasContent ? (
+                        <span className={cx("adm-lp__chev-icon", isExpanded && "is-open")}>▸</span>
+                      ) : (
+                        <span className="adm-lp__chev-dot" />
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="adm-lp__sec-main"
+                      onClick={() => onSelectSection(index)}
+                      title={`${String(index + 1).padStart(2, "0")} ${sectionDisplayName(section.type)}`}
+                    >
+                      <span className={cx("adm-lp__idx", isWithinSection && "is-active")}>
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span className="adm-lp__sec-name">{sectionDisplayName(section.type)}</span>
+                      {errs > 0 && (
+                        <span className="adm-lp__err" title={`${errs} field(s) need attention`}>
+                          {errs}
+                        </span>
+                      )}
+                      {totalCount > 0 && <span className="adm-lp__count">{totalCount}</span>}
+                    </button>
+
+                    <div className="adm-lp__tools">
+                      <button
+                        type="button"
+                        className="adm-lp__tool"
+                        disabled={index === 0}
+                        onClick={() => onMoveSection(index, -1)}
+                        title="Move section up"
+                        aria-label="Move section up"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-lp__tool"
+                        disabled={index === sections.length - 1}
+                        onClick={() => onMoveSection(index, 1)}
+                        title="Move section down"
+                        aria-label="Move section down"
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-lp__tool"
+                        onClick={() => onDuplicateSection(index)}
+                        title="Duplicate section"
+                        aria-label="Duplicate section"
+                      >
+                        ⧉
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-lp__tool adm-lp__tool--danger"
+                        onClick={() => onRemoveSection(index)}
+                        title="Delete section"
+                        aria-label="Delete section"
+                      >
+                        ✕
+                      </button>
+                      <button
+                        type="button"
+                        className={cx("adm-lp__eye", section.hidden && "is-forced")}
+                        onClick={() => onToggleSectionHidden(index)}
+                        aria-pressed={!!section.hidden}
+                        title={section.hidden ? "Show section on site" : "Hide section on site"}
+                        aria-label={
+                          section.hidden ? "Show section on site" : "Hide section on site"
+                        }
+                      >
+                        <Icon name={section.hidden ? "eyeOff" : "eye"} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Expanded Section Body: Primary Component Cards + Nested Array Groups */}
+                  {hasContent && isExpanded && (
+                    <div className="adm-lp__secbody">
+                      <div className="adm-lp__rail">
+                        {/* Primary Individual Component Cards */}
+                        {st.primary.length > 0 && (
+                          <div className="adm-lp__complist">
+                            {st.primary.map((layer) => {
+                              const hidden = isLayerHidden(section, layer.objectId);
+                              const isActive =
+                                selectedSection === index && selectedObjectId === layer.objectId;
+                              return (
+                                <div
+                                  key={layer.objectId}
+                                  className={cx(
+                                    "adm-lp__compcard",
+                                    isActive && "is-active",
+                                    (hidden || section.hidden) && "is-hidden",
+                                  )}
+                                >
+                                  <button
+                                    type="button"
+                                    className="adm-lp__comp-main"
+                                    onClick={() => onSelectLayer(index, layer.objectId)}
+                                    title={`${layer.label}: ${layer.preview}`}
+                                  >
+                                    <span
+                                      className={cx(
+                                        "adm-lp__tag",
+                                        `adm-lp__tag--${layer.tag.toLowerCase()}`,
+                                        isActive && "is-selected",
+                                      )}
+                                    >
+                                      {layer.tag}
+                                    </span>
+                                    <span className="adm-lp__child-text">
+                                      {layer.preview || layer.label}
+                                    </span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={cx("adm-lp__eye", hidden && "is-forced")}
+                                    onClick={() => onToggleLayerHidden(index, layer.objectId)}
+                                    aria-pressed={hidden}
+                                    title={
+                                      hidden
+                                        ? `Show ${layer.label}`
+                                        : `Hide ${layer.label} (keeps content)`
+                                    }
+                                    aria-label={
+                                      hidden ? `Show ${layer.label}` : `Hide ${layer.label}`
+                                    }
+                                  >
+                                    <Icon name={hidden ? "eyeOff" : "eye"} />
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {/* Nested Array Groups (HERO SLIDES, PILLAR CARDS, PRACTICE CARDS...) */}
+                        {st.groups.map((group) => (
+                          <div key={group.prop} className="adm-lp__group">
+                            <div className="adm-lp__grouphead">
+                              <span className="adm-lp__grouplabel">
+                                {group.label} ({group.items.length})
+                              </span>
+                              <button
+                                type="button"
+                                className="adm-lp__groupadd"
+                                onClick={() => {
+                                  const nextIdx = group.items.length;
+                                  const item = group.createItem(nextIdx);
+                                  const prefix =
+                                    group.prop === "slides"
+                                      ? "slide"
+                                      : group.prop === "pillars"
+                                        ? "pillar"
+                                        : group.prop === "clients"
+                                          ? "client"
+                                          : group.prop === "cards"
+                                            ? "card"
+                                            : group.prop === "values"
+                                              ? "value"
+                                              : group.prop === "features"
+                                                ? "feature"
+                                                : group.prop === "stats"
+                                                  ? "stat"
+                                                  : group.prop === "boxes"
+                                                    ? "box"
+                                                    : group.prop === "halfBoxes"
+                                                      ? "halfBox"
+                                                      : group.prop === "tabs"
+                                                        ? `tab-${nextIdx}-heading`
+                                                        : "item";
+                                  const nextObjectId =
+                                    group.prop === "tabs"
+                                      ? `tab-${nextIdx}-heading`
+                                      : `${prefix}-${nextIdx}`;
+                                  onAddArrayItem(index, group.prop, item, nextObjectId);
+                                }}
+                                title={`Add item to ${group.label}`}
+                              >
+                                + Add
+                              </button>
+                            </div>
+
+                            {group.items.length === 0 ? (
+                              <p className="adm-lp__groupempty">Empty list</p>
+                            ) : (
+                              <div className="adm-lp__complist">
+                                {group.items.map((item) => {
+                                  const itemKey = `${section.id}:${group.prop}:${item.index}`;
+                                  const hasSub = Boolean(item.children?.length);
+                                  const hasActiveSub = Boolean(
+                                    selectedSection === index &&
+                                    item.children?.some((c) => c.objectId === selectedObjectId),
+                                  );
+                                  const isItemActive =
+                                    selectedSection === index && selectedObjectId === item.objectId;
+                                  const isItemExpanded =
+                                    hasSub && (expandedItems.has(itemKey) || hasActiveSub);
+                                  const itemHidden =
+                                    item.hasDomObject && isLayerHidden(section, item.objectId);
+
+                                  return (
+                                    <div key={itemKey} className="adm-lp__itemwrap">
+                                      <div
+                                        className={cx(
+                                          "adm-lp__compcard adm-lp__compcard--item",
+                                          isItemActive && "is-active",
+                                          hasActiveSub && !isItemActive && "is-within",
+                                          (itemHidden || section.hidden) && "is-hidden",
+                                        )}
+                                      >
+                                        {hasSub && (
+                                          <button
+                                            type="button"
+                                            className="adm-lp__subchev"
+                                            onClick={() => toggleItemExpand(itemKey)}
+                                            aria-expanded={isItemExpanded}
+                                            aria-label={
+                                              isItemExpanded
+                                                ? `Collapse ${item.label}`
+                                                : `Expand ${item.label} components`
+                                            }
+                                          >
+                                            <span
+                                              className={cx(
+                                                "adm-lp__chev-icon",
+                                                isItemExpanded && "is-open",
+                                              )}
+                                            >
+                                              ▸
+                                            </span>
+                                          </button>
+                                        )}
+
+                                        <button
+                                          type="button"
+                                          className="adm-lp__comp-main"
+                                          onClick={() => onSelectLayer(index, item.objectId)}
+                                          title={`${item.label}: ${item.preview}`}
+                                        >
+                                          <span className="adm-lp__itemnum">
+                                            {String(item.index + 1).padStart(2, "0")}
+                                          </span>
+                                          <span className="adm-lp__child-text">
+                                            {item.preview || item.label}
+                                          </span>
+                                        </button>
+
+                                        <div className="adm-lp__itemtools">
+                                          <button
+                                            type="button"
+                                            className="adm-lp__tool"
+                                            disabled={item.index === 0}
+                                            onClick={() =>
+                                              onMoveArrayItem(index, group.prop, item.index, -1)
+                                            }
+                                            title="Move up"
+                                            aria-label="Move item up"
+                                          >
+                                            ↑
+                                          </button>
+                                          <button
+                                            type="button"
+                                            className="adm-lp__tool"
+                                            disabled={item.index === group.items.length - 1}
+                                            onClick={() =>
+                                              onMoveArrayItem(index, group.prop, item.index, 1)
+                                            }
+                                            title="Move down"
+                                            aria-label="Move item down"
+                                          >
+                                            ↓
+                                          </button>
+                                          <button
+                                            type="button"
+                                            className="adm-lp__tool adm-lp__tool--danger"
+                                            onClick={() =>
+                                              onRemoveArrayItem(index, group.prop, item.index)
+                                            }
+                                            title="Remove item"
+                                            aria-label="Remove item"
+                                          >
+                                            ✕
+                                          </button>
+                                          {item.hasDomObject && (
+                                            <button
+                                              type="button"
+                                              className={cx(
+                                                "adm-lp__eye",
+                                                itemHidden && "is-forced",
+                                              )}
+                                              onClick={() =>
+                                                onToggleLayerHidden(index, item.objectId)
+                                              }
+                                              aria-pressed={itemHidden}
+                                              title={
+                                                itemHidden
+                                                  ? `Show ${item.label}`
+                                                  : `Hide ${item.label}`
+                                              }
+                                              aria-label={
+                                                itemHidden
+                                                  ? `Show ${item.label}`
+                                                  : `Hide ${item.label}`
+                                              }
+                                            >
+                                              <Icon name={itemHidden ? "eyeOff" : "eye"} />
+                                            </button>
+                                          )}
+                                        </div>
+                                      </div>
+
+                                      {/* Sub-Components inside an expanded Slide or Card */}
+                                      {isItemExpanded && item.children && (
+                                        <div className="adm-lp__sublist">
+                                          {item.children.map((sub) => {
+                                            const subHidden = isLayerHidden(section, sub.objectId);
+                                            const subActive =
+                                              selectedSection === index &&
+                                              selectedObjectId === sub.objectId;
+                                            return (
+                                              <div
+                                                key={sub.objectId}
+                                                className={cx(
+                                                  "adm-lp__compcard adm-lp__compcard--sub",
+                                                  subActive && "is-active",
+                                                  (subHidden || itemHidden || section.hidden) &&
+                                                    "is-hidden",
+                                                )}
+                                              >
+                                                <button
+                                                  type="button"
+                                                  className="adm-lp__comp-main"
+                                                  onClick={() => onSelectLayer(index, sub.objectId)}
+                                                  title={`${sub.label}: ${sub.preview}`}
+                                                >
+                                                  <span
+                                                    className={cx(
+                                                      "adm-lp__tag",
+                                                      `adm-lp__tag--${sub.tag.toLowerCase()}`,
+                                                      subActive && "is-selected",
+                                                    )}
+                                                  >
+                                                    {sub.tag}
+                                                  </span>
+                                                  <span className="adm-lp__child-text">
+                                                    {sub.preview || sub.label}
+                                                  </span>
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  className={cx(
+                                                    "adm-lp__eye",
+                                                    subHidden && "is-forced",
+                                                  )}
+                                                  onClick={() =>
+                                                    onToggleLayerHidden(index, sub.objectId)
+                                                  }
+                                                  aria-pressed={subHidden}
+                                                  title={
+                                                    subHidden
+                                                      ? `Show ${sub.label}`
+                                                      : `Hide ${sub.label}`
+                                                  }
+                                                  aria-label={
+                                                    subHidden
+                                                      ? `Show ${sub.label}`
+                                                      : `Hide ${sub.label}`
+                                                  }
+                                                >
+                                                  <Icon name={subHidden ? "eyeOff" : "eye"} />
+                                                </button>
+                                              </div>
+                                            );
+                                          })}
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </div>
+    </aside>
+  );
+}

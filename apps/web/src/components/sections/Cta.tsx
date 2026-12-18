@@ -1,20 +1,36 @@
 import type { SectionOf } from "@jp/schemas";
 import { backgroundStyle } from "@/lib/background";
 import { Icon } from "@/components/ui/Icon";
+import { inspectable } from "./componentStyle";
 
 /** Dark call-to-action strip (.ctaSec); the button opens the contact popup. */
-export function Cta({ section }: { section: SectionOf<"cta"> }) {
+export function Cta({
+  section,
+  preview = false,
+}: {
+  section: SectionOf<"cta">;
+  preview?: boolean;
+}) {
+  const banner = inspectable(section.componentStyles, "banner", "CTA Strip", preview, {
+    className: "row align-items-center",
+    style: backgroundStyle(section.background),
+  });
+  if (banner.omit) return null;
+  const text = inspectable(section.componentStyles, "text", "CTA Heading", preview);
+  const button = inspectable(section.componentStyles, "button", "CTA Button", preview, {
+    className: "generalFormBtn",
+  });
   return (
     <section className="ctaSec">
       <div className="container">
-        <div className="row align-items-center" style={backgroundStyle(section.background)}>
-          <div className="col-sm-9">
-            <h4>{section.text}</h4>
-          </div>
+        <div {...banner.props}>
+          <div className="col-sm-9">{!text.omit && <h4 {...text.props}>{section.text}</h4>}</div>
           <div className="col-sm-3 text-right">
-            <a href="#" className="generalFormBtn">
-              {section.buttonLabel} <Icon name="chevron-right" />
-            </a>
+            {!button.omit && (
+              <a href="#" {...button.props}>
+                {section.buttonLabel} <Icon name="chevron-right" />
+              </a>
+            )}
           </div>
         </div>
       </div>
