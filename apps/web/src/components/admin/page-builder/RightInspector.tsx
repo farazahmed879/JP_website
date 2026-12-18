@@ -19,6 +19,7 @@ import type { SectionCollection } from "../PageEditor";
 import { CollectionManager } from "../screens/CollectionManager";
 import { humanize, type JsonSchema, SchemaField } from "../SchemaForm";
 import { Button, Empty, formatDate } from "../ui";
+import { extractPageColors, FigmaColorControl } from "./FigmaColorControl";
 import {
   extractSectionStructure,
   getComponentStyle,
@@ -56,20 +57,6 @@ const STYLE_FIELD_KEYS = new Set([
 ]);
 
 const SKIP_SECTION_KEYS = new Set(["id", "type", "hidden", "componentStyles"]);
-
-const COLOR_SWATCHES = [
-  { label: "White", hex: "#ffffff" },
-  { label: "Canvas", hex: "#f4f5f3" },
-  { label: "Light Gray", hex: "#e2e5e0" },
-  { label: "Muted", hex: "#646a63" },
-  { label: "Charcoal", hex: "#161816" },
-  { label: "JP Green", hex: "#0ca539" },
-  { label: "Deep Green", hex: "#08812c" },
-  { label: "Lime Accent", hex: "#7dba28" },
-  { label: "Blue", hex: "#2563eb" },
-  { label: "Amber", hex: "#d97706" },
-  { label: "Crimson", hex: "#c42b1c" },
-] as const;
 
 const TYPOGRAPHY_HEADINGS: readonly { value: ComponentTypography; label: string }[] = [
   { value: "Display", label: "Display" },
@@ -238,106 +225,18 @@ function classifyField(key: string): InspectorGroup {
   return "content";
 }
 
-function normalizePickerHex(color: string | undefined, fallback: string): string {
-  if (!color) return fallback;
-  const trimmed = color.trim();
-  if (/^#[0-9a-f]{6}$/i.test(trimmed)) return trimmed;
-  if (/^#[0-9a-f]{3}$/i.test(trimmed)) {
-    const [, r, g, b] = trimmed.split("");
-    return `#${r}${r}${g}${g}${b}${b}`;
-  }
-  return fallback;
-}
-
-function ColorSwatchControl({
-  label,
-  value,
-  allowTransparent = false,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  allowTransparent?: boolean;
-  onChange: (nextColor: string | undefined, coalesce?: boolean) => void;
-}) {
-  const normalized = value.toLowerCase();
-
-  return (
-    <div className="adm-ri__color">
-      <div className="adm-ri__ctrlhead">
-        <span className="adm-ri__ctrllabel">{label}</span>
-        <span className="adm-ri__ctrlmeta">
-          {value && (
-            <button
-              type="button"
-              className="adm-ri__clearbtn"
-              onClick={() => onChange(undefined)}
-              title={`Reset ${label} to theme default`}
-            >
-              Clear
-            </button>
-          )}
-          <span className="adm-ri__hex">{value || "Theme"}</span>
-        </span>
-      </div>
-
-      <div className="adm-ri__swatches">
-        {COLOR_SWATCHES.map((sw) => {
-          const isActive = normalized === sw.hex.toLowerCase();
-          return (
-            <button
-              key={sw.hex}
-              type="button"
-              title={`${sw.label} (${sw.hex})`}
-              aria-label={`${label}: ${sw.label}`}
-              aria-pressed={isActive}
-              className={cx(
-                "adm-ri__swatch",
-                sw.hex === "#ffffff" && "is-light",
-                isActive && "is-active",
-              )}
-              style={{ backgroundColor: sw.hex }}
-              onClick={() => onChange(isActive ? undefined : sw.hex)}
-            />
-          );
-        })}
-
-        {allowTransparent && (
-          <button
-            type="button"
-            title="Transparent"
-            aria-label={`${label}: Transparent`}
-            aria-pressed={normalized === "transparent"}
-            className={cx(
-              "adm-ri__swatch adm-ri__swatch--transparent",
-              normalized === "transparent" && "is-active",
-            )}
-            onClick={() => onChange(normalized === "transparent" ? undefined : "transparent")}
-          />
-        )}
-
-        <label className="adm-ri__picker" title={`Pick custom ${label.toLowerCase()}`}>
-          <input
-            type="color"
-            value={normalizePickerHex(value, "#0ca539")}
-            onChange={(e) => onChange(e.target.value, true)}
-            aria-label={`Custom ${label}`}
-          />
-          <span>Pick</span>
-        </label>
-      </div>
-    </div>
-  );
-}
-
 function ComponentStylePanel({
   tag,
   value,
+  pageColors,
+  disabled,
   onChange,
   onReset,
 }: {
   tag: LayerTag;
   value: ComponentStyleOverride;
+  pageColors: readonly string[];
+  disabled: boolean;
   onChange: (next: ComponentStyleOverride, coalesce?: boolean) => void;
   onReset: () => void;
 }) {
@@ -559,27 +458,35 @@ function ComponentStylePanel({
           </div>
         </div>
 
-        {/* Colors: Text, Highlight, Background, Border */}
-        <ColorSwatchControl
+        {/* Colors: Text, Highlight, Background, Border (Figma-style Libraries + Custom popover) */}
+        <FigmaColorControl
           label="Text Color"
           value={value.textColor ?? ""}
+          pageColors={pageColors}
+          disabled={disabled}
           onChange={(textColor, coalesce) => patch({ textColor }, coalesce)}
         />
-        <ColorSwatchControl
+        <FigmaColorControl
           label="Highlight Color"
           value={value.highlightColor ?? ""}
+          pageColors={pageColors}
+          disabled={disabled}
           onChange={(highlightColor, coalesce) => patch({ highlightColor }, coalesce)}
         />
-        <ColorSwatchControl
+        <FigmaColorControl
           label="Background Color"
           value={value.bgColor ?? ""}
           allowTransparent
+          pageColors={pageColors}
+          disabled={disabled}
           onChange={(bgColor, coalesce) => patch({ bgColor }, coalesce)}
         />
-        <ColorSwatchControl
+        <FigmaColorControl
           label="Border Color"
           value={value.borderColor ?? ""}
           allowTransparent
+          pageColors={pageColors}
+          disabled={disabled}
           onChange={(borderColor, coalesce) => patch({ borderColor }, coalesce)}
         />
 
@@ -926,6 +833,8 @@ export function RightInspector({
     () => (section ? extractSectionStructure(section) : { primary: [], groups: [], allNodes: [] }),
     [section],
   );
+
+  const pageColors = useMemo(() => extractPageColors(pageContent), [pageContent]);
 
   const focusedLayer: LayerNode | null = useMemo(() => {
     if (!section || !selectedObjectId) return null;
@@ -1407,6 +1316,8 @@ export function RightInspector({
               <ComponentStylePanel
                 tag={focusedLayer.tag}
                 value={getComponentStyle(section, focusedLayer.objectId)}
+                pageColors={pageColors}
+                disabled={locked}
                 onChange={(nextStyle, coalesce) =>
                   onUpdateComponentStyle(focusedLayer.objectId, nextStyle, coalesce)
                 }
