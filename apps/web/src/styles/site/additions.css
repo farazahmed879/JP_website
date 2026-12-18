@@ -244,6 +244,21 @@
   max-width: 100%;
 }
 
+/* Decoupled heading text node inside h2/h3 wrappers (keeps legacy `h2 span` eyebrow styles intact). */
+.jp-h-text {
+  display: block;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  color: inherit;
+  text-transform: inherit;
+  text-align: inherit;
+}
+
+.featuredServImg .contArea {
+  z-index: 2;
+}
+
 /* Edit preview only: pointer affordance on every click-to-inspect element. */
 main:has(.jp-pv-mark) [data-pv-object] {
   cursor: pointer;

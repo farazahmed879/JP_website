@@ -46,14 +46,22 @@ export function PageBanner({
           )}
           <div className={section.column}>
             <div className="servBanInfo">
-              {!title.omit && (
-                <h3 {...title.props}>
+              {((section.eyebrow && !eyebrow.omit) || !title.omit) && (
+                <h3>
                   {section.eyebrow && !eyebrow.omit && (
                     <>
                       <span {...eyebrow.props}>{section.eyebrow}</span>{" "}
                     </>
                   )}
-                  <Lines text={section.title} />
+                  {!title.omit && (
+                    <data
+                      value=""
+                      {...title.props}
+                      className={cx("jp-h-text", title.props.className)}
+                    >
+                      <Lines text={section.title} />
+                    </data>
+                  )}
                 </h3>
               )}
               {section.text && !text.omit && (

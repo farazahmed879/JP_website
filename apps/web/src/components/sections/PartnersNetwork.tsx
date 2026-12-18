@@ -1,5 +1,6 @@
 import type { SectionOf } from "@jp/schemas";
 import Link from "next/link";
+import { cx } from "@/lib/cx";
 import { inspectable } from "./componentStyle";
 import { InspectableImg } from "./InspectableImg";
 
@@ -32,10 +33,18 @@ export function PartnersNetwork({
         <div className="row">
           <div className="col-sm-7">
             <div className="globelInfo aos-init aos-animate" data-aos="fade-right">
-              {!heading.omit && (
-                <h2 {...heading.props}>
+              {(!eyebrow.omit || !heading.omit) && (
+                <h2>
                   {!eyebrow.omit && <span {...eyebrow.props}>{section.eyebrow}</span>}
-                  {section.heading}
+                  {!heading.omit && (
+                    <data
+                      value=""
+                      {...heading.props}
+                      className={cx("jp-h-text", heading.props.className)}
+                    >
+                      {section.heading}
+                    </data>
+                  )}
                 </h2>
               )}
               {!text.omit && <p {...text.props}>{section.text}</p>}

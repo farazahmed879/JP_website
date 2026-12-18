@@ -52,11 +52,26 @@ function Heading({
 }) {
   const h = inspectable(componentStyles, headingId, headingLabel, preview);
   const e = inspectable(componentStyles, eyebrowId, eyebrowLabel, preview);
-  if (h.omit) return null;
+  if (!children) {
+    if (e.omit) return null;
+    return (
+      <h2>
+        <span {...e.props}>{eyebrow}</span>
+      </h2>
+    );
+  }
+  if (e.omit && h.omit) return null;
   return (
-    <h2 {...h.props}>
+    <h2>
       {!e.omit && <span {...e.props}>{eyebrow}</span>}
-      {children ? <> {children}</> : null}
+      {!h.omit && (
+        <>
+          {" "}
+          <data value="" {...h.props} className={cx("jp-h-text", h.props.className)}>
+            {children}
+          </data>
+        </>
+      )}
     </h2>
   );
 }
@@ -114,21 +129,37 @@ export function ProductIntro({
                 { className: "touchSecureList" },
               );
               if (card.omit) return null;
+              const featTitle = inspectable(
+                section.componentStyles,
+                `feature-${i}-title`,
+                `Feature ${i + 1} Title`,
+                preview,
+              );
+              const featPoints = inspectable(
+                section.componentStyles,
+                `feature-${i}-points`,
+                `Feature ${i + 1} Points`,
+                preview,
+              );
               return (
                 <div key={feature.title + i} className="col-sm-4">
                   <div {...card.props}>
-                    <h3>
-                      <Img image={feature.icon} alt="" /> {feature.title}
-                    </h3>
-                    <ul>
-                      {spaced(
-                        feature.points.map((p) => (
-                          <li key={p}>
-                            <Icon name="check" /> {p}
-                          </li>
-                        )),
-                      )}
-                    </ul>
+                    {!featTitle.omit && (
+                      <h3 {...featTitle.props}>
+                        <Img image={feature.icon} alt="" /> {feature.title}
+                      </h3>
+                    )}
+                    {!featPoints.omit && (
+                      <ul {...featPoints.props}>
+                        {spaced(
+                          feature.points.map((p) => (
+                            <li key={p}>
+                              <Icon name="check" /> {p}
+                            </li>
+                          )),
+                        )}
+                      </ul>
+                    )}
                   </div>
                 </div>
               );
@@ -167,11 +198,20 @@ export function LogoRow({
                 </li>
               )}
               {spaced(
-                section.logos.map((logo, i) => (
-                  <li key={i}>
-                    <Img image={logo} alt="" />
-                  </li>
-                )),
+                section.logos.flatMap((logo, i) => {
+                  const item = inspectable(
+                    section.componentStyles,
+                    `logo-${i}`,
+                    `Logo ${i + 1}`,
+                    preview,
+                  );
+                  if (item.omit) return [];
+                  return [
+                    <li key={i} {...item.props}>
+                      <Img image={logo} alt="" />
+                    </li>,
+                  ];
+                }),
               )}
             </ul>
           </div>
@@ -340,7 +380,14 @@ export function FingerprintFeatures({
                 </p>
               )}
               {section.groups.map((group, i) => (
-                <FeatureGroup key={i} group={group} />
+                <FeatureGroup
+                  key={i}
+                  group={group}
+                  componentStyles={section.componentStyles}
+                  prefix={`group-${i}`}
+                  labelPrefix={`Group ${i + 1}`}
+                  preview={preview}
+                />
               ))}
             </div>
           </div>
@@ -350,11 +397,38 @@ export function FingerprintFeatures({
   );
 }
 
-function FeatureGroup({ group }: { group: { title?: string; items: IconItem[] } }) {
+function FeatureGroup({
+  group,
+  componentStyles,
+  prefix,
+  labelPrefix,
+  preview,
+}: {
+  group: { title?: string; items: IconItem[] };
+  componentStyles: ComponentStylesMap | undefined;
+  prefix: string;
+  labelPrefix: string;
+  preview: boolean;
+}) {
+  const titleBinding = group.title
+    ? inspectable(componentStyles, `${prefix}-title`, `${labelPrefix} Title`, preview)
+    : null;
+  const itemsBinding = inspectable(
+    componentStyles,
+    `${prefix}-items`,
+    `${labelPrefix} List`,
+    preview,
+  );
   return (
     <>
-      {group.title && <h6>{group.title}</h6>}
-      <IconList items={group.items} />
+      {group.title && titleBinding && !titleBinding.omit && (
+        <h6 {...titleBinding.props}>{group.title}</h6>
+      )}
+      {!itemsBinding.omit && (
+        <div {...itemsBinding.props}>
+          <IconList items={group.items} />
+        </div>
+      )}
     </>
   );
 }
@@ -368,6 +442,7 @@ export function FaceFeatures({
 }) {
   const text = inspectable(section.componentStyles, "text", "Body Copy", preview);
   const listTitle = inspectable(section.componentStyles, "listTitle", "List Title", preview);
+  const itemsBinding = inspectable(section.componentStyles, "items", "Feature List", preview);
   return (
     <section id={section.anchor} className="faceSec" style={backgroundStyle(section.background)}>
       <div className="container">
@@ -398,7 +473,11 @@ export function FaceFeatures({
           <div className="col-sm-5">
             <div className="faeList">
               {!listTitle.omit && <h6 {...listTitle.props}>{section.listTitle}</h6>}
-              <IconList items={section.items} />
+              {!itemsBinding.omit && (
+                <div {...itemsBinding.props}>
+                  <IconList items={section.items} />
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -475,10 +554,22 @@ export function OcrFeatures({
             />
           </div>
           <div className="col-sm-5">
-            <FeatureGroup group={section.features} />
+            <FeatureGroup
+              group={section.features}
+              componentStyles={section.componentStyles}
+              prefix="features"
+              labelPrefix="Features"
+              preview={preview}
+            />
           </div>
           <div className="col-sm-6">
-            <FeatureGroup group={section.technical} />
+            <FeatureGroup
+              group={section.technical}
+              componentStyles={section.componentStyles}
+              prefix="technical"
+              labelPrefix="Technical"
+              preview={preview}
+            />
           </div>
         </div>
         <div className="row">
@@ -488,10 +579,8 @@ export function OcrFeatures({
                 eyebrow={section.flowTitle}
                 componentStyles={section.componentStyles}
                 preview={preview}
-                headingId="flowTitle"
-                headingLabel="Flow Title"
-                eyebrowId="flowTitleEyebrow"
-                eyebrowLabel="Flow Title Label"
+                eyebrowId="flowTitle"
+                eyebrowLabel="Flow Title"
               />
               <InspectableImg
                 image={section.flowImage}
@@ -520,12 +609,26 @@ export function ProductStats({
   const renderedStats = section.stats.flatMap((stat, i) => {
     const item = inspectable(section.componentStyles, `stat-${i}`, `Stat ${i + 1}`, preview);
     if (item.omit) return [];
+    const statValue = inspectable(
+      section.componentStyles,
+      `stat-${i}-value`,
+      `Stat ${i + 1} Value`,
+      preview,
+    );
+    const statLabel = inspectable(
+      section.componentStyles,
+      `stat-${i}-label`,
+      `Stat ${i + 1} Label`,
+      preview,
+    );
     return [
       <li key={stat.value + stat.label + i} {...item.props}>
-        <h6>{stat.value}</h6>
-        <p>
-          <Lines text={stat.label} />
-        </p>
+        {!statValue.omit && <h6 {...statValue.props}>{stat.value}</h6>}
+        {!statLabel.omit && (
+          <p {...statLabel.props}>
+            <Lines text={stat.label} />
+          </p>
+        )}
       </li>,
     ];
   });
@@ -571,6 +674,7 @@ export function MarketGap({
   section: SectionOf<"marketGap">;
   preview?: boolean;
 }) {
+  const points = inspectable(section.componentStyles, "points", "Gap Points", preview);
   const quoteCard = inspectable(section.componentStyles, "quoteCard", "Quote Card", preview, {
     className: "whiteBox",
   });
@@ -593,22 +697,31 @@ export function MarketGap({
               >
                 {section.heading}
               </Heading>
-              <ul>
-                {spaced(
-                  section.points.map((p) => (
-                    <li key={p}>
-                      <Img image={section.bulletIcon} alt="" /> {p}
-                    </li>
-                  )),
-                )}
-              </ul>
+              {!points.omit && (
+                <ul {...points.props}>
+                  {spaced(
+                    section.points.map((p) => (
+                      <li key={p}>
+                        <Img image={section.bulletIcon} alt="" /> {p}
+                      </li>
+                    )),
+                  )}
+                </ul>
+              )}
             </div>
           </div>
           <div className="col-sm-6">
             {!quoteCard.omit && (
               <div {...quoteCard.props}>
                 <div className="topImg">
-                  <Img image={section.quoteImage} alt="" />{" "}
+                  <InspectableImg
+                    image={section.quoteImage}
+                    alt=""
+                    componentStyles={section.componentStyles}
+                    objectId="quoteImage"
+                    label="Quote Image"
+                    preview={preview}
+                  />{" "}
                 </div>
                 {!quoteTitle.omit && <h2 {...quoteTitle.props}>{section.quoteTitle}</h2>}
                 {!quoteText.omit && (
@@ -633,6 +746,20 @@ export function Purpose({
   preview?: boolean;
 }) {
   const text = inspectable(section.componentStyles, "text", "Body Copy", preview);
+  const renderedItems = section.items.flatMap((item, i) => {
+    const binding = inspectable(
+      section.componentStyles,
+      `item-${i}`,
+      `Highlight ${i + 1}`,
+      preview,
+    );
+    if (binding.omit) return [];
+    return [
+      <li key={i} {...binding.props}>
+        <Img image={item.icon} alt="" /> {item.label}
+      </li>,
+    ];
+  });
   return (
     <section id={section.anchor} className="purposeSec" style={backgroundStyle(section.background)}>
       <div className="container">
@@ -662,15 +789,7 @@ export function Purpose({
             </div>
           </div>
           <div className="col-sm-12">
-            <ul>
-              {spaced(
-                section.items.map((item, i) => (
-                  <li key={i}>
-                    <Img image={item.icon} alt="" /> {item.label}
-                  </li>
-                )),
-              )}
-            </ul>
+            <ul>{spaced(renderedItems)}</ul>
           </div>
         </div>
       </div>
@@ -695,6 +814,8 @@ function Box({
 }) {
   const card = inspectable(componentStyles, objectId, label, preview, { className: box.boxClass });
   if (card.omit) return null;
+  const boxTitle = inspectable(componentStyles, `${objectId}-title`, `${label} Title`, preview);
+  const boxText = inspectable(componentStyles, `${objectId}-text`, `${label} Copy`, preview);
   return (
     <div className={box.column}>
       <div {...card.props}>
@@ -703,14 +824,20 @@ function Box({
         </div>
         {box.title && (
           <div className="boxInfo">
-            <h4>
-              <Lines text={box.title} />
-            </h4>
-            {box.paragraphs.map((p, i) => (
-              <p key={i}>
-                <Rich text={p} />
-              </p>
-            ))}
+            {!boxTitle.omit && (
+              <h4 {...boxTitle.props}>
+                <Lines text={box.title} />
+              </h4>
+            )}
+            {!boxText.omit && (
+              <div {...boxText.props}>
+                {box.paragraphs.map((p, i) => (
+                  <p key={i}>
+                    <Rich text={p} />
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>

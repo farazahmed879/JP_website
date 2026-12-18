@@ -17,9 +17,7 @@ export function StoryValues({
   section: SectionOf<"storyValues">;
   preview?: boolean;
 }) {
-  const heading = inspectable(section.componentStyles, "heading", "Heading", preview, {
-    style: { textTransform: "none" },
-  });
+  const heading = inspectable(section.componentStyles, "heading", "Heading", preview);
   const eyebrow = inspectable(section.componentStyles, "eyebrow", "Eyebrow", preview);
   const text = inspectable(section.componentStyles, "text", "Story Copy", preview, {
     className: "mb-0",
@@ -31,9 +29,22 @@ export function StoryValues({
   const renderedValues = section.values.flatMap((value, i) => {
     const item = inspectable(section.componentStyles, `value-${i}`, `Value ${i + 1}`, preview);
     if (item.omit) return [];
+    const title = inspectable(
+      section.componentStyles,
+      `value-${i}-title`,
+      `Value ${i + 1} Title`,
+      preview,
+    );
+    const valText = inspectable(
+      section.componentStyles,
+      `value-${i}-text`,
+      `Value ${i + 1} Copy`,
+      preview,
+    );
     return [
       <li key={value.title + i} {...item.props}>
-        <Img image={value.icon} alt="" /> <h4>{value.title}</h4> <p>{value.text}</p>
+        <Img image={value.icon} alt="" /> {!title.omit && <h4 {...title.props}>{value.title}</h4>}{" "}
+        {!valText.omit && <p {...valText.props}>{value.text}</p>}
       </li>,
     ];
   });
@@ -46,10 +57,21 @@ export function StoryValues({
               <div className="row align-items-center">
                 <div className="col-sm-6">
                   <div className="infoBox">
-                    {!heading.omit && (
-                      <h2 {...heading.props}>
-                        {!eyebrow.omit && <span {...eyebrow.props}>{section.eyebrow}</span>}{" "}
-                        {section.heading}
+                    {(!eyebrow.omit || !heading.omit) && (
+                      <h2 style={{ textTransform: "none" }}>
+                        {!eyebrow.omit && <span {...eyebrow.props}>{section.eyebrow}</span>}
+                        {!heading.omit && (
+                          <>
+                            {" "}
+                            <data
+                              value=""
+                              {...heading.props}
+                              className={cx("jp-h-text", heading.props.className)}
+                            >
+                              {section.heading}
+                            </data>
+                          </>
+                        )}
                       </h2>
                     )}
                     {!text.omit && <p {...text.props}>{section.text}</p>}
@@ -102,13 +124,27 @@ export function Beliefs({
                       { className: "tabInfo" },
                     );
                     if (card.omit) return null;
+                    const itemTitle = inspectable(
+                      section.componentStyles,
+                      `item-${i}-title`,
+                      `Belief ${i + 1} Title`,
+                      preview,
+                    );
+                    const itemText = inspectable(
+                      section.componentStyles,
+                      `item-${i}-text`,
+                      `Belief ${i + 1} Copy`,
+                      preview,
+                    );
                     return (
                       <div key={i} className="col-sm-2">
                         <div {...card.props}>
-                          <h4>{item.title}</h4>
-                          <p>
-                            <Lines text={item.text} />
-                          </p>
+                          {!itemTitle.omit && <h4 {...itemTitle.props}>{item.title}</h4>}
+                          {!itemText.omit && (
+                            <p {...itemText.props}>
+                              <Lines text={item.text} />
+                            </p>
+                          )}
                         </div>
                       </div>
                     );
@@ -135,12 +171,23 @@ export function Principles({
   return (
     <section className="valuePrincipalSec">
       <div className="container">
-        {!heading.omit && (
+        {(!eyebrow.omit || !heading.omit) && (
           <div className="row">
             <div className="col-sm-12">
-              <h2 {...heading.props}>
-                {!eyebrow.omit && <span {...eyebrow.props}>{section.eyebrow}</span>}{" "}
-                <Lines text={section.heading} />
+              <h2>
+                {!eyebrow.omit && <span {...eyebrow.props}>{section.eyebrow}</span>}
+                {!heading.omit && (
+                  <>
+                    {" "}
+                    <data
+                      value=""
+                      {...heading.props}
+                      className={cx("jp-h-text", heading.props.className)}
+                    >
+                      <Lines text={section.heading} />
+                    </data>
+                  </>
+                )}
               </h2>
             </div>
           </div>
@@ -157,15 +204,29 @@ export function Principles({
                   { className: cx("valuPriciplBox", i === column.length - 1 && "mb-0") },
                 );
                 if (card.omit) return null;
+                const boxTitle = inspectable(
+                  section.componentStyles,
+                  `box-${c}-${i}-title`,
+                  `Principle ${c + 1}.${i + 1} Title`,
+                  preview,
+                );
+                const boxText = inspectable(
+                  section.componentStyles,
+                  `box-${c}-${i}-text`,
+                  `Principle ${c + 1}.${i + 1} Copy`,
+                  preview,
+                );
                 return (
                   <div key={box.title + i} {...card.props}>
-                    <h5>
-                      <i>
-                        <Img image={box.icon} alt="" size={{ width: 40, height: 40 }} />
-                      </i>{" "}
-                      {box.title}
-                    </h5>
-                    <p>{box.text}</p>
+                    {!boxTitle.omit && (
+                      <h5 {...boxTitle.props}>
+                        <i>
+                          <Img image={box.icon} alt="" size={{ width: 40, height: 40 }} />
+                        </i>{" "}
+                        {box.title}
+                      </h5>
+                    )}
+                    {!boxText.omit && <p {...boxText.props}>{box.text}</p>}
                   </div>
                 );
               })}
@@ -202,10 +263,21 @@ export function WhyWork({
         <div className="row">
           <div className="col-sm-6">
             <div className="whyWorkInfo">
-              {!heading.omit && (
-                <h2 {...heading.props}>
-                  {!eyebrow.omit && <span {...eyebrow.props}>{section.eyebrow}</span>}{" "}
-                  <Rich text={section.heading} tag="strong" />
+              {(!eyebrow.omit || !heading.omit) && (
+                <h2>
+                  {!eyebrow.omit && <span {...eyebrow.props}>{section.eyebrow}</span>}
+                  {!heading.omit && (
+                    <>
+                      {" "}
+                      <data
+                        value=""
+                        {...heading.props}
+                        className={cx("jp-h-text", heading.props.className)}
+                      >
+                        <Rich text={section.heading} tag="strong" />
+                      </data>
+                    </>
+                  )}
                 </h2>
               )}
               {!text.omit && <p {...text.props}>{section.text}</p>}
@@ -218,6 +290,10 @@ export function WhyWork({
                   <h3 {...accordionTitle.props}>{section.accordionTitle}</h3>
                 )}
                 <Accordion
+                  componentStyles={section.componentStyles}
+                  itemIdPrefix="whyWork-item"
+                  itemLabelPrefix="Item"
+                  preview={preview}
                   items={section.items.map((item) => ({
                     head: <h5>{item.title}</h5>,
                     body: <ul>{spaced(item.points.map((p) => <li key={p}>{p}</li>))}</ul>,
@@ -243,6 +319,7 @@ export function ServiceAccordion({
   const text = inspectable(section.componentStyles, "text", "Body Copy", preview, {
     style: { textTransform: "none" },
   });
+  const accordion = inspectable(section.componentStyles, "accordion", "Accordion", preview);
   return (
     <section className="borAccordianSec">
       <div className="container">
@@ -252,19 +329,27 @@ export function ServiceAccordion({
             {!text.omit && <p {...text.props}>{section.text}</p>}
           </div>
           <div className="col-sm-6 offset-1">
-            <Accordion
-              items={section.items.map((item) => ({
-                head: (
-                  <>
-                    <h5>
-                      <Img image={item.icon} alt="" /> {item.title}
-                    </h5>
-                    <p>{item.summary}</p>
-                  </>
-                ),
-                body: <ul>{spaced(item.points.map((p) => <li key={p}>{p}</li>))}</ul>,
-              }))}
-            />
+            {!accordion.omit && (
+              <div {...accordion.props}>
+                <Accordion
+                  componentStyles={section.componentStyles}
+                  itemIdPrefix="serviceAccordion-item"
+                  itemLabelPrefix="Track"
+                  preview={preview}
+                  items={section.items.map((item) => ({
+                    head: (
+                      <>
+                        <h5>
+                          <Img image={item.icon} alt="" /> {item.title}
+                        </h5>
+                        <p>{item.summary}</p>
+                      </>
+                    ),
+                    body: <ul>{spaced(item.points.map((p) => <li key={p}>{p}</li>))}</ul>,
+                  }))}
+                />
+              </div>
+            )}
           </div>
         </div>
       </div>

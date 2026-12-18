@@ -1240,6 +1240,9 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
     }
 
     case "productBanner": {
+      push("breadcrumb", "NOTE", "Breadcrumb", "Breadcrumb strip", {
+        fieldKeys: ["crumbs"],
+      });
       if (section.logo) {
         push("logo", "IMG", "Product Logo", fileLabel(section.logo), { fieldKeys: ["logo"] });
       }
@@ -1264,9 +1267,13 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
 
     case "serviceTabs": {
       push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
+      push("tabsNav", "CARD", "Tab List", "Service track tabs", { fieldKeys: ["tabs"] });
       asArray(section.tabs).forEach((tab, i) => {
         const n = i + 1;
         const tabName = cleanText(tab.label, `Tab ${n}`);
+        push(`tab-${i}-nav`, "BTN", `${tabName} Tab`, tabName, {
+          arrayItem: { prop: "tabs", index: i, subKeys: ["label", "icon", "activeIcon"] },
+        });
         push(`tab-${i}-heading`, "H2", `${tabName} Heading`, cleanText(tab.heading, tabName), {
           arrayItem: { prop: "tabs", index: i, subKeys: ["label", "heading"] },
         });
@@ -1345,8 +1352,15 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
         fieldKeys: ["valuesTitle"],
       });
       asArray(section.values).forEach((val, i) => {
-        push(`value-${i}`, "CARD", `Value ${i + 1}`, cleanText(val.title), {
+        const n = i + 1;
+        push(`value-${i}`, "CARD", `Value ${n}`, cleanText(val.title), {
           arrayItem: { prop: "values", index: i, subKeys: ["icon", "title", "text"] },
+        });
+        push(`value-${i}-title`, "H2", `Value ${n} Title`, cleanText(val.title), {
+          arrayItem: { prop: "values", index: i, subKeys: ["title"] },
+        });
+        push(`value-${i}-text`, "B1", `Value ${n} Copy`, cleanText(val.text), {
+          arrayItem: { prop: "values", index: i, subKeys: ["text"] },
         });
       });
       break;
@@ -1355,8 +1369,15 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
     case "beliefs": {
       push("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), { fieldKeys: ["eyebrow"] });
       asArray(section.items).forEach((item, i) => {
-        push(`item-${i}`, "CARD", `Belief ${i + 1}`, cleanText(item.title), {
+        const n = i + 1;
+        push(`item-${i}`, "CARD", `Belief ${n}`, cleanText(item.title), {
           arrayItem: { prop: "items", index: i, subKeys: ["title", "text"] },
+        });
+        push(`item-${i}-title`, "H2", `Belief ${n} Title`, cleanText(item.title), {
+          arrayItem: { prop: "items", index: i, subKeys: ["title"] },
+        });
+        push(`item-${i}-text`, "B1", `Belief ${n} Copy`, cleanText(item.text), {
+          arrayItem: { prop: "items", index: i, subKeys: ["text"] },
         });
       });
       break;
@@ -1376,6 +1397,34 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
                 subKeys: ["icon", "title", "text"],
               },
             });
+            push(
+              `box-${c}-${i}-title`,
+              "H2",
+              `Principle ${c + 1}.${i + 1} Title`,
+              cleanText(box.title),
+              {
+                nestedArrayItem: {
+                  prop: "columns",
+                  outerIndex: c,
+                  innerIndex: i,
+                  subKeys: ["title"],
+                },
+              },
+            );
+            push(
+              `box-${c}-${i}-text`,
+              "B1",
+              `Principle ${c + 1}.${i + 1} Copy`,
+              cleanText(box.text),
+              {
+                nestedArrayItem: {
+                  prop: "columns",
+                  outerIndex: c,
+                  innerIndex: i,
+                  subKeys: ["text"],
+                },
+              },
+            );
           });
         });
       }
@@ -1392,12 +1441,23 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
       push("accordionTitle", "H2", "Accordion Title", cleanText(section.accordionTitle), {
         fieldKeys: ["accordionTitle"],
       });
+      asArray(section.items).forEach((item, i) => {
+        push(`whyWork-item-${i}`, "CARD", `Item ${i + 1}`, cleanText(item.title), {
+          arrayItem: { prop: "items", index: i, subKeys: ["title", "points"] },
+        });
+      });
       break;
     }
 
     case "serviceAccordion": {
       push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
       push("text", "B1", "Body Copy", cleanText(section.text), { fieldKeys: ["text"] });
+      push("accordion", "CARD", "Accordion", "Service tracks", { fieldKeys: ["items"] });
+      asArray(section.items).forEach((item, i) => {
+        push(`serviceAccordion-item-${i}`, "CARD", `Track ${i + 1}`, cleanText(item.title), {
+          arrayItem: { prop: "items", index: i, subKeys: ["icon", "title", "summary", "points"] },
+        });
+      });
       break;
     }
 
@@ -1409,8 +1469,15 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
         push("image", "IMG", "Product Image", fileLabel(section.image), { fieldKeys: ["image"] });
       }
       asArray(section.features).forEach((feat, i) => {
-        push(`feature-${i}`, "CARD", `Feature ${i + 1}`, cleanText(feat.title), {
+        const n = i + 1;
+        push(`feature-${i}`, "CARD", `Feature ${n}`, cleanText(feat.title), {
           arrayItem: { prop: "features", index: i, subKeys: ["icon", "title", "points"] },
+        });
+        push(`feature-${i}-title`, "H2", `Feature ${n} Title`, cleanText(feat.title), {
+          arrayItem: { prop: "features", index: i, subKeys: ["title"] },
+        });
+        push(`feature-${i}-points`, "CARD", `Feature ${n} Points`, "Bullet list", {
+          arrayItem: { prop: "features", index: i, subKeys: ["points"] },
         });
       });
       if (cleanText(section.note)) {
@@ -1421,6 +1488,11 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
 
     case "logoRow": {
       push("title", "H2", "Row Title", cleanText(section.title), { fieldKeys: ["title"] });
+      asArray(section.logos).forEach((logo, i) => {
+        push(`logo-${i}`, "IMG", `Logo ${i + 1}`, fileLabel(logo, `Logo ${i + 1}`), {
+          fieldKeys: ["logos"],
+        });
+      });
       break;
     }
 
@@ -1464,6 +1536,17 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
       push("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), { fieldKeys: ["eyebrow"] });
       push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
       push("text", "B1", "Body Copy", cleanText(section.text), { fieldKeys: ["text"] });
+      asArray(section.groups).forEach((grp, i) => {
+        const n = i + 1;
+        if (cleanText(grp.title)) {
+          push(`group-${i}-title`, "H2", `Group ${n} Title`, cleanText(grp.title), {
+            arrayItem: { prop: "groups", index: i, subKeys: ["title"] },
+          });
+        }
+        push(`group-${i}-items`, "CARD", `Group ${n} List`, "Feature items", {
+          arrayItem: { prop: "groups", index: i, subKeys: ["items"] },
+        });
+      });
       break;
     }
 
@@ -1474,6 +1557,9 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
       push("text", "B1", "Body Copy", cleanText(section.text), { fieldKeys: ["text"] });
       push("listTitle", "NOTE", "List Title", cleanText(section.listTitle), {
         fieldKeys: ["listTitle"],
+      });
+      push("items", "CARD", "Feature List", "Capability items", {
+        fieldKeys: ["items"],
       });
       break;
     }
@@ -1489,8 +1575,23 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
       push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
       push("text", "B1", "Body Copy", cleanText(section.text), { fieldKeys: ["text"] });
       push("image", "IMG", "Feature Image", fileLabel(section.image), { fieldKeys: ["image"] });
-      push("flowTitleEyebrow", "PILL", "Flow Label", cleanText(section.flowTitle), {
-        fieldKeys: ["flowTitle"],
+      const featGrp = section.features as { title?: unknown } | undefined;
+      if (cleanText(featGrp?.title)) {
+        push("features-title", "H2", "Features Title", cleanText(featGrp?.title), {
+          fieldKeys: ["features"],
+        });
+      }
+      push("features-items", "CARD", "Features List", "OCR feature items", {
+        fieldKeys: ["features"],
+      });
+      const techGrp = section.technical as { title?: unknown } | undefined;
+      if (cleanText(techGrp?.title)) {
+        push("technical-title", "H2", "Technical Title", cleanText(techGrp?.title), {
+          fieldKeys: ["technical"],
+        });
+      }
+      push("technical-items", "CARD", "Technical List", "Technical capability items", {
+        fieldKeys: ["technical"],
       });
       push("flowTitle", "H2", "Flow Title", cleanText(section.flowTitle), {
         fieldKeys: ["flowTitle"],
@@ -1507,10 +1608,17 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
       push("text", "B1", "Body Copy", cleanText(section.text), { fieldKeys: ["text"] });
       push("image", "IMG", "Showcase Image", fileLabel(section.image), { fieldKeys: ["image"] });
       asArray(section.stats).forEach((stat, i) => {
+        const n = i + 1;
         const val = cleanText(stat.value);
         const lbl = cleanText(stat.label);
-        push(`stat-${i}`, "CARD", `Stat ${i + 1}`, [val, lbl].filter(Boolean).join(" · "), {
+        push(`stat-${i}`, "CARD", `Stat ${n}`, [val, lbl].filter(Boolean).join(" · "), {
           arrayItem: { prop: "stats", index: i, subKeys: ["value", "label"] },
+        });
+        push(`stat-${i}-value`, "H2", `Stat ${n} Value`, val, {
+          arrayItem: { prop: "stats", index: i, subKeys: ["value"] },
+        });
+        push(`stat-${i}-label`, "B1", `Stat ${n} Label`, lbl, {
+          arrayItem: { prop: "stats", index: i, subKeys: ["label"] },
         });
       });
       break;
@@ -1519,8 +1627,12 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
     case "marketGap": {
       push("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), { fieldKeys: ["eyebrow"] });
       push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
+      push("points", "CARD", "Gap Points", "Bullet points", { fieldKeys: ["points"] });
       push("quoteCard", "CARD", "Quote Card", cleanText(section.quoteTitle, "Callout"), {
         fieldKeys: ["quoteImage", "quoteTitle", "quoteText"],
+      });
+      push("quoteImage", "IMG", "Quote Image", fileLabel(section.quoteImage), {
+        fieldKeys: ["quoteImage"],
       });
       push("quoteTitle", "H2", "Quote Title", cleanText(section.quoteTitle), {
         fieldKeys: ["quoteTitle"],
@@ -1536,6 +1648,11 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
       push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
       push("text", "B1", "Body Copy", cleanText(section.text), { fieldKeys: ["text"] });
       push("image", "IMG", "Overview Image", fileLabel(section.image), { fieldKeys: ["image"] });
+      asArray(section.items).forEach((item, i) => {
+        push(`item-${i}`, "CARD", `Highlight ${i + 1}`, cleanText(item.label), {
+          arrayItem: { prop: "items", index: i, subKeys: ["icon", "label"] },
+        });
+      });
       break;
     }
 
@@ -1544,14 +1661,32 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
       push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
       push("text", "B1", "Body Copy", cleanText(section.text), { fieldKeys: ["text"] });
       asArray(section.boxes).forEach((box, i) => {
-        push(`box-${i}`, "CARD", `Benefit Box ${i + 1}`, cleanText(box.title, "Visual tile"), {
+        const n = i + 1;
+        push(`box-${i}`, "CARD", `Benefit Box ${n}`, cleanText(box.title, "Visual tile"), {
           arrayItem: { prop: "boxes", index: i, subKeys: ["image", "title", "paragraphs"] },
         });
+        if (cleanText(box.title)) {
+          push(`box-${i}-title`, "H2", `Benefit ${n} Title`, cleanText(box.title), {
+            arrayItem: { prop: "boxes", index: i, subKeys: ["title"] },
+          });
+          push(`box-${i}-text`, "B1", `Benefit ${n} Copy`, "Benefit paragraphs", {
+            arrayItem: { prop: "boxes", index: i, subKeys: ["paragraphs"] },
+          });
+        }
       });
       asArray(section.halfBoxes).forEach((box, i) => {
-        push(`halfBox-${i}`, "CARD", `Half Box ${i + 1}`, cleanText(box.title, "Feature tile"), {
+        const n = i + 1;
+        push(`halfBox-${i}`, "CARD", `Half Box ${n}`, cleanText(box.title, "Feature tile"), {
           arrayItem: { prop: "halfBoxes", index: i, subKeys: ["image", "title", "paragraphs"] },
         });
+        if (cleanText(box.title)) {
+          push(`halfBox-${i}-title`, "H2", `Half Box ${n} Title`, cleanText(box.title), {
+            arrayItem: { prop: "halfBoxes", index: i, subKeys: ["title"] },
+          });
+          push(`halfBox-${i}-text`, "B1", `Half Box ${n} Copy`, "Feature paragraphs", {
+            arrayItem: { prop: "halfBoxes", index: i, subKeys: ["paragraphs"] },
+          });
+        }
       });
       break;
     }
@@ -1801,6 +1936,9 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
       pushPrimary("heading", "H2", "Heading", cleanText(section.heading), {
         fieldKeys: ["heading"],
       });
+      pushPrimary("tabsNav", "CARD", "Tab List", "Service track tabs", {
+        fieldKeys: ["tabs"],
+      });
       const tabs = asArray(section.tabs);
       pushGroup({
         prop: "tabs",
@@ -1823,6 +1961,15 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
               },
             },
             children: [
+              {
+                objectId: `tab-${i}-nav`,
+                tag: "BTN",
+                label: `${tabName} Tab`,
+                preview: tabName,
+                binding: {
+                  arrayItem: { prop: "tabs", index: i, subKeys: ["label", "icon", "activeIcon"] },
+                },
+              },
               {
                 objectId: `tab-${i}-heading`,
                 tag: "H2",
@@ -2024,14 +2171,35 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
       pushGroup({
         prop: "values",
         label: "Core Values",
-        items: vals.map((val, i) => ({
-          objectId: `value-${i}`,
-          index: i,
-          label: `Value ${i + 1}`,
-          preview: cleanText(val.title, `Value ${i + 1}`),
-          hasDomObject: true,
-          binding: { arrayItem: { prop: "values", index: i, subKeys: ["icon", "title", "text"] } },
-        })),
+        items: vals.map((val, i) => {
+          const n = i + 1;
+          return {
+            objectId: `value-${i}`,
+            index: i,
+            label: `Value ${n}`,
+            preview: cleanText(val.title, `Value ${n}`),
+            hasDomObject: true,
+            binding: {
+              arrayItem: { prop: "values", index: i, subKeys: ["icon", "title", "text"] },
+            },
+            children: [
+              {
+                objectId: `value-${i}-title`,
+                tag: "H2",
+                label: `Value ${n} Title`,
+                preview: cleanText(val.title, `Value ${n}`),
+                binding: { arrayItem: { prop: "values", index: i, subKeys: ["title"] } },
+              },
+              {
+                objectId: `value-${i}-text`,
+                tag: "B1",
+                label: `Value ${n} Copy`,
+                preview: cleanText(val.text),
+                binding: { arrayItem: { prop: "values", index: i, subKeys: ["text"] } },
+              },
+            ],
+          };
+        }),
         createItem: (idx) => ({
           icon: asset("/assets/images/about-green-icon1-w.png", 28, 28),
           title: `Value ${idx + 1}`,
@@ -2049,14 +2217,33 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
       pushGroup({
         prop: "items",
         label: "Belief Cards",
-        items: items.map((item, i) => ({
-          objectId: `item-${i}`,
-          index: i,
-          label: `Belief ${i + 1}`,
-          preview: cleanText(item.title, `Belief ${i + 1}`),
-          hasDomObject: true,
-          binding: { arrayItem: { prop: "items", index: i, subKeys: ["title", "text"] } },
-        })),
+        items: items.map((item, i) => {
+          const n = i + 1;
+          return {
+            objectId: `item-${i}`,
+            index: i,
+            label: `Belief ${n}`,
+            preview: cleanText(item.title, `Belief ${n}`),
+            hasDomObject: true,
+            binding: { arrayItem: { prop: "items", index: i, subKeys: ["title", "text"] } },
+            children: [
+              {
+                objectId: `item-${i}-title`,
+                tag: "H2",
+                label: `Belief ${n} Title`,
+                preview: cleanText(item.title, `Belief ${n}`),
+                binding: { arrayItem: { prop: "items", index: i, subKeys: ["title"] } },
+              },
+              {
+                objectId: `item-${i}-text`,
+                tag: "B1",
+                label: `Belief ${n} Copy`,
+                preview: cleanText(item.text),
+                binding: { arrayItem: { prop: "items", index: i, subKeys: ["text"] } },
+              },
+            ],
+          };
+        }),
         createItem: (idx) => ({
           title: `Belief ${idx + 1}`,
           text: "Concise statement explaining this shared principle.",
@@ -2112,16 +2299,35 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
         pushGroup({
           prop: "features",
           label: "Feature Cards",
-          items: features.map((feat, i) => ({
-            objectId: `feature-${i}`,
-            index: i,
-            label: `Feature ${i + 1}`,
-            preview: cleanText(feat.title, `Feature ${i + 1}`),
-            hasDomObject: true,
-            binding: {
-              arrayItem: { prop: "features", index: i, subKeys: ["icon", "title", "points"] },
-            },
-          })),
+          items: features.map((feat, i) => {
+            const n = i + 1;
+            return {
+              objectId: `feature-${i}`,
+              index: i,
+              label: `Feature ${n}`,
+              preview: cleanText(feat.title, `Feature ${n}`),
+              hasDomObject: true,
+              binding: {
+                arrayItem: { prop: "features", index: i, subKeys: ["icon", "title", "points"] },
+              },
+              children: [
+                {
+                  objectId: `feature-${i}-title`,
+                  tag: "H2",
+                  label: `Feature ${n} Title`,
+                  preview: cleanText(feat.title, `Feature ${n}`),
+                  binding: { arrayItem: { prop: "features", index: i, subKeys: ["title"] } },
+                },
+                {
+                  objectId: `feature-${i}-points`,
+                  tag: "CARD",
+                  label: `Feature ${n} Points`,
+                  preview: "Bullet list",
+                  binding: { arrayItem: { prop: "features", index: i, subKeys: ["points"] } },
+                },
+              ],
+            };
+          }),
           createItem: (idx) => ({
             icon: asset("/assets/images/touchless-images/icon-security01.png", 40, 40),
             title: `Feature ${idx + 1}`,
@@ -2148,15 +2354,32 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
         prop: "stats",
         label: "Impact Metrics",
         items: stats.map((stat, i) => {
+          const n = i + 1;
           const val = cleanText(stat.value);
           const lbl = cleanText(stat.label);
           return {
             objectId: `stat-${i}`,
             index: i,
-            label: `Stat ${i + 1}`,
-            preview: [val, lbl].filter(Boolean).join(" — ") || `Stat ${i + 1}`,
+            label: `Stat ${n}`,
+            preview: [val, lbl].filter(Boolean).join(" — ") || `Stat ${n}`,
             hasDomObject: true,
             binding: { arrayItem: { prop: "stats", index: i, subKeys: ["value", "label"] } },
+            children: [
+              {
+                objectId: `stat-${i}-value`,
+                tag: "H2",
+                label: `Stat ${n} Value`,
+                preview: val,
+                binding: { arrayItem: { prop: "stats", index: i, subKeys: ["value"] } },
+              },
+              {
+                objectId: `stat-${i}-label`,
+                tag: "B1",
+                label: `Stat ${n} Label`,
+                preview: lbl,
+                binding: { arrayItem: { prop: "stats", index: i, subKeys: ["label"] } },
+              },
+            ],
           };
         }),
         createItem: () => ({ value: "99%", label: "Reliability\nTarget" }),
@@ -2176,16 +2399,39 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
       pushGroup({
         prop: "boxes",
         label: "Benefit Boxes",
-        items: boxes.map((box, i) => ({
-          objectId: `box-${i}`,
-          index: i,
-          label: `Benefit ${i + 1}`,
-          preview: cleanText(box.title, `Visual Tile ${i + 1}`),
-          hasDomObject: true,
-          binding: {
-            arrayItem: { prop: "boxes", index: i, subKeys: ["image", "title", "paragraphs"] },
-          },
-        })),
+        items: boxes.map((box, i) => {
+          const n = i + 1;
+          return {
+            objectId: `box-${i}`,
+            index: i,
+            label: `Benefit ${n}`,
+            preview: cleanText(box.title, `Visual Tile ${n}`),
+            hasDomObject: true,
+            binding: {
+              arrayItem: { prop: "boxes", index: i, subKeys: ["image", "title", "paragraphs"] },
+            },
+            ...(cleanText(box.title)
+              ? {
+                  children: [
+                    {
+                      objectId: `box-${i}-title`,
+                      tag: "H2",
+                      label: `Benefit ${n} Title`,
+                      preview: cleanText(box.title),
+                      binding: { arrayItem: { prop: "boxes", index: i, subKeys: ["title"] } },
+                    },
+                    {
+                      objectId: `box-${i}-text`,
+                      tag: "B1",
+                      label: `Benefit ${n} Copy`,
+                      preview: "Benefit paragraphs",
+                      binding: { arrayItem: { prop: "boxes", index: i, subKeys: ["paragraphs"] } },
+                    },
+                  ],
+                }
+              : {}),
+          };
+        }),
         createItem: (idx) => ({
           column: "col-sm-6",
           boxClass: "pmsBox-1",
@@ -2198,16 +2444,41 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
       pushGroup({
         prop: "halfBoxes",
         label: "Half-Width Boxes",
-        items: halfBoxes.map((box, i) => ({
-          objectId: `halfBox-${i}`,
-          index: i,
-          label: `Half Box ${i + 1}`,
-          preview: cleanText(box.title, `Feature Tile ${i + 1}`),
-          hasDomObject: true,
-          binding: {
-            arrayItem: { prop: "halfBoxes", index: i, subKeys: ["image", "title", "paragraphs"] },
-          },
-        })),
+        items: halfBoxes.map((box, i) => {
+          const n = i + 1;
+          return {
+            objectId: `halfBox-${i}`,
+            index: i,
+            label: `Half Box ${n}`,
+            preview: cleanText(box.title, `Feature Tile ${n}`),
+            hasDomObject: true,
+            binding: {
+              arrayItem: { prop: "halfBoxes", index: i, subKeys: ["image", "title", "paragraphs"] },
+            },
+            ...(cleanText(box.title)
+              ? {
+                  children: [
+                    {
+                      objectId: `halfBox-${i}-title`,
+                      tag: "H2",
+                      label: `Half Box ${n} Title`,
+                      preview: cleanText(box.title),
+                      binding: { arrayItem: { prop: "halfBoxes", index: i, subKeys: ["title"] } },
+                    },
+                    {
+                      objectId: `halfBox-${i}-text`,
+                      tag: "B1",
+                      label: `Half Box ${n} Copy`,
+                      preview: "Feature paragraphs",
+                      binding: {
+                        arrayItem: { prop: "halfBoxes", index: i, subKeys: ["paragraphs"] },
+                      },
+                    },
+                  ],
+                }
+              : {}),
+          };
+        }),
         createItem: (idx) => ({
           column: "col-sm-6",
           boxClass: "pmsHalfBoxArea",
@@ -2254,6 +2525,9 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
         fieldKeys: ["heading"],
       });
       pushPrimary("text", "B1", "Body Copy", cleanText(section.text), { fieldKeys: ["text"] });
+      pushPrimary("accordion", "CARD", "Accordion", cleanText(section.accordionTitle, "Items"), {
+        fieldKeys: ["accordionTitle", "items"],
+      });
       pushPrimary("accordionTitle", "H2", "Accordion Title", cleanText(section.accordionTitle), {
         fieldKeys: ["accordionTitle"],
       });
@@ -2266,7 +2540,7 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
           index: i,
           label: `Item ${i + 1}`,
           preview: cleanText(item.title, `Item ${i + 1}`),
-          hasDomObject: false,
+          hasDomObject: true,
           binding: { arrayItem: { prop: "items", index: i, subKeys: ["title", "points"] } },
         })),
         createItem: (idx) => ({
@@ -2282,6 +2556,9 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
         fieldKeys: ["heading"],
       });
       pushPrimary("text", "B1", "Body Copy", cleanText(section.text), { fieldKeys: ["text"] });
+      pushPrimary("accordion", "CARD", "Accordion", "Service tracks", {
+        fieldKeys: ["items"],
+      });
       const items = asArray(section.items);
       pushGroup({
         prop: "items",
@@ -2291,7 +2568,7 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
           index: i,
           label: `Track ${i + 1}`,
           preview: cleanText(item.title, `Track ${i + 1}`),
-          hasDomObject: false,
+          hasDomObject: true,
           binding: {
             arrayItem: { prop: "items", index: i, subKeys: ["icon", "title", "summary", "points"] },
           },

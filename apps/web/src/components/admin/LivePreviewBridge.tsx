@@ -213,7 +213,7 @@ function applyStylePatch(el: HTMLElement, override: ComponentStyleOverride) {
   if (st["--jp-cs-border"]) el.style.setProperty("--jp-cs-border", String(st["--jp-cs-border"]));
 }
 
-/** If `objectId` targets a specific slide or tab, switch that slider/tab into view first. */
+/** If `objectId` targets a specific slide, service tab, or accordion item, reveal it first. */
 function revealTargetContext(marker: Element, objectId: string | null) {
   if (!objectId) return;
   const slideMatch = /^slide-(\d+)/.exec(objectId);
@@ -223,6 +223,27 @@ function revealTargetContext(marker: Element, objectId: string | null) {
       const slider = root.matches(".slick-slider") ? root : root.querySelector(".slick-slider");
       if (slider) {
         slider.dispatchEvent(new CustomEvent("jp-pv-goto", { detail: slideIdx }));
+      }
+    }
+    return;
+  }
+  const tabMatch = /^tab-(\d+)/.exec(objectId);
+  if (tabMatch) {
+    const tabIdx = Number(tabMatch[1]);
+    for (const root of sectionElements(marker)) {
+      if (root.id === "expertSolSec") {
+        root.dispatchEvent(new CustomEvent("jp-pv-tab", { detail: tabIdx }));
+      }
+    }
+    return;
+  }
+  const accMatch = /^(?:whyWork|serviceAccordion)-item-(\d+)/.exec(objectId);
+  if (accMatch) {
+    const accIdx = Number(accMatch[1]);
+    for (const root of sectionElements(marker)) {
+      const acc = root.querySelector(".borAccor");
+      if (acc) {
+        acc.dispatchEvent(new CustomEvent("jp-pv-open-acc", { detail: accIdx }));
       }
     }
   }
@@ -507,8 +528,12 @@ export function LivePreviewBridge() {
         send({ type: "jp-pv-pick", index: -1 });
         return;
       }
-      // Suppress navigation, form submission, and popup modals while inspecting components.
-      if (
+      // Suppress navigation, form submission, and popup modals while inspecting components,
+      // but allow interactive ServiceTabs links (#tabs-nav) to switch tabs cleanly as they pick.
+      if (target?.closest?.("#tabs-nav a")) {
+        e.preventDefault();
+        window.setTimeout(scheduleRedraw, 80);
+      } else if (
         target?.closest?.(
           "a, button, input, select, textarea, .generalFormBtn, .partnerFormBtn, .JoinOurTeamBtn",
         )

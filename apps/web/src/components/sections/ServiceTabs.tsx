@@ -25,7 +25,20 @@ export function ServiceTabs({
   const keys = useMemo(() => section.tabs.map((t) => t.key), [section.tabs]);
   const [active, setActive, syncTab] = useQueryTab(keys, keys[0] ?? "", "expertSolSec");
   const panels = useRef<Record<string, HTMLDivElement | null>>({});
+  const sectionRef = useRef<HTMLElement>(null);
   const first = useRef(true);
+
+  useEffect(() => {
+    const root = sectionRef.current;
+    if (!root) return;
+    const onTabEvent = (e: Event) => {
+      const idx = (e as CustomEvent<number>).detail;
+      const targetKey = typeof idx === "number" ? keys[idx] : undefined;
+      if (targetKey) setActive(targetKey);
+    };
+    root.addEventListener("jp-pv-tab", onTabEvent);
+    return () => root.removeEventListener("jp-pv-tab", onTabEvent);
+  }, [keys, setActive]);
 
   useEffect(() => {
     if (first.current) {
@@ -38,43 +51,50 @@ export function ServiceTabs({
     }
   }, [active]);
 
-  const heading = inspectable(section.componentStyles, "heading", "Section Heading", preview, {
+  const heading = inspectable(section.componentStyles, "heading", "Heading", preview, {
     className: "text-center",
+  });
+  const tabsNav = inspectable(section.componentStyles, "tabsNav", "Tab List", preview, {
+    className: "expLeftList",
   });
 
   return (
-    <section id="expertSolSec" className="expertSolSec">
+    <section ref={sectionRef} id="expertSolSec" className="expertSolSec">
       <div className="container">
         {!heading.omit && <h2 {...heading.props}>{section.heading}</h2>}
         <div className="row tabBgArea">
           <div className="col-sm-3 d-flex flex-column">
-            <div className="expLeftList">
-              <ul id="tabs-nav" role="tablist">
-                {spaced(
-                  section.tabs.map((tab) => (
-                    <li
-                      key={tab.key}
-                      role="presentation"
-                      className={tab.key === active ? "active" : undefined}
-                    >
-                      <a
-                        href={`#${tab.key}`}
-                        role="tab"
-                        aria-selected={tab.key === active}
-                        aria-controls={tab.key}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          setActive(tab.key);
-                        }}
+            {!tabsNav.omit && (
+              <div {...tabsNav.props}>
+                <ul id="tabs-nav" role="tablist">
+                  {spaced(
+                    section.tabs.map((tab, i) => (
+                      <li
+                        key={tab.key}
+                        role="presentation"
+                        className={tab.key === active ? "active" : undefined}
                       >
-                        <Img image={tab.icon} alt="" />{" "}
-                        <Img image={tab.activeIcon} alt="" className="activeImg" /> {tab.label}
-                      </a>
-                    </li>
-                  )),
-                )}
-              </ul>
-            </div>
+                        <a
+                          href={`#${tab.key}`}
+                          role="tab"
+                          aria-selected={tab.key === active}
+                          aria-controls={tab.key}
+                          data-pv-object={`tab-${i}-nav`}
+                          data-pv-label={`${tab.label} Tab`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setActive(tab.key);
+                          }}
+                        >
+                          <Img image={tab.icon} alt="" />{" "}
+                          <Img image={tab.activeIcon} alt="" className="activeImg" /> {tab.label}
+                        </a>
+                      </li>
+                    )),
+                  )}
+                </ul>
+              </div>
+            )}
           </div>
           <div className="col-sm-9">
             <div id="tabs-content" className="expDtl">

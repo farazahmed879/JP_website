@@ -72,23 +72,53 @@ export async function CaseStudies({
                   { className: cx("post-single-list", i === 0 && "tabPad0") },
                 );
                 if (card.omit) return null;
+                const client = inspectable(
+                  section.componentStyles,
+                  `study-${i}-client`,
+                  `Case Study ${i + 1} Client`,
+                  preview,
+                );
+                const title = inspectable(
+                  section.componentStyles,
+                  `study-${i}-title`,
+                  `Case Study ${i + 1} Title`,
+                  preview,
+                );
+                const summary = inspectable(
+                  section.componentStyles,
+                  `study-${i}-summary`,
+                  `Case Study ${i + 1} Summary`,
+                  preview,
+                );
+                const link = inspectable(
+                  section.componentStyles,
+                  `study-${i}-link`,
+                  `Case Study ${i + 1} Link`,
+                  preview,
+                );
                 return (
                   <div key={study.id} className="col-sm-4">
                     <div {...card.props}>
                       <div className="postImgArea">
-                        <h6>
-                          <Lines text={study.client} />
-                        </h6>
+                        {!client.omit && (
+                          <h6 {...client.props}>
+                            <Lines text={study.client} />
+                          </h6>
+                        )}
                         <Img image={study.image} alt="" />
                       </div>
                       <div className="postInfo">
-                        <h4>
-                          <Lines text={study.title} />
-                        </h4>
-                        <p>{study.summary}</p>
-                        <a href={study.pdfUrl} target="_blank" rel="noopener">
-                          View Casestudy <Icon name="chevron-right" />
-                        </a>
+                        {!title.omit && (
+                          <h4 {...title.props}>
+                            <Lines text={study.title} />
+                          </h4>
+                        )}
+                        {!summary.omit && <p {...summary.props}>{study.summary}</p>}
+                        {!link.omit && (
+                          <a href={study.pdfUrl} target="_blank" rel="noopener" {...link.props}>
+                            View Casestudy <Icon name="chevron-right" />
+                          </a>
+                        )}
                       </div>
                     </div>
                   </div>

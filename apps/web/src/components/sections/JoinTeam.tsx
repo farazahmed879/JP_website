@@ -1,6 +1,7 @@
 import type { SectionOf } from "@jp/schemas";
 import { backgroundStyle } from "@/lib/background";
 import { Icon } from "@/components/ui/Icon";
+import { cx } from "@/lib/cx";
 import { inspectable } from "./componentStyle";
 
 /** "Join Our Team" half image section (.halfSec.home); the button opens the career popup. */
@@ -28,10 +29,18 @@ export function JoinTeam({
           <div className="col-sm-6">
             <div className="leftContectArea">
               <div>
-                {!heading.omit && (
-                  <h2 data-aos="fade-right" {...heading.props}>
+                {(!eyebrow.omit || !heading.omit) && (
+                  <h2 data-aos="fade-right">
                     {!eyebrow.omit && <span {...eyebrow.props}>{section.eyebrow}</span>}
-                    {section.heading}
+                    {!heading.omit && (
+                      <data
+                        value=""
+                        {...heading.props}
+                        className={cx("jp-h-text", heading.props.className)}
+                      >
+                        {section.heading}
+                      </data>
+                    )}
                   </h2>
                 )}
                 {!text.omit && (

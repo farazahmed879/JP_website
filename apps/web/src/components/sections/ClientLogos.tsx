@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { Img } from "@/components/ui/Img";
 import { Marquee } from "@/components/ui/Marquee";
 import { getClientLogos } from "@/content";
+import { cx } from "@/lib/cx";
 import { inspectable } from "./componentStyle";
 
 /**
@@ -25,9 +26,7 @@ export async function ClientLogos({
     "--jp-logo-h": `${slider?.logoHeight ?? 48}px`,
     "--jp-logo-h-mobile": `${slider?.mobileLogoHeight ?? 36}px`,
   } as CSSProperties;
-  const heading = inspectable(section.componentStyles, "heading", "Section Heading", preview, {
-    className: "text-center",
-  });
+  const heading = inspectable(section.componentStyles, "heading", "Heading", preview);
   const eyebrow = inspectable(section.componentStyles, "eyebrow", "Eyebrow", preview);
   const strip = inspectable(section.componentStyles, "slider", "Logo Strip", preview, {
     className: "logoSlider",
@@ -36,11 +35,22 @@ export async function ClientLogos({
     <section className="gientSec" style={sizes}>
       <div className="container-fluid">
         <div className="row">
-          {!heading.omit && (
+          {(!eyebrow.omit || !heading.omit) && (
             <div className="col-12">
-              <h2 {...heading.props}>
-                {!eyebrow.omit && <span {...eyebrow.props}>{section.eyebrow}</span>}{" "}
-                {section.heading}
+              <h2 className="text-center">
+                {!eyebrow.omit && <span {...eyebrow.props}>{section.eyebrow}</span>}
+                {!heading.omit && (
+                  <>
+                    {" "}
+                    <data
+                      value=""
+                      {...heading.props}
+                      className={cx("jp-h-text", heading.props.className)}
+                    >
+                      {section.heading}
+                    </data>
+                  </>
+                )}
               </h2>
             </div>
           )}

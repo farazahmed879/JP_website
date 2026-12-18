@@ -18,26 +18,31 @@ export function ProductBanner({
   // The banner image is the page's largest paint; start loading it before the CSS is parsed.
   preload(section.background, { as: "image", fetchPriority: "high" });
   const last = section.crumbs.length - 1;
+  const breadcrumb = inspectable(section.componentStyles, "breadcrumb", "Breadcrumb", preview);
   const eyebrow = inspectable(section.componentStyles, "eyebrow", "Eyebrow", preview);
   const title = inspectable(section.componentStyles, "title", "Banner Title", preview);
   const byline = inspectable(section.componentStyles, "byline", "Byline", preview);
   return (
     <>
-      <section className="whiteBreadCrum">
-        <div className="container">
-          <div className="row">
-            <div className="col-sm-12">
-              <Breadcrumb
-                items={section.crumbs.map((label, i) => ({
-                  label,
-                  href: path,
-                  active: i === last,
-                }))}
-              />
+      {!breadcrumb.omit && (
+        <section className="whiteBreadCrum">
+          <div className="container">
+            <div className="row">
+              <div className="col-sm-12">
+                <div {...breadcrumb.props}>
+                  <Breadcrumb
+                    items={section.crumbs.map((label, i) => ({
+                      label,
+                      href: path,
+                      active: i === last,
+                    }))}
+                  />
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
       <section
         className={cx("servBanner", section.variant)}
         style={{ backgroundImage: `url(${section.background})` }}
