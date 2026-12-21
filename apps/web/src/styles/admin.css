@@ -3642,10 +3642,35 @@ textarea.adm-input {
 }
 
 .adm-lp__seccard > .adm-lp__sec {
-  min-height: 34px;
-  padding: 4px 5px;
+  min-height: 36px;
+  padding: 5px 6px;
   border: 0;
   border-radius: 0;
+  align-items: center;
+}
+
+.adm-lp__seccard > .adm-lp__sec .adm-lp__grip,
+.adm-lp__seccard > .adm-lp__sec .adm-lp__chev,
+.adm-lp__seccard > .adm-lp__sec .adm-lp__sec-main {
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.adm-lp__seccard > .adm-lp__sec .adm-lp__sec-main {
+  display: flex;
+}
+
+.adm-lp__seccard > .adm-lp__sec .adm-lp__chev-icon,
+.adm-lp__seccard > .adm-lp__sec .adm-lp__sec-name,
+.adm-lp__seccard > .adm-lp__sec .adm-lp__count {
+  line-height: 1;
+}
+
+.adm-lp__seccard > .adm-lp__sec .adm-lp__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .adm-lp__seccard.is-active > .adm-lp__sec {
@@ -6680,12 +6705,16 @@ fieldset.adm-lock:disabled {
   border-radius: 999px;
   background: var(--adm-surface);
   color: var(--adm-brand-dark);
-  font: 700 13px/1 var(--adm-font);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  line-height: 0;
   cursor: pointer;
   box-shadow: 0 2px 6px rgb(12 165 57 / 0.2);
+}
+
+.adm-lp__between-btn svg {
+  display: block;
 }
 
 .adm-lp__between-btn:hover {

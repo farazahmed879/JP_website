@@ -691,7 +691,14 @@ export function LeftPanel({
                           aria-hidden="true"
                           title="Drag to reorder section"
                         >
-                          ⋮⋮
+                          <svg viewBox="0 0 8 12" width="8" height="12" aria-hidden="true">
+                            <circle cx="2" cy="2.5" r="1" fill="currentColor" />
+                            <circle cx="6" cy="2.5" r="1" fill="currentColor" />
+                            <circle cx="2" cy="6" r="1" fill="currentColor" />
+                            <circle cx="6" cy="6" r="1" fill="currentColor" />
+                            <circle cx="2" cy="9.5" r="1" fill="currentColor" />
+                            <circle cx="6" cy="9.5" r="1" fill="currentColor" />
+                          </svg>
                         </span>
                       )}
                       <button
@@ -1607,7 +1614,14 @@ export function LeftPanel({
                         title={`Insert section between #${index + 1} and #${index + 2}`}
                         aria-label={`Insert section after section ${index + 1}`}
                       >
-                        +
+                        <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
+                          <path
+                            d="M6 2.25v7.5M2.25 6h7.5"
+                            stroke="currentColor"
+                            strokeWidth="1.75"
+                            strokeLinecap="round"
+                          />
+                        </svg>
                       </button>
                     </li>
                   )}
