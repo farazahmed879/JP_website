@@ -3,7 +3,12 @@
 import type { ComponentStyleOverride } from "@jp/schemas";
 import { type CSSProperties, useEffect, useRef } from "react";
 import { resolveComponentStyle } from "@/components/sections/componentStyle";
-import { layoutCss, safeKey } from "@/components/sections/responsiveCss";
+import {
+  groupStyleCss,
+  isGroupObjectId,
+  layoutCss,
+  safeKey,
+} from "@/components/sections/responsiveCss";
 
 /**
  * Runs inside the live preview iframe. Talks to the page editor (same origin only):
@@ -25,6 +30,16 @@ export type PreviewMessage =
       index: number;
       objectId: string;
       style: ComponentStyleOverride;
+    }
+  | { type: "jp-pv-drag-over"; x: number; y: number; label: string }
+  | { type: "jp-pv-drag-leave" }
+  | { type: "jp-pv-drag-drop"; x: number; y: number; presetId: string }
+  | {
+      type: "jp-pv-drop-component";
+      presetId: string;
+      index: number;
+      targetObjectId?: string;
+      position: "before" | "after";
     }
   | { type: "jp-pv-ready" };
 
@@ -157,6 +172,70 @@ function allObjectsInSection(marker: Element, objectId: string): HTMLElement[] {
  * Explicitly skips off-screen `.slick-cloned` / `[inert]` slides so HeroSlider selection never
  * locks onto an off-screen cloned slide.
  */
+function groupBox(marker: Element, groupObjectId: string): RectBox | null {
+  const key = groupObjectId.slice("__group__:".length);
+  const label =
+    key === "row"
+      ? "Header & Media Row"
+      : key === "col"
+        ? "Content & Actions"
+        : key === "txt"
+          ? "Text Group"
+          : key.charAt(0).toUpperCase() + key.slice(1);
+
+  const ids =
+    key === "txt"
+      ? ["eyebrow", "heading", "subheading", "text"]
+      : key === "col"
+        ? ["eyebrow", "heading", "subheading", "text", "cta", "cta2", "form"]
+        : key === "row"
+          ? ["eyebrow", "heading", "subheading", "text", "cta", "cta2", "image", "img", "photo"]
+          : [];
+
+  const els: Element[] = [];
+  if (ids.length > 0) {
+    for (const id of ids) {
+      const found = findObjectInSection(marker, id);
+      if (found) els.push(found);
+    }
+  } else {
+    for (const root of sectionElements(marker)) {
+      const groupEl = root.querySelector(`[data-pv-group="${safeKey(key)}"]`);
+      if (groupEl) {
+        els.push(groupEl);
+        break;
+      }
+      const prefixMatches = root.querySelectorAll(`[data-pv-object^="${CSS.escape(key)}."]`);
+      for (const m of prefixMatches) {
+        if (!m.closest(".slick-cloned, [inert]")) els.push(m);
+      }
+    }
+  }
+
+  let top = Infinity;
+  let left = Infinity;
+  let bottom = -Infinity;
+  let right = -Infinity;
+  for (const el of els) {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) continue;
+    top = Math.min(top, r.top);
+    left = Math.min(left, r.left);
+    bottom = Math.max(bottom, r.bottom);
+    right = Math.max(right, r.right);
+  }
+  if (!Number.isFinite(top)) return sectionBox(marker);
+  const pad = 4;
+  return {
+    top: top - pad,
+    left: left - pad,
+    width: Math.max(0, right - left + pad * 2),
+    height: Math.max(0, bottom - top + pad * 2),
+    label,
+    isObject: true,
+  };
+}
+
 function findObjectInSection(marker: Element, objectId: string): Element | null {
   const candidates = allObjectsInSection(marker, objectId);
   if (candidates.length === 0) return null;
@@ -423,8 +502,12 @@ export function LivePreviewBridge() {
         const marker = markerFor(sel.index);
         if (marker) {
           if (sel.objectId) {
-            const objEl = findObjectInSection(marker, sel.objectId);
-            pickRect = objEl ? objectBox(objEl) : sectionBox(marker);
+            if (isGroupObjectId(sel.objectId)) {
+              pickRect = groupBox(marker, sel.objectId);
+            } else {
+              const objEl = findObjectInSection(marker, sel.objectId);
+              pickRect = objEl ? objectBox(objEl) : sectionBox(marker);
+            }
           } else {
             pickRect = sectionBox(marker);
           }
@@ -479,6 +562,19 @@ export function LivePreviewBridge() {
           }
           return;
         }
+        if (isGroupObjectId(e.data.objectId)) {
+          const wrap = marker.nextElementSibling;
+          const secKey = wrap?.getAttribute("data-jp-sec");
+          if (wrap instanceof HTMLElement && secKey) {
+            const key = `${e.data.index}__${safeKey(e.data.objectId)}`;
+            const css = groupStyleCss(secKey, e.data.objectId, e.data.style, true);
+            if (css) liveRules.set(key, css);
+            else liveRules.delete(key);
+            liveStyle.textContent = [...liveRules.values()].join("\n");
+            scheduleRedraw();
+          }
+          return;
+        }
         const targets = allObjectsInSection(marker, e.data.objectId);
         for (const el of targets) applyStylePatch(el, e.data.style);
         patchLayout(targets, e.data.index, e.data.objectId, e.data.style);
@@ -499,6 +595,16 @@ export function LivePreviewBridge() {
           window.requestAnimationFrame(() => {
             redraw();
             if (!shouldScroll) return;
+            if (next.objectId && isGroupObjectId(next.objectId)) {
+              const gBox = groupBox(marker, next.objectId);
+              if (gBox) {
+                window.scrollTo({
+                  top: Math.max(0, gBox.top + window.scrollY - 120),
+                  behavior: "smooth",
+                });
+                return;
+              }
+            }
             const objEl = next.objectId ? findObjectInSection(marker, next.objectId) : null;
             if (objEl) {
               const r = objEl.getBoundingClientRect();

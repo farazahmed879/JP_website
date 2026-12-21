@@ -8,6 +8,7 @@ import {
   COMPONENT_CATEGORIES,
   type ComponentCategory,
 } from "./componentCatalog";
+import type { CustomTemplateEntry } from "./customTemplates";
 import {
   BLOCK_CATALOG,
   BLOCK_CATEGORIES,
@@ -126,6 +127,9 @@ export function LeftPanel({
   onRemoveExtraItem,
   onInsertBlock,
   onInsertComponent,
+  customTemplates = [],
+  onInsertCustomTemplate,
+  onDeleteCustomTemplate,
   onComponentDragState,
   pageErrorCount,
   sectionErrorCount,
@@ -167,6 +171,9 @@ export function LeftPanel({
   onRemoveExtraItem: (sectionIndex: number, itemId: string) => void;
   onInsertBlock: (type: string) => void;
   onInsertComponent: (presetId: string) => void;
+  customTemplates?: readonly CustomTemplateEntry[];
+  onInsertCustomTemplate?: (entry: CustomTemplateEntry) => void;
+  onDeleteCustomTemplate?: (id: string) => void;
   onComponentDragState?: (drag: { id: string; label: string } | null) => void;
   pageErrorCount: number;
   sectionErrorCount: (index: number) => number;
@@ -341,6 +348,62 @@ export function LeftPanel({
         <div className="adm-lp__scroll">
           {blocksMode === "templates" ? (
             <>
+              {customTemplates.length > 0 &&
+                (() => {
+                  const q = blockQuery.trim().toLowerCase();
+                  const matchingCustom = q
+                    ? customTemplates.filter(
+                        (t) =>
+                          t.name.toLowerCase().includes(q) || t.baseLabel.toLowerCase().includes(q),
+                      )
+                    : customTemplates;
+                  if (matchingCustom.length === 0) return null;
+                  return (
+                    <div className="adm-lp__cat">
+                      <div className="adm-lp__cat-head">
+                        <span className="adm-lp__chev-icon is-open" aria-hidden="true">
+                          ▸
+                        </span>
+                        <span className="adm-lp__cat-name">Custom Templates</span>
+                        <span className="adm-lp__cat-count">{matchingCustom.length}</span>
+                      </div>
+                      <div className="adm-lp__cat-list">
+                        {matchingCustom.map((tpl) => (
+                          <div key={tpl.id} className="adm-lp__tplrow">
+                            <button
+                              type="button"
+                              className="adm-lp__block"
+                              onClick={() => onInsertCustomTemplate?.(tpl)}
+                              title={`Insert ${tpl.name}`}
+                            >
+                              <div className="adm-lp__block-top">
+                                <span className="adm-lp__tag adm-lp__tag--pill">
+                                  v{tpl.version}
+                                </span>
+                                <span className="adm-lp__block-name">{tpl.name}</span>
+                                <span className="adm-lp__block-plus" aria-hidden="true">
+                                  +
+                                </span>
+                              </div>
+                              <p className="adm-lp__block-desc">Customized from {tpl.baseLabel}</p>
+                            </button>
+                            {onDeleteCustomTemplate && (
+                              <button
+                                type="button"
+                                className="adm-lp__tpldel"
+                                onClick={() => onDeleteCustomTemplate(tpl.id)}
+                                title={`Delete ${tpl.name}`}
+                                aria-label={`Delete ${tpl.name}`}
+                              >
+                                ✕
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
               {BLOCK_CATEGORIES.map((category) => {
                 const items = filteredCatalog.filter((b) => b.category === category);
                 if (items.length === 0) return null;
@@ -940,21 +1003,41 @@ export function LeftPanel({
                             const fRowOpen = !collapsedFrames.has(fRowKey);
                             const fColOpen = !collapsedFrames.has(fColKey);
                             const fTxtOpen = !collapsedFrames.has(fTxtKey);
+                            const isRowSelected =
+                              selectedSection === index && selectedObjectId === "__group__:row";
+                            const isColSelected =
+                              selectedSection === index && selectedObjectId === "__group__:col";
+                            const isTxtSelected =
+                              selectedSection === index && selectedObjectId === "__group__:txt";
 
                             const textGroupEl = (
-                              <div className="adm-lp__frame">
-                                <button
-                                  type="button"
-                                  className="adm-lp__framehead"
-                                  onClick={() => toggleFrame(fTxtKey)}
-                                  aria-expanded={fTxtOpen}
-                                >
-                                  <span className={cx("adm-lp__chev-icon", fTxtOpen && "is-open")}>
-                                    ▸
-                                  </span>
-                                  <span className="adm-lp__framename">Text Group</span>
-                                  <span className="adm-lp__framecnt">{textNodes.length}</span>
-                                </button>
+                              <div className={cx("adm-lp__frame", isTxtSelected && "is-active")}>
+                                <div className="adm-lp__framebar">
+                                  <button
+                                    type="button"
+                                    className="adm-lp__framechev"
+                                    onClick={() => toggleFrame(fTxtKey)}
+                                    aria-expanded={fTxtOpen}
+                                    aria-label={
+                                      fTxtOpen ? "Collapse Text Group" : "Expand Text Group"
+                                    }
+                                  >
+                                    <span
+                                      className={cx("adm-lp__chev-icon", fTxtOpen && "is-open")}
+                                    >
+                                      ▸
+                                    </span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="adm-lp__framepick"
+                                    onClick={() => onSelectLayer(index, "__group__:txt")}
+                                    title="Select Text Group to adjust padding, gap & styling"
+                                  >
+                                    <span className="adm-lp__framename">Text Group</span>
+                                    <span className="adm-lp__framecnt">{textNodes.length}</span>
+                                  </button>
+                                </div>
                                 {fTxtOpen && (
                                   <div className="adm-lp__complist">
                                     {textNodes.map(renderLayerCard)}
@@ -965,23 +1048,39 @@ export function LeftPanel({
 
                             const contentColEl =
                               actionNodes.length > 0 ? (
-                                <div className="adm-lp__frame">
-                                  <button
-                                    type="button"
-                                    className="adm-lp__framehead"
-                                    onClick={() => toggleFrame(fColKey)}
-                                    aria-expanded={fColOpen}
-                                  >
-                                    <span
-                                      className={cx("adm-lp__chev-icon", fColOpen && "is-open")}
+                                <div className={cx("adm-lp__frame", isColSelected && "is-active")}>
+                                  <div className="adm-lp__framebar">
+                                    <button
+                                      type="button"
+                                      className="adm-lp__framechev"
+                                      onClick={() => toggleFrame(fColKey)}
+                                      aria-expanded={fColOpen}
+                                      aria-label={
+                                        fColOpen
+                                          ? "Collapse Content & Actions"
+                                          : "Expand Content & Actions"
+                                      }
                                     >
-                                      ▸
-                                    </span>
-                                    <span className="adm-lp__framename">Content &amp; Actions</span>
-                                    <span className="adm-lp__framecnt">
-                                      {textNodes.length + actionNodes.length}
-                                    </span>
-                                  </button>
+                                      <span
+                                        className={cx("adm-lp__chev-icon", fColOpen && "is-open")}
+                                      >
+                                        ▸
+                                      </span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="adm-lp__framepick"
+                                      onClick={() => onSelectLayer(index, "__group__:col")}
+                                      title="Select Content & Actions group to adjust padding, gap & styling"
+                                    >
+                                      <span className="adm-lp__framename">
+                                        Content &amp; Actions
+                                      </span>
+                                      <span className="adm-lp__framecnt">
+                                        {textNodes.length + actionNodes.length}
+                                      </span>
+                                    </button>
+                                  </div>
                                   {fColOpen && (
                                     <div className="adm-lp__framebody">
                                       {textGroupEl}
@@ -998,25 +1097,46 @@ export function LeftPanel({
                             return (
                               <div className="adm-lp__framebody">
                                 {mediaNodes.length > 0 ? (
-                                  <div className="adm-lp__frame adm-lp__frame--outer">
-                                    <button
-                                      type="button"
-                                      className="adm-lp__framehead"
-                                      onClick={() => toggleFrame(fRowKey)}
-                                      aria-expanded={fRowOpen}
-                                    >
-                                      <span
-                                        className={cx("adm-lp__chev-icon", fRowOpen && "is-open")}
+                                  <div
+                                    className={cx(
+                                      "adm-lp__frame adm-lp__frame--outer",
+                                      isRowSelected && "is-active",
+                                    )}
+                                  >
+                                    <div className="adm-lp__framebar">
+                                      <button
+                                        type="button"
+                                        className="adm-lp__framechev"
+                                        onClick={() => toggleFrame(fRowKey)}
+                                        aria-expanded={fRowOpen}
+                                        aria-label={
+                                          fRowOpen
+                                            ? "Collapse Header & Media Row"
+                                            : "Expand Header & Media Row"
+                                        }
                                       >
-                                        ▸
-                                      </span>
-                                      <span className="adm-lp__framename">
-                                        Header &amp; Media Row
-                                      </span>
-                                      <span className="adm-lp__framecnt">
-                                        {textNodes.length + actionNodes.length + mediaNodes.length}
-                                      </span>
-                                    </button>
+                                        <span
+                                          className={cx("adm-lp__chev-icon", fRowOpen && "is-open")}
+                                        >
+                                          ▸
+                                        </span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="adm-lp__framepick"
+                                        onClick={() => onSelectLayer(index, "__group__:row")}
+                                        title="Select Header & Media Row to adjust padding, gap & styling"
+                                      >
+                                        <span className="adm-lp__framename">
+                                          Header &amp; Media Row
+                                        </span>
+                                        <span className="adm-lp__framecnt">
+                                          {textNodes.length +
+                                            actionNodes.length +
+                                            mediaNodes.length}
+                                        </span>
+                                      </button>
+                                    </div>
                                     {fRowOpen && (
                                       <div className="adm-lp__framebody">
                                         {contentColEl}
@@ -1039,418 +1159,450 @@ export function LeftPanel({
                           })()}
 
                         {/* Nested Array Groups (HERO SLIDES, PILLAR CARDS, PRACTICE CARDS...) */}
-                        {st.groups.map((group) => (
-                          <div key={group.prop} className="adm-lp__group">
-                            <div className="adm-lp__grouphead">
-                              <span className="adm-lp__grouplabel">
-                                {group.label} ({group.items.length})
-                              </span>
-                              <div className="adm-lp__groupactions">
-                                {st.primary.length > 0 && (
-                                  <>
-                                    <button
-                                      type="button"
-                                      className="adm-lp__tool"
-                                      title={`Move ${group.label} up in section`}
-                                      aria-label={`Move ${group.label} up`}
-                                      onClick={() => {
-                                        const ids = [
-                                          ...st.primary.map((n) => n.objectId),
-                                          ...st.groups.map((g) => g.prop),
-                                        ];
-                                        const current = Array.isArray(section.layerOrder)
-                                          ? (section.layerOrder as string[])
-                                          : ids;
-                                        const merged = [
-                                          ...current.filter((id) => ids.includes(id)),
-                                          ...ids.filter((id) => !current.includes(id)),
-                                        ];
-                                        const idx = merged.indexOf(group.prop);
-                                        if (idx > 0) {
-                                          const next = [...merged];
-                                          [next[idx - 1], next[idx]] = [next[idx]!, next[idx - 1]!];
-                                          onReorderSectionLayers(index, next);
-                                        }
-                                      }}
-                                    >
-                                      ↑
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="adm-lp__tool"
-                                      title={`Move ${group.label} down in section`}
-                                      aria-label={`Move ${group.label} down`}
-                                      onClick={() => {
-                                        const ids = [
-                                          ...st.primary.map((n) => n.objectId),
-                                          ...st.groups.map((g) => g.prop),
-                                        ];
-                                        const current = Array.isArray(section.layerOrder)
-                                          ? (section.layerOrder as string[])
-                                          : ids;
-                                        const merged = [
-                                          ...current.filter((id) => ids.includes(id)),
-                                          ...ids.filter((id) => !current.includes(id)),
-                                        ];
-                                        const idx = merged.indexOf(group.prop);
-                                        if (idx >= 0 && idx < merged.length - 1) {
-                                          const next = [...merged];
-                                          [next[idx], next[idx + 1]] = [next[idx + 1]!, next[idx]!];
-                                          onReorderSectionLayers(index, next);
-                                        }
-                                      }}
-                                    >
-                                      ↓
-                                    </button>
-                                  </>
-                                )}
+                        {st.groups.map((group) => {
+                          const groupObjId = `__group__:${group.prop}`;
+                          const isGroupActive =
+                            selectedSection === index && selectedObjectId === groupObjId;
+                          return (
+                            <div
+                              key={group.prop}
+                              className={cx("adm-lp__group", isGroupActive && "is-active")}
+                            >
+                              <div
+                                className={cx("adm-lp__grouphead", isGroupActive && "is-active")}
+                              >
                                 <button
                                   type="button"
-                                  className="adm-lp__groupadd"
-                                  onClick={() => {
-                                    const nextIdx = group.items.length;
-                                    const item = group.createItem(nextIdx);
-                                    const prefix =
-                                      group.prop === "slides"
-                                        ? "slide"
-                                        : group.prop === "pillars"
-                                          ? "pillar"
-                                          : group.prop === "clients"
-                                            ? "client"
-                                            : group.prop === "cards"
-                                              ? "card"
-                                              : group.prop === "values"
-                                                ? "value"
-                                                : group.prop === "features"
-                                                  ? "feature"
-                                                  : group.prop === "stats"
-                                                    ? "stat"
-                                                    : group.prop === "boxes"
-                                                      ? "box"
-                                                      : group.prop === "halfBoxes"
-                                                        ? "halfBox"
-                                                        : group.prop === "tabs"
-                                                          ? `tab-${nextIdx}-heading`
-                                                          : "item";
-                                    const nextObjectId =
-                                      group.prop === "tabs"
-                                        ? `tab-${nextIdx}-heading`
-                                        : group.prop === "items" && section.type === "customBlock"
-                                          ? String(item.id ?? `item-${nextIdx}`)
-                                          : `${prefix}-${nextIdx}`;
-                                    onAddArrayItem(index, group.prop, item, nextObjectId);
-                                  }}
-                                  title={`Add item to ${group.label}`}
+                                  className="adm-lp__grouppick"
+                                  onClick={() => onSelectLayer(index, groupObjId)}
+                                  title={`Select ${group.label} group to adjust padding, gap & styling`}
                                 >
-                                  + Add
+                                  <span className="adm-lp__grouplabel">
+                                    {group.label} ({group.items.length})
+                                  </span>
                                 </button>
-                              </div>
-                            </div>
-
-                            {group.items.length === 0 ? (
-                              <p className="adm-lp__groupempty">Empty list</p>
-                            ) : (
-                              <div className="adm-lp__complist">
-                                {group.items.map((item) => {
-                                  const itemKey = `${section.id}:${group.prop}:${item.index}`;
-                                  const hasSub = Boolean(item.children?.length);
-                                  const hasActiveSub = Boolean(
-                                    selectedSection === index &&
-                                    item.children?.some((c) => c.objectId === selectedObjectId),
-                                  );
-                                  const isItemActive =
-                                    selectedSection === index && selectedObjectId === item.objectId;
-                                  const isItemExpanded =
-                                    hasSub && (expandedItems.has(itemKey) || hasActiveSub);
-                                  const itemHidden =
-                                    item.hasDomObject && isLayerHidden(section, item.objectId);
-                                  const canDragArr = group.items.length > 1;
-                                  const isArrDragging =
-                                    arrDrag?.sectionIndex === index &&
-                                    arrDrag.prop === group.prop &&
-                                    arrDrag.index === item.index;
-                                  const isArrDropBefore =
-                                    arrDrag?.sectionIndex === index &&
-                                    arrDrag.prop === group.prop &&
-                                    arrDrag.index !== item.index &&
-                                    arrDrop?.sectionIndex === index &&
-                                    arrDrop.prop === group.prop &&
-                                    arrDrop.index === item.index &&
-                                    arrDrop.position === "before";
-                                  const isArrDropAfter =
-                                    arrDrag?.sectionIndex === index &&
-                                    arrDrag.prop === group.prop &&
-                                    arrDrag.index !== item.index &&
-                                    arrDrop?.sectionIndex === index &&
-                                    arrDrop.prop === group.prop &&
-                                    arrDrop.index === item.index &&
-                                    arrDrop.position === "after";
-
-                                  return (
-                                    <div key={itemKey} className="adm-lp__itemwrap">
-                                      <div
-                                        draggable={canDragArr}
-                                        onDragStart={(e) => {
-                                          e.stopPropagation();
-                                          setArrDrag({
-                                            sectionIndex: index,
-                                            prop: group.prop,
-                                            index: item.index,
-                                          });
-                                          e.dataTransfer.effectAllowed = "move";
-                                          e.dataTransfer.setData("text/plain", String(item.index));
-                                        }}
-                                        onDragOver={(e) => {
-                                          if (
-                                            !arrDrag ||
-                                            arrDrag.sectionIndex !== index ||
-                                            arrDrag.prop !== group.prop
-                                          ) {
-                                            return;
+                                <div className="adm-lp__groupactions">
+                                  {st.primary.length > 0 && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        className="adm-lp__tool"
+                                        title={`Move ${group.label} up in section`}
+                                        aria-label={`Move ${group.label} up`}
+                                        onClick={() => {
+                                          const ids = [
+                                            ...st.primary.map((n) => n.objectId),
+                                            ...st.groups.map((g) => g.prop),
+                                          ];
+                                          const current = Array.isArray(section.layerOrder)
+                                            ? (section.layerOrder as string[])
+                                            : ids;
+                                          const merged = [
+                                            ...current.filter((id) => ids.includes(id)),
+                                            ...ids.filter((id) => !current.includes(id)),
+                                          ];
+                                          const idx = merged.indexOf(group.prop);
+                                          if (idx > 0) {
+                                            const next = [...merged];
+                                            [next[idx - 1], next[idx]] = [
+                                              next[idx]!,
+                                              next[idx - 1]!,
+                                            ];
+                                            onReorderSectionLayers(index, next);
                                           }
-                                          e.preventDefault();
-                                          e.stopPropagation();
-                                          e.dataTransfer.dropEffect = "move";
-                                          const rect = e.currentTarget.getBoundingClientRect();
-                                          const position =
-                                            e.clientY < rect.top + rect.height / 2
-                                              ? "before"
-                                              : "after";
-                                          if (
-                                            arrDrop?.index !== item.index ||
-                                            arrDrop.position !== position
-                                          ) {
-                                            setArrDrop({
+                                        }}
+                                      >
+                                        ↑
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="adm-lp__tool"
+                                        title={`Move ${group.label} down in section`}
+                                        aria-label={`Move ${group.label} down`}
+                                        onClick={() => {
+                                          const ids = [
+                                            ...st.primary.map((n) => n.objectId),
+                                            ...st.groups.map((g) => g.prop),
+                                          ];
+                                          const current = Array.isArray(section.layerOrder)
+                                            ? (section.layerOrder as string[])
+                                            : ids;
+                                          const merged = [
+                                            ...current.filter((id) => ids.includes(id)),
+                                            ...ids.filter((id) => !current.includes(id)),
+                                          ];
+                                          const idx = merged.indexOf(group.prop);
+                                          if (idx >= 0 && idx < merged.length - 1) {
+                                            const next = [...merged];
+                                            [next[idx], next[idx + 1]] = [
+                                              next[idx + 1]!,
+                                              next[idx]!,
+                                            ];
+                                            onReorderSectionLayers(index, next);
+                                          }
+                                        }}
+                                      >
+                                        ↓
+                                      </button>
+                                    </>
+                                  )}
+                                  <button
+                                    type="button"
+                                    className="adm-lp__groupadd"
+                                    onClick={() => {
+                                      const nextIdx = group.items.length;
+                                      const item = group.createItem(nextIdx);
+                                      const prefix =
+                                        group.prop === "slides"
+                                          ? "slide"
+                                          : group.prop === "pillars"
+                                            ? "pillar"
+                                            : group.prop === "clients"
+                                              ? "client"
+                                              : group.prop === "cards"
+                                                ? "card"
+                                                : group.prop === "values"
+                                                  ? "value"
+                                                  : group.prop === "features"
+                                                    ? "feature"
+                                                    : group.prop === "stats"
+                                                      ? "stat"
+                                                      : group.prop === "boxes"
+                                                        ? "box"
+                                                        : group.prop === "halfBoxes"
+                                                          ? "halfBox"
+                                                          : group.prop === "tabs"
+                                                            ? `tab-${nextIdx}-heading`
+                                                            : "item";
+                                      const nextObjectId =
+                                        group.prop === "tabs"
+                                          ? `tab-${nextIdx}-heading`
+                                          : group.prop === "items" && section.type === "customBlock"
+                                            ? String(item.id ?? `item-${nextIdx}`)
+                                            : `${prefix}-${nextIdx}`;
+                                      onAddArrayItem(index, group.prop, item, nextObjectId);
+                                    }}
+                                    title={`Add item to ${group.label}`}
+                                  >
+                                    + Add
+                                  </button>
+                                </div>
+                              </div>
+
+                              {group.items.length === 0 ? (
+                                <p className="adm-lp__groupempty">Empty list</p>
+                              ) : (
+                                <div className="adm-lp__complist">
+                                  {group.items.map((item) => {
+                                    const itemKey = `${section.id}:${group.prop}:${item.index}`;
+                                    const hasSub = Boolean(item.children?.length);
+                                    const hasActiveSub = Boolean(
+                                      selectedSection === index &&
+                                      item.children?.some((c) => c.objectId === selectedObjectId),
+                                    );
+                                    const isItemActive =
+                                      selectedSection === index &&
+                                      selectedObjectId === item.objectId;
+                                    const isItemExpanded =
+                                      hasSub && (expandedItems.has(itemKey) || hasActiveSub);
+                                    const itemHidden =
+                                      item.hasDomObject && isLayerHidden(section, item.objectId);
+                                    const canDragArr = group.items.length > 1;
+                                    const isArrDragging =
+                                      arrDrag?.sectionIndex === index &&
+                                      arrDrag.prop === group.prop &&
+                                      arrDrag.index === item.index;
+                                    const isArrDropBefore =
+                                      arrDrag?.sectionIndex === index &&
+                                      arrDrag.prop === group.prop &&
+                                      arrDrag.index !== item.index &&
+                                      arrDrop?.sectionIndex === index &&
+                                      arrDrop.prop === group.prop &&
+                                      arrDrop.index === item.index &&
+                                      arrDrop.position === "before";
+                                    const isArrDropAfter =
+                                      arrDrag?.sectionIndex === index &&
+                                      arrDrag.prop === group.prop &&
+                                      arrDrag.index !== item.index &&
+                                      arrDrop?.sectionIndex === index &&
+                                      arrDrop.prop === group.prop &&
+                                      arrDrop.index === item.index &&
+                                      arrDrop.position === "after";
+
+                                    return (
+                                      <div key={itemKey} className="adm-lp__itemwrap">
+                                        <div
+                                          draggable={canDragArr}
+                                          onDragStart={(e) => {
+                                            e.stopPropagation();
+                                            setArrDrag({
                                               sectionIndex: index,
                                               prop: group.prop,
                                               index: item.index,
-                                              position,
                                             });
-                                          }
-                                        }}
-                                        onDrop={(e) => {
-                                          if (
-                                            !arrDrag ||
-                                            arrDrag.sectionIndex !== index ||
-                                            arrDrag.prop !== group.prop ||
-                                            !arrDrop
-                                          ) {
-                                            return;
-                                          }
-                                          e.preventDefault();
-                                          e.stopPropagation();
-                                          let toIdx =
-                                            arrDrop.position === "before"
-                                              ? arrDrop.index
-                                              : arrDrop.index + 1;
-                                          if (arrDrag.index < toIdx) toIdx -= 1;
-                                          if (toIdx !== arrDrag.index) {
-                                            onReorderArrayItem(
-                                              index,
-                                              group.prop,
-                                              arrDrag.index,
-                                              toIdx,
+                                            e.dataTransfer.effectAllowed = "move";
+                                            e.dataTransfer.setData(
+                                              "text/plain",
+                                              String(item.index),
                                             );
-                                          }
-                                          setArrDrag(null);
-                                          setArrDrop(null);
-                                        }}
-                                        onDragEnd={() => {
-                                          setArrDrag(null);
-                                          setArrDrop(null);
-                                        }}
-                                        className={cx(
-                                          "adm-lp__compcard adm-lp__compcard--item",
-                                          isItemActive && "is-active",
-                                          hasActiveSub && !isItemActive && "is-within",
-                                          (itemHidden || section.hidden) && "is-hidden",
-                                          isArrDragging && "is-dragging",
-                                          isArrDropBefore && "is-drop-before",
-                                          isArrDropAfter && "is-drop-after",
-                                        )}
-                                      >
-                                        {canDragArr && (
-                                          <span
-                                            className="adm-lp__grip adm-lp__grip--sm"
-                                            aria-hidden="true"
-                                            title="Drag to reorder"
-                                          >
-                                            ⋮⋮
-                                          </span>
-                                        )}
-                                        {hasSub && (
-                                          <button
-                                            type="button"
-                                            className="adm-lp__subchev"
-                                            onClick={() => toggleItemExpand(itemKey)}
-                                            aria-expanded={isItemExpanded}
-                                            aria-label={
-                                              isItemExpanded
-                                                ? `Collapse ${item.label}`
-                                                : `Expand ${item.label} components`
+                                          }}
+                                          onDragOver={(e) => {
+                                            if (
+                                              !arrDrag ||
+                                              arrDrag.sectionIndex !== index ||
+                                              arrDrag.prop !== group.prop
+                                            ) {
+                                              return;
                                             }
-                                          >
-                                            <span
-                                              className={cx(
-                                                "adm-lp__chev-icon",
-                                                isItemExpanded && "is-open",
-                                              )}
-                                            >
-                                              ▸
-                                            </span>
-                                          </button>
-                                        )}
-
-                                        <button
-                                          type="button"
-                                          className="adm-lp__comp-main"
-                                          onClick={() => onSelectLayer(index, item.objectId)}
-                                          title={`${item.label}: ${item.preview}`}
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            e.dataTransfer.dropEffect = "move";
+                                            const rect = e.currentTarget.getBoundingClientRect();
+                                            const position =
+                                              e.clientY < rect.top + rect.height / 2
+                                                ? "before"
+                                                : "after";
+                                            if (
+                                              arrDrop?.index !== item.index ||
+                                              arrDrop.position !== position
+                                            ) {
+                                              setArrDrop({
+                                                sectionIndex: index,
+                                                prop: group.prop,
+                                                index: item.index,
+                                                position,
+                                              });
+                                            }
+                                          }}
+                                          onDrop={(e) => {
+                                            if (
+                                              !arrDrag ||
+                                              arrDrag.sectionIndex !== index ||
+                                              arrDrag.prop !== group.prop ||
+                                              !arrDrop
+                                            ) {
+                                              return;
+                                            }
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            let toIdx =
+                                              arrDrop.position === "before"
+                                                ? arrDrop.index
+                                                : arrDrop.index + 1;
+                                            if (arrDrag.index < toIdx) toIdx -= 1;
+                                            if (toIdx !== arrDrag.index) {
+                                              onReorderArrayItem(
+                                                index,
+                                                group.prop,
+                                                arrDrag.index,
+                                                toIdx,
+                                              );
+                                            }
+                                            setArrDrag(null);
+                                            setArrDrop(null);
+                                          }}
+                                          onDragEnd={() => {
+                                            setArrDrag(null);
+                                            setArrDrop(null);
+                                          }}
+                                          className={cx(
+                                            "adm-lp__compcard adm-lp__compcard--item",
+                                            isItemActive && "is-active",
+                                            hasActiveSub && !isItemActive && "is-within",
+                                            (itemHidden || section.hidden) && "is-hidden",
+                                            isArrDragging && "is-dragging",
+                                            isArrDropBefore && "is-drop-before",
+                                            isArrDropAfter && "is-drop-after",
+                                          )}
                                         >
-                                          <span className="adm-lp__itemnum">
-                                            {String(item.index + 1).padStart(2, "0")}
-                                          </span>
-                                          <span className="adm-lp__child-text">
-                                            {item.preview || item.label}
-                                          </span>
-                                        </button>
-
-                                        <div className="adm-lp__itemtools">
-                                          <button
-                                            type="button"
-                                            className="adm-lp__tool"
-                                            disabled={item.index === 0}
-                                            onClick={() =>
-                                              onMoveArrayItem(index, group.prop, item.index, -1)
-                                            }
-                                            title="Move up"
-                                            aria-label="Move item up"
-                                          >
-                                            ↑
-                                          </button>
-                                          <button
-                                            type="button"
-                                            className="adm-lp__tool"
-                                            disabled={item.index === group.items.length - 1}
-                                            onClick={() =>
-                                              onMoveArrayItem(index, group.prop, item.index, 1)
-                                            }
-                                            title="Move down"
-                                            aria-label="Move item down"
-                                          >
-                                            ↓
-                                          </button>
-                                          <button
-                                            type="button"
-                                            className="adm-lp__tool adm-lp__tool--danger"
-                                            onClick={() =>
-                                              onRemoveArrayItem(index, group.prop, item.index)
-                                            }
-                                            title="Remove item"
-                                            aria-label="Remove item"
-                                          >
-                                            ✕
-                                          </button>
-                                          {item.hasDomObject && (
+                                          {canDragArr && (
+                                            <span
+                                              className="adm-lp__grip adm-lp__grip--sm"
+                                              aria-hidden="true"
+                                              title="Drag to reorder"
+                                            >
+                                              ⋮⋮
+                                            </span>
+                                          )}
+                                          {hasSub && (
                                             <button
                                               type="button"
-                                              className={cx(
-                                                "adm-lp__eye",
-                                                itemHidden && "is-forced",
-                                              )}
-                                              onClick={() =>
-                                                onToggleLayerHidden(index, item.objectId)
-                                              }
-                                              aria-pressed={itemHidden}
-                                              title={
-                                                itemHidden
-                                                  ? `Show ${item.label}`
-                                                  : `Hide ${item.label}`
-                                              }
+                                              className="adm-lp__subchev"
+                                              onClick={() => toggleItemExpand(itemKey)}
+                                              aria-expanded={isItemExpanded}
                                               aria-label={
-                                                itemHidden
-                                                  ? `Show ${item.label}`
-                                                  : `Hide ${item.label}`
+                                                isItemExpanded
+                                                  ? `Collapse ${item.label}`
+                                                  : `Expand ${item.label} components`
                                               }
                                             >
-                                              <Icon name={itemHidden ? "eyeOff" : "eye"} />
-                                            </button>
-                                          )}
-                                        </div>
-                                      </div>
-
-                                      {/* Sub-Components inside an expanded Slide or Card */}
-                                      {isItemExpanded && item.children && (
-                                        <div className="adm-lp__sublist">
-                                          {item.children.map((sub) => {
-                                            const subHidden = isLayerHidden(section, sub.objectId);
-                                            const subActive =
-                                              selectedSection === index &&
-                                              selectedObjectId === sub.objectId;
-                                            return (
-                                              <div
-                                                key={sub.objectId}
+                                              <span
                                                 className={cx(
-                                                  "adm-lp__compcard adm-lp__compcard--sub",
-                                                  subActive && "is-active",
-                                                  (subHidden || itemHidden || section.hidden) &&
-                                                    "is-hidden",
+                                                  "adm-lp__chev-icon",
+                                                  isItemExpanded && "is-open",
                                                 )}
                                               >
-                                                <button
-                                                  type="button"
-                                                  className="adm-lp__comp-main"
-                                                  onClick={() => onSelectLayer(index, sub.objectId)}
-                                                  title={`${sub.label}: ${sub.preview}`}
-                                                >
-                                                  <span
-                                                    className={cx(
-                                                      "adm-lp__tag",
-                                                      `adm-lp__tag--${sub.tag.toLowerCase()}`,
-                                                      subActive && "is-selected",
-                                                    )}
-                                                  >
-                                                    {sub.tag}
-                                                  </span>
-                                                  <span className="adm-lp__child-text">
-                                                    {sub.preview || sub.label}
-                                                  </span>
-                                                </button>
-                                                <button
-                                                  type="button"
-                                                  className={cx(
-                                                    "adm-lp__eye",
-                                                    subHidden && "is-forced",
-                                                  )}
-                                                  onClick={() =>
-                                                    onToggleLayerHidden(index, sub.objectId)
-                                                  }
-                                                  aria-pressed={subHidden}
-                                                  title={
-                                                    subHidden
-                                                      ? `Show ${sub.label}`
-                                                      : `Hide ${sub.label}`
-                                                  }
-                                                  aria-label={
-                                                    subHidden
-                                                      ? `Show ${sub.label}`
-                                                      : `Hide ${sub.label}`
-                                                  }
-                                                >
-                                                  <Icon name={subHidden ? "eyeOff" : "eye"} />
-                                                </button>
-                                              </div>
-                                            );
-                                          })}
+                                                ▸
+                                              </span>
+                                            </button>
+                                          )}
+
+                                          <button
+                                            type="button"
+                                            className="adm-lp__comp-main"
+                                            onClick={() => onSelectLayer(index, item.objectId)}
+                                            title={`${item.label}: ${item.preview}`}
+                                          >
+                                            <span className="adm-lp__itemnum">
+                                              {String(item.index + 1).padStart(2, "0")}
+                                            </span>
+                                            <span className="adm-lp__child-text">
+                                              {item.preview || item.label}
+                                            </span>
+                                          </button>
+
+                                          <div className="adm-lp__itemtools">
+                                            <button
+                                              type="button"
+                                              className="adm-lp__tool"
+                                              disabled={item.index === 0}
+                                              onClick={() =>
+                                                onMoveArrayItem(index, group.prop, item.index, -1)
+                                              }
+                                              title="Move up"
+                                              aria-label="Move item up"
+                                            >
+                                              ↑
+                                            </button>
+                                            <button
+                                              type="button"
+                                              className="adm-lp__tool"
+                                              disabled={item.index === group.items.length - 1}
+                                              onClick={() =>
+                                                onMoveArrayItem(index, group.prop, item.index, 1)
+                                              }
+                                              title="Move down"
+                                              aria-label="Move item down"
+                                            >
+                                              ↓
+                                            </button>
+                                            <button
+                                              type="button"
+                                              className="adm-lp__tool adm-lp__tool--danger"
+                                              onClick={() =>
+                                                onRemoveArrayItem(index, group.prop, item.index)
+                                              }
+                                              title="Remove item"
+                                              aria-label="Remove item"
+                                            >
+                                              ✕
+                                            </button>
+                                            {item.hasDomObject && (
+                                              <button
+                                                type="button"
+                                                className={cx(
+                                                  "adm-lp__eye",
+                                                  itemHidden && "is-forced",
+                                                )}
+                                                onClick={() =>
+                                                  onToggleLayerHidden(index, item.objectId)
+                                                }
+                                                aria-pressed={itemHidden}
+                                                title={
+                                                  itemHidden
+                                                    ? `Show ${item.label}`
+                                                    : `Hide ${item.label}`
+                                                }
+                                                aria-label={
+                                                  itemHidden
+                                                    ? `Show ${item.label}`
+                                                    : `Hide ${item.label}`
+                                                }
+                                              >
+                                                <Icon name={itemHidden ? "eyeOff" : "eye"} />
+                                              </button>
+                                            )}
+                                          </div>
                                         </div>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </div>
-                        ))}
+
+                                        {/* Sub-Components inside an expanded Slide or Card */}
+                                        {isItemExpanded && item.children && (
+                                          <div className="adm-lp__sublist">
+                                            {item.children.map((sub) => {
+                                              const subHidden = isLayerHidden(
+                                                section,
+                                                sub.objectId,
+                                              );
+                                              const subActive =
+                                                selectedSection === index &&
+                                                selectedObjectId === sub.objectId;
+                                              return (
+                                                <div
+                                                  key={sub.objectId}
+                                                  className={cx(
+                                                    "adm-lp__compcard adm-lp__compcard--sub",
+                                                    subActive && "is-active",
+                                                    (subHidden || itemHidden || section.hidden) &&
+                                                      "is-hidden",
+                                                  )}
+                                                >
+                                                  <button
+                                                    type="button"
+                                                    className="adm-lp__comp-main"
+                                                    onClick={() =>
+                                                      onSelectLayer(index, sub.objectId)
+                                                    }
+                                                    title={`${sub.label}: ${sub.preview}`}
+                                                  >
+                                                    <span
+                                                      className={cx(
+                                                        "adm-lp__tag",
+                                                        `adm-lp__tag--${sub.tag.toLowerCase()}`,
+                                                        subActive && "is-selected",
+                                                      )}
+                                                    >
+                                                      {sub.tag}
+                                                    </span>
+                                                    <span className="adm-lp__child-text">
+                                                      {sub.preview || sub.label}
+                                                    </span>
+                                                  </button>
+                                                  <button
+                                                    type="button"
+                                                    className={cx(
+                                                      "adm-lp__eye",
+                                                      subHidden && "is-forced",
+                                                    )}
+                                                    onClick={() =>
+                                                      onToggleLayerHidden(index, sub.objectId)
+                                                    }
+                                                    aria-pressed={subHidden}
+                                                    title={
+                                                      subHidden
+                                                        ? `Show ${sub.label}`
+                                                        : `Hide ${sub.label}`
+                                                    }
+                                                    aria-label={
+                                                      subHidden
+                                                        ? `Show ${sub.label}`
+                                                        : `Hide ${sub.label}`
+                                                    }
+                                                  >
+                                                    <Icon name={subHidden ? "eyeOff" : "eye"} />
+                                                  </button>
+                                                </div>
+                                              );
+                                            })}
+                                          </div>
+                                        )}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   )}

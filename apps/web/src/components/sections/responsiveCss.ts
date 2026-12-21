@@ -13,8 +13,98 @@ export const TABLET_MAX = 1024;
 export const MOBILE_MAX = 767;
 
 const SIZE = /^\d{1,4}(?:\.\d{1,2})?(?:px|%|vw|rem)$/;
+const SAFE_COLOR = /^(?:#[0-9a-fA-F]{3,8}|rgba?\([0-9.,\s%/]+\)|transparent)$/;
+const RADIUS_MAP: Record<string, string> = {
+  None: "0px",
+  MD: "8px",
+  XL: "16px",
+  Full: "9999px",
+};
+const ALIGN_MAP: Record<string, string> = {
+  Left: "left",
+  Center: "center",
+  Right: "right",
+};
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+export function isGroupObjectId(objectId: string | null | undefined): boolean {
+  return typeof objectId === "string" && objectId.startsWith("__group__:");
+}
+
+function hasVisualGroupStyle(o: ComponentStyleOverride | undefined): boolean {
+  if (!o) return false;
+  return Boolean(o.hidden || o.bgColor || o.borderColor || o.radius || o.align);
+}
+
+/**
+ * Generates CSS rules for a group frame (`__group__:row`, `__group__:col`, `__group__:txt`,
+ * or `__group__:<arrayProp>`). Shared by SSR (`SectionRenderer`) and live preview patching.
+ */
+export function groupStyleCss(
+  secKey: string,
+  objectId: string,
+  o: ComponentStyleOverride | undefined,
+  preview: boolean,
+): string {
+  if (!o || !isGroupObjectId(objectId)) return "";
+  const groupKey = objectId.slice("__group__:".length);
+  const root = `[data-jp-sec="${secKey}"]`;
+
+  const visual: string[] = [];
+  if (o.bgColor && SAFE_COLOR.test(o.bgColor)) {
+    visual.push(`background-color:${o.bgColor}!important`);
+  }
+  if (o.borderColor && SAFE_COLOR.test(o.borderColor)) {
+    visual.push(`border:1px solid ${o.borderColor}!important`);
+  }
+  if (o.radius && RADIUS_MAP[o.radius]) {
+    visual.push(`border-radius:${RADIUS_MAP[o.radius]}!important`);
+  }
+  if (o.align && ALIGN_MAP[o.align]) {
+    visual.push(`text-align:${ALIGN_MAP[o.align]}!important`);
+  }
+  if (o.hidden) {
+    visual.push(
+      ...(preview
+        ? ["opacity:.3!important", "outline:1px dashed #b45309!important"]
+        : ["display:none!important"]),
+    );
+  }
+
+  let selector: string;
+  if (groupKey === "row") {
+    selector = `${root} .row:first-of-type,${root} .head,${root} .inner,${root} > section > .container > :first-child`;
+  } else if (groupKey === "col") {
+    selector = `${root} .content,${root} .col-lg-6:first-child,${root} .col-lg-7:first-child,${root} .col-md-6:first-child,${root} .left,${root} .copy,${root} .jp-flex-col`;
+  } else if (groupKey === "txt") {
+    selector = `${root} [data-pv-object="eyebrow"],${root} [data-pv-object="heading"],${root} [data-pv-object="subheading"],${root} [data-pv-object="text"]`;
+  } else {
+    const safeProp = safeKey(groupKey);
+    selector = `${root} [data-pv-group="${safeProp}"],${root} .${safeProp},${root} .list,${root} .grid,${root} .cards`;
+  }
+
+  const parts: string[] = [];
+  if (visual.length) parts.push(`${selector}{${visual.join(";")}}`);
+
+  const baseCss = layoutCss(selector, o, preview);
+  if (baseCss) parts.push(baseCss);
+
+  // For Text Group, `gap` controls vertical spacing between text elements.
+  if (groupKey === "txt") {
+    const emitTxtGap = (l: ComponentLayout | undefined, media?: string) => {
+      if (!l || !finite(l.gap)) return;
+      const g = clamp(l.gap, 0, 200);
+      const body = `${root} [data-pv-object="eyebrow"],${root} [data-pv-object="heading"],${root} [data-pv-object="subheading"]{margin-bottom:${g}px!important}`;
+      parts.push(media ? `@media (${media}){${body}}` : body);
+    };
+    emitTxtGap(o.layout);
+    emitTxtGap(o.tablet, `max-width:${TABLET_MAX}px`);
+    emitTxtGap(o.mobile, `max-width:${MOBILE_MAX}px`);
+  }
+
+  return parts.join("");
+}
 
 /** Section component override plus the stable key SectionRenderer adds at render time. */
 export type KeyedOverride = ComponentStyleOverride & { _sk?: string };
@@ -110,6 +200,12 @@ export function sectionResponsiveCss(
   if (!componentStyles) return "";
   const rules: string[] = [];
   for (const [objectId, override] of Object.entries(componentStyles)) {
+    if (isGroupObjectId(objectId)) {
+      if (!hasResponsive(override) && !hasVisualGroupStyle(override)) continue;
+      const css = groupStyleCss(safeKey(sectionId), objectId, override, preview);
+      if (css) rules.push(css);
+      continue;
+    }
     if (!hasResponsive(override)) continue;
     if (objectId === "__section__") {
       const secSel = `[data-jp-sec="${safeKey(sectionId)}"] > section`;

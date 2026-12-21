@@ -11,6 +11,7 @@ import type {
   CustomBlockItem,
 } from "@jp/schemas";
 import { useMemo, useState } from "react";
+import { isGroupObjectId } from "@/components/sections/responsiveCss";
 import { cx } from "@/lib/cx";
 import { DEVICE_LABELS, type DeviceClass } from "../devicePresets";
 import { Icon } from "../icons";
@@ -845,8 +846,28 @@ export function RightInspector({
 
   const pageColors = useMemo(() => extractPageColors(pageContent), [pageContent]);
 
+  const isGroupFocused = isGroupObjectId(selectedObjectId);
+
   const focusedLayer: LayerNode | null = useMemo(() => {
     if (!section || !selectedObjectId) return null;
+    if (isGroupObjectId(selectedObjectId)) {
+      const key = selectedObjectId.slice("__group__:".length);
+      const matchedGroup = structure.groups.find((g) => g.prop === key);
+      const label =
+        key === "row"
+          ? "Header & Media Row"
+          : key === "col"
+            ? "Content & Actions"
+            : key === "txt"
+              ? "Text Group"
+              : (matchedGroup?.label ?? humanize(key.replace(/[-_]+/g, " ")));
+      return {
+        objectId: selectedObjectId,
+        tag: "CARD",
+        label,
+        preview: "",
+      };
+    }
     const found = structure.allNodes.find((l) => l.objectId === selectedObjectId);
     if (found) return found;
     return {
@@ -856,7 +877,7 @@ export function RightInspector({
       preview: "",
       binding: section.type === "caseStudies" ? { showCollection: true } : undefined,
     };
-  }, [section, selectedObjectId, structure.allNodes]);
+  }, [section, selectedObjectId, structure.allNodes, structure.groups]);
 
   const groupedKeys = useMemo(() => {
     const buckets: Record<InspectorGroup, string[]> = {
@@ -1099,7 +1120,11 @@ export function RightInspector({
               />
             </span>
             <span className="adm-ri__kicker">
-              {isPageRoot ? "SELECTED PAGE" : "SELECTED COMPONENT"}
+              {isPageRoot
+                ? "SELECTED PAGE"
+                : isGroupFocused
+                  ? "SELECTED GROUP"
+                  : "SELECTED COMPONENT"}
             </span>
           </div>
 
@@ -1123,8 +1148,15 @@ export function RightInspector({
             {isPageRoot ? "Page Settings" : isComponentFocused ? focusedLayer.label : sectionLabel}
           </h2>
           {isComponentFocused && (
-            <span className={cx("adm-lp__tag", `adm-lp__tag--${focusedLayer.tag.toLowerCase()}`)}>
-              {focusedLayer.tag}
+            <span
+              className={cx(
+                "adm-lp__tag",
+                isGroupFocused
+                  ? "adm-lp__tag--pill"
+                  : `adm-lp__tag--${focusedLayer.tag.toLowerCase()}`,
+              )}
+            >
+              {isGroupFocused ? "GROUP" : focusedLayer.tag}
             </span>
           )}
         </div>
