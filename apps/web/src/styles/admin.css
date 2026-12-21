@@ -6272,3 +6272,108 @@ fieldset.adm-lock:disabled {
     0 0 0 1.5px #fff,
     0 0 0 3px var(--adm-brand);
 }
+
+/* Left Panel: Templates | Components segmented sub-tabs */
+.adm-lp__subtabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin: 8px 10px 2px;
+  padding: 2px;
+  border: 1px solid var(--adm-line);
+  border-radius: 7px;
+  background: var(--adm-bg);
+}
+
+.adm-lp__subtab {
+  height: 26px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--adm-muted);
+  font: 600 11.5px/1 var(--adm-font);
+  cursor: pointer;
+  transition:
+    background 0.14s ease,
+    color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.adm-lp__subtab:hover {
+  color: var(--adm-text);
+}
+
+.adm-lp__subtab.is-active {
+  background: var(--adm-surface);
+  color: var(--adm-brand-dark);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+/* Custom Item Inspector helpers */
+.adm-ri__segrow--2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.adm-ri__segrow--5 {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.adm-ci__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.adm-ci__row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.adm-ci__row .adm-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.adm-ci__subcard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--adm-line);
+  border-radius: 7px;
+  background: #f8f9f7;
+}
+
+.adm-ci__subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--adm-muted);
+}
+
+.adm-ci__del {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--adm-line);
+  border-radius: 5px;
+  background: var(--adm-surface);
+  color: var(--adm-muted);
+  font: 600 11px/1 var(--adm-font);
+  cursor: pointer;
+}
+
+.adm-ci__del:hover:not(:disabled) {
+  border-color: var(--adm-red);
+  color: var(--adm-red);
+}
+
+.adm-ci__del:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

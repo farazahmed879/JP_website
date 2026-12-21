@@ -2,10 +2,17 @@ import type {
   ComponentLayout,
   ComponentStyleOverride,
   ComponentStylesMap,
+  CustomBlockItem,
   ImageAsset,
   Section,
   SectionType,
 } from "@jp/schemas";
+import {
+  customItemLabel,
+  customItemPreview,
+  customItemTag,
+  makeComponentId,
+} from "./componentCatalog";
 import { defaultFor, humanize, type JsonSchema } from "../SchemaForm";
 
 export type LayerTag = "PILL" | "H1" | "H2" | "B1" | "BTN" | "IMG" | "CARD" | "FORM" | "NOTE";
@@ -111,6 +118,7 @@ const SECTION_LABELS: Partial<Record<string, string>> = {
   beliefs: "Shared Beliefs Grid",
   partnersNetwork: "Partners Network",
   joinTeam: "Join Our Team",
+  customBlock: "Custom Section",
   imageBlock: "Visual Diagram Block",
   cta: "Call to Action Strip",
   focusBanner: "Strategy Callout Banner",
@@ -1701,6 +1709,16 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
       push("image", "IMG", "Services Graphic", fileLabel(section.image), { fieldKeys: ["image"] });
       break;
     }
+
+    case "customBlock": {
+      const items = Array.isArray(section.items) ? (section.items as CustomBlockItem[]) : [];
+      items.forEach((item, i) => {
+        push(item.id, customItemTag(item), customItemLabel(item), customItemPreview(item), {
+          arrayItem: { prop: "items", index: i },
+        });
+      });
+      break;
+    }
   }
 
   return nodes;
@@ -2578,6 +2596,29 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
           title: `Execution Track ${idx + 1}`,
           summary: "Summary of this service track.",
           points: ["Deliverable 1", "Deliverable 2"],
+        }),
+      });
+      break;
+    }
+
+    case "customBlock": {
+      const items = Array.isArray(section.items) ? (section.items as CustomBlockItem[]) : [];
+      pushGroup({
+        prop: "items",
+        label: "Components",
+        items: items.map((item, i) => ({
+          objectId: item.id,
+          index: i,
+          label: customItemLabel(item),
+          preview: customItemPreview(item),
+          hasDomObject: true,
+          binding: { arrayItem: { prop: "items", index: i } },
+        })),
+        createItem: () => ({
+          id: makeComponentId("b2"),
+          kind: "text",
+          level: "body2",
+          text: "New text block — click to edit content and style.",
         }),
       });
       break;

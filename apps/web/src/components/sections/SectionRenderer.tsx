@@ -7,6 +7,7 @@ import { Beliefs, Principles, ServiceAccordion, StoryValues, WhyWork } from "./C
 import { ContactBlock } from "./ContactBlock";
 import { ContactPageForm } from "./ContactPageForm";
 import { Cta } from "./Cta";
+import { CustomBlock } from "./CustomBlock";
 import { FocusBanner } from "./FocusBanner";
 import { HeroSlider } from "./HeroSlider";
 import { IntroPillars } from "./IntroPillars";
@@ -56,6 +57,7 @@ const REGISTRY: { [T in SectionType]: ComponentType<SectionProps<T>> } = {
   practices: Practices,
   partnersNetwork: PartnersNetwork,
   joinTeam: JoinTeam,
+  customBlock: CustomBlock,
   // services
   serviceTabs: ServiceTabs,
   // clients & partners

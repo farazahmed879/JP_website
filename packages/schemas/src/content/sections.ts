@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { imageSchema, multiline, safeHref } from "./common";
 import { sectionBase } from "./section-base";
+import { customBlockSection } from "./custom-block";
 import { innerSections } from "./sections-inner";
 import { THEME_PICTURES as T, themeImage, themeImageBy } from "./theme-pictures";
 
+export * from "./custom-block";
 export {
   componentAlignSchema,
   componentLayoutSchema,
@@ -182,6 +184,7 @@ export const sectionSchema = z.discriminatedUnion("type", [
   practicesSection,
   partnersNetworkSection,
   joinTeamSection,
+  customBlockSection,
   ...innerSections,
 ]);
 

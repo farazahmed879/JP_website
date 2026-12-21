@@ -262,3 +262,509 @@
     margin: 15px 0 0;
   }
 }
+
+/* Composable CustomBlock components (preserving Jami Partners IBM Plex Sans typography & brand theme). */
+.jp-cb-sec {
+  position: relative;
+}
+.jp-cb-narrow {
+  max-width: 820px;
+}
+.jp-cb-inner {
+  display: flex;
+  flex-direction: column;
+}
+.jp-cb-layout--row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.jp-cb-layout--grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.jp-cb-layout--grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+.jp-cb-align--left {
+  text-align: left;
+  align-items: flex-start;
+}
+.jp-cb-align--center {
+  text-align: center;
+  align-items: center;
+}
+.jp-cb-align--right {
+  text-align: right;
+  align-items: flex-end;
+}
+.jp-cb-layout--grid2.jp-cb-align--left,
+.jp-cb-layout--grid3.jp-cb-align--left,
+.jp-cb-layout--grid2.jp-cb-align--center,
+.jp-cb-layout--grid3.jp-cb-align--center,
+.jp-cb-layout--grid2.jp-cb-align--right,
+.jp-cb-layout--grid3.jp-cb-align--right {
+  align-items: stretch;
+}
+.jp-cb-slot {
+  max-width: 100%;
+}
+.jp-cb-layout--stack > .jp-cb-slot {
+  width: 100%;
+}
+
+/* Text layers (preserving site IBM Plex Sans scale) */
+.jp-cb-text {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-plex), sans-serif;
+}
+.jp-cb-text--h1 {
+  font-size: clamp(2.125rem, 4vw, 3.5rem);
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #161816;
+}
+.jp-cb-text--h2 {
+  font-size: clamp(1.625rem, 2.8vw, 2.25rem);
+  line-height: 1.18;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: #161816;
+}
+.jp-cb-text--h3 {
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  line-height: 1.28;
+  font-weight: 600;
+  color: #161816;
+}
+.jp-cb-text--body1 {
+  font-size: 20px;
+  line-height: 1.55;
+  font-weight: 400;
+  color: #161816cc;
+}
+.jp-cb-text--body2 {
+  font-size: 16px;
+  line-height: 1.6;
+  font-weight: 400;
+  color: #494949;
+}
+
+/* List layers */
+.jp-cb-list {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0 0 0 22px;
+  text-align: left;
+  font-size: 17px;
+  line-height: 1.55;
+  color: #161816;
+}
+.jp-cb-list--bullet li {
+  list-style: disc;
+}
+.jp-cb-list--number li {
+  list-style: decimal;
+}
+.jp-cb-list--check {
+  padding-left: 0;
+}
+.jp-cb-list--check li {
+  list-style: none;
+  position: relative;
+  padding-left: 26px;
+}
+.jp-cb-list--check li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: #0ca539;
+  font-weight: 700;
+}
+
+/* Image layers & Figma drop shadows */
+.jp-cb-imgwrap {
+  margin: 0;
+  display: inline-block;
+}
+.jp-cb-imgwrap--fill {
+  display: block;
+}
+.jp-cb-img {
+  display: block;
+  max-width: 100%;
+}
+.jp-cb-figcaption {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #646a63;
+}
+.jp-cb-shadow-sm {
+  box-shadow: 0 2px 8px rgb(16 24 20 / 0.08);
+}
+.jp-cb-shadow-md {
+  box-shadow: 0 8px 24px rgb(16 24 20 / 0.12);
+}
+.jp-cb-shadow-lg {
+  box-shadow: 0 16px 40px rgb(16 24 20 / 0.16);
+}
+.jp-cb-shadow-xl {
+  box-shadow: 0 24px 56px rgb(16 24 20 / 0.22);
+}
+
+/* Button layers + hover states */
+.jp-cb-btnwrap {
+  display: inline-block;
+}
+.jp-cb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 10px;
+  font-family: var(--font-plex), sans-serif;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease;
+}
+.jp-cb-btn--sm {
+  padding: 9px 16px;
+  font-size: 14px;
+}
+.jp-cb-btn--md {
+  padding: 14px 24px;
+  font-size: 16px;
+}
+.jp-cb-btn--lg {
+  padding: 17px 30px;
+  font-size: 18px;
+}
+.jp-cb-btn--primary {
+  background-image: linear-gradient(to right, #7dba28, #0ca539);
+  color: #ffffff;
+}
+.jp-cb-btn--solid {
+  background-color: #161816;
+  color: #ffffff;
+}
+.jp-cb-btn--outline {
+  background-color: transparent;
+  border-color: #0ca539;
+  color: #0ca539;
+}
+.jp-cb-btn--ghost {
+  background-color: rgba(12, 165, 57, 0.1);
+  color: #08812c;
+}
+.jp-cb-btn--hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgb(12 165 57 / 0.22);
+}
+.jp-cb-btn--hover-scale:hover {
+  transform: scale(1.03);
+}
+.jp-cb-btn--hover-glow:hover {
+  box-shadow: 0 0 0 4px rgb(12 165 57 / 0.22);
+}
+.jp-cb-btn.has-hbg:hover {
+  background-image: none !important;
+  background-color: var(--jp-btn-hbg) !important;
+}
+.jp-cb-btn.has-hcolor:hover {
+  color: var(--jp-btn-hcolor) !important;
+  -webkit-text-fill-color: var(--jp-btn-hcolor) !important;
+}
+.jp-cb-btn.has-hborder:hover {
+  border-color: var(--jp-btn-hborder) !important;
+}
+
+/* Tabs component */
+.jp-cb-tabs {
+  --jp-cb-accent: #0ca539;
+  width: 100%;
+  text-align: left;
+}
+.jp-cb-tablist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.jp-cb-tabs--align-center .jp-cb-tablist {
+  justify-content: center;
+}
+.jp-cb-tabs--align-stretch .jp-cb-tablist {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+.jp-cb-tabbtn {
+  padding: 10px 18px;
+  border: 1.5px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #494949;
+  font:
+    600 15px/1.2 var(--font-plex),
+    sans-serif;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.jp-cb-tabbtn:hover {
+  color: #161816;
+}
+.jp-cb-tabs--pill .jp-cb-tabbtn {
+  border-radius: 999px;
+  background: #f4f5f3;
+}
+.jp-cb-tabs--pill .jp-cb-tabbtn.is-active {
+  background: var(--jp-cb-accent);
+  color: #ffffff;
+}
+.jp-cb-tabs--underline .jp-cb-tablist {
+  border-bottom: 1.5px solid #e2e5e0;
+  gap: 4px;
+}
+.jp-cb-tabs--underline .jp-cb-tabbtn {
+  border-radius: 0;
+  border-bottom: 2.5px solid transparent;
+  margin-bottom: -1.5px;
+}
+.jp-cb-tabs--underline .jp-cb-tabbtn.is-active {
+  color: var(--jp-cb-accent);
+  border-bottom-color: var(--jp-cb-accent);
+}
+.jp-cb-tabs--boxed .jp-cb-tabbtn {
+  border-color: #e2e5e0;
+  background: #ffffff;
+}
+.jp-cb-tabs--boxed .jp-cb-tabbtn.is-active {
+  border-color: var(--jp-cb-accent);
+  color: var(--jp-cb-accent);
+  background: rgba(12, 165, 57, 0.08);
+}
+.jp-cb-tabpanel {
+  padding: 24px 28px;
+  border: 1px solid #e2e5e0;
+  border-radius: 14px;
+  background: #f9faf8;
+}
+.jp-cb-tabheading {
+  font-size: 22px;
+  font-weight: 600;
+  color: #161816;
+  margin: 0 0 10px;
+}
+.jp-cb-tabbody {
+  font-size: 16px;
+  line-height: 1.6;
+  color: #494949;
+  margin: 0;
+}
+.jp-cb-tabcta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--jp-cb-accent, #0ca539);
+}
+
+/* Accordion component */
+.jp-cb-acc {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+.jp-cb-acc-item {
+  border: 1px solid #e2e5e0;
+  border-radius: 12px;
+  background: #ffffff;
+  overflow: hidden;
+}
+.jp-cb-acc-item.is-open {
+  border-color: #0ca539;
+}
+.jp-cb-acc-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border: 0;
+  background: transparent;
+  color: #161816;
+  font:
+    600 17px/1.35 var(--font-plex),
+    sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.jp-cb-acc-icon {
+  font-size: 20px;
+  color: #0ca539;
+  line-height: 1;
+}
+.jp-cb-acc-body {
+  padding: 0 20px 18px;
+}
+.jp-cb-acc-body p {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: #494949;
+}
+
+/* Card, Callout, Badge, Stats, Divider, Spacer */
+.jp-cb-card {
+  width: 100%;
+  border: 1px solid #e2e5e0;
+  background: #ffffff;
+  overflow: hidden;
+  text-align: left;
+}
+.jp-cb-card-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+.jp-cb-card-body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+.jp-cb-card-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  color: #161816;
+}
+.jp-cb-card-text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: #494949;
+}
+.jp-cb-callout {
+  --jp-cb-accent: #0ca539;
+  width: 100%;
+  margin: 0;
+  padding: 20px 24px;
+  border-left: 4px solid var(--jp-cb-accent);
+  border-radius: 0 12px 12px 0;
+  background: #f4f7f4;
+  text-align: left;
+}
+.jp-cb-callout p {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.55;
+  font-style: italic;
+  color: #161816;
+}
+.jp-cb-callout footer {
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #646a63;
+}
+.jp-cb-badgewrap {
+  display: inline-block;
+}
+.jp-cb-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font:
+    600 12.5px/1.2 var(--font-plex),
+    sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.jp-cb-badge--brand {
+  background: rgba(12, 165, 57, 0.14);
+  color: #08812c;
+}
+.jp-cb-badge--neutral {
+  background: #ecefe9;
+  color: #2e332e;
+}
+.jp-cb-badge--blue {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+.jp-cb-badge--amber {
+  background: #fef3c7;
+  color: #b45309;
+}
+.jp-cb-stats {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+}
+.jp-cb-stat {
+  padding: 20px 22px;
+  border: 1px solid #e2e5e0;
+  border-radius: 14px;
+  background: #f9faf8;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.jp-cb-stat strong {
+  font-size: 32px;
+  line-height: 1.1;
+  font-weight: 700;
+  color: #0ca539;
+}
+.jp-cb-stat span {
+  font-size: 14.5px;
+  color: #494949;
+}
+.jp-cb-divider {
+  width: 100%;
+  margin: 0;
+  border: 0;
+}
+.jp-cb-spacer {
+  width: 100%;
+}
+.jp-cb-spacer.is-preview {
+  border: 1px dashed rgba(100, 106, 99, 0.35);
+  border-radius: 6px;
+}
+
+@media (max-width: 767px) {
+  .jp-cb-layout--grid2,
+  .jp-cb-layout--grid3 {
+    grid-template-columns: 1fr;
+  }
+  .jp-cb-tabs--align-stretch .jp-cb-tablist {
+    grid-auto-flow: row;
+  }
+}

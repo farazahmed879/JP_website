@@ -8,6 +8,7 @@ import type {
   ComponentStyleOverride,
   ComponentTypography,
   ComponentVariant,
+  CustomBlockItem,
 } from "@jp/schemas";
 import { useMemo, useState } from "react";
 import { cx } from "@/lib/cx";
@@ -19,6 +20,7 @@ import type { SectionCollection } from "../PageEditor";
 import { CollectionManager } from "../screens/CollectionManager";
 import { humanize, type JsonSchema, SchemaField } from "../SchemaForm";
 import { Button, Empty, formatDate } from "../ui";
+import { CustomItemInspector } from "./CustomItemInspector";
 import { extractPageColors, FigmaColorControl } from "./FigmaColorControl";
 import {
   extractSectionStructure,
@@ -918,6 +920,27 @@ export function RightInspector({
 
   const renderFocusedContent = () => {
     if (!section || !sectionSchema || !focusedLayer || sectionIndex === null) return null;
+
+    // Dedicated Figma-style inspector for individual components inside a Custom Section.
+    if (section.type === "customBlock" && Array.isArray(section.items)) {
+      const items = section.items as CustomBlockItem[];
+      const itemIdx = items.findIndex((it) => it.id === focusedLayer.objectId);
+      const found = itemIdx >= 0 ? items[itemIdx] : undefined;
+      if (found) {
+        return (
+          <CustomItemInspector
+            item={found}
+            pageColors={pageColors}
+            disabled={locked}
+            onChange={(nextItem, coalesce) => {
+              const nextItems = items.map((entry, idx) => (idx === itemIdx ? nextItem : entry));
+              onChangeSection({ ...section, items: nextItems }, coalesce);
+            }}
+          />
+        );
+      }
+    }
+
     const binding = focusedLayer.binding;
     const nodes: React.ReactNode[] = [];
 

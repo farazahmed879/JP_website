@@ -529,8 +529,8 @@ export function LivePreviewBridge() {
         return;
       }
       // Suppress navigation, form submission, and popup modals while inspecting components,
-      // but allow interactive ServiceTabs links (#tabs-nav) to switch tabs cleanly as they pick.
-      if (target?.closest?.("#tabs-nav a")) {
+      // but allow interactive ServiceTabs (#tabs-nav) and CustomBlock tabs/accordions to toggle.
+      if (target?.closest?.("#tabs-nav a, .jp-cb-tabbtn, .jp-cb-acc-head")) {
         e.preventDefault();
         window.setTimeout(scheduleRedraw, 80);
       } else if (

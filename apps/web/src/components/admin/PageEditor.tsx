@@ -15,6 +15,7 @@ import {
   buildBlueprintContent,
 } from "./page-builder/blueprints";
 import { NewPageModal, type PageSummary, SeoModal } from "./page-builder/EditorModals";
+import { COMPONENT_CATALOG, createCustomBlockSection } from "./page-builder/componentCatalog";
 import {
   createStarterSection,
   getComponentStyle,
@@ -899,6 +900,33 @@ export function PageEditor({
     setErrors({});
   };
 
+  const addComponent = (presetId: string) => {
+    const preset = COMPONENT_CATALOG.find((c) => c.id === presetId);
+    if (!preset) return;
+    const item = preset.createItem();
+    const activeSec = selectedSection !== null ? sections[selectedSection] : undefined;
+
+    if (activeSec && activeSec.type === "customBlock" && selectedSection !== null) {
+      const existing = Array.isArray(activeSec.items) ? activeSec.items : [];
+      const updated: Section = { ...activeSec, items: [...existing, item] };
+      setSections(sections.map((s, idx) => (idx === selectedSection ? updated : s)));
+      setSelectedObjectId(item.id);
+      setExpandedIds((prev) => new Set(prev).add(activeSec.id));
+      setRightOpen(true);
+      setErrors({});
+      return;
+    }
+
+    const fresh = createCustomBlockSection(item) as unknown as Section;
+    const at = selectedSection !== null ? selectedSection + 1 : sections.length;
+    setSections([...sections.slice(0, at), fresh, ...sections.slice(at)]);
+    setSelectedSection(at);
+    setSelectedObjectId(item.id);
+    setExpandedIds((prev) => new Set(prev).add(fresh.id));
+    setRightOpen(true);
+    setErrors({});
+  };
+
   const removeSection = (i: number) => {
     const target = sections[i];
     if (!target) return;
@@ -1508,6 +1536,7 @@ export function PageEditor({
                 onMoveArrayItem={handleMoveArrayItem}
                 onRemoveArrayItem={handleRemoveArrayItem}
                 onInsertBlock={addSection}
+                onInsertComponent={addComponent}
                 pageErrorCount={pageErrorCount}
                 sectionErrorCount={(i) => errorCount(`sections.${i}`)}
               />

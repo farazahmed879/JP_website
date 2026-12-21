@@ -4,6 +4,11 @@ import { useMemo, useState } from "react";
 import { cx } from "@/lib/cx";
 import { Icon } from "../icons";
 import {
+  COMPONENT_CATALOG,
+  COMPONENT_CATEGORIES,
+  type ComponentCategory,
+} from "./componentCatalog";
+import {
   BLOCK_CATALOG,
   BLOCK_CATEGORIES,
   type BlockCategory,
@@ -115,6 +120,7 @@ export function LeftPanel({
   onMoveArrayItem,
   onRemoveArrayItem,
   onInsertBlock,
+  onInsertComponent,
   pageErrorCount,
   sectionErrorCount,
 }: {
@@ -145,11 +151,14 @@ export function LeftPanel({
   onMoveArrayItem: (sectionIndex: number, prop: string, fromIndex: number, delta: -1 | 1) => void;
   onRemoveArrayItem: (sectionIndex: number, prop: string, itemIndex: number) => void;
   onInsertBlock: (type: string) => void;
+  onInsertComponent: (presetId: string) => void;
   pageErrorCount: number;
   sectionErrorCount: (index: number) => number;
 }) {
   const [blockQuery, setBlockQuery] = useState("");
+  const [blocksMode, setBlocksMode] = useState<"templates" | "components">("templates");
   const [closedCategories, setClosedCategories] = useState<Set<BlockCategory>>(() => new Set());
+  const [closedCompCats, setClosedCompCats] = useState<Set<ComponentCategory>>(() => new Set());
   const [expandedItems, setExpandedItems] = useState<Set<string>>(() => new Set());
 
   const structures = useMemo(() => sections.map((s) => extractSectionStructure(s)), [sections]);
@@ -178,8 +187,29 @@ export function LeftPanel({
     );
   }, [blockQuery]);
 
+  const filteredComponents = useMemo(() => {
+    const q = blockQuery.trim().toLowerCase();
+    if (!q) return COMPONENT_CATALOG;
+    return COMPONENT_CATALOG.filter(
+      (c) =>
+        c.label.toLowerCase().includes(q) ||
+        c.id.toLowerCase().includes(q) ||
+        c.description.toLowerCase().includes(q) ||
+        c.category.toLowerCase().includes(q),
+    );
+  }, [blockQuery]);
+
   const toggleCategory = (cat: BlockCategory) => {
     setClosedCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(cat)) next.delete(cat);
+      else next.add(cat);
+      return next;
+    });
+  };
+
+  const toggleCompCategory = (cat: ComponentCategory) => {
+    setClosedCompCats((prev) => {
       const next = new Set(prev);
       if (next.has(cat)) next.delete(cat);
       else next.add(cat);
@@ -197,21 +227,55 @@ export function LeftPanel({
   };
 
   if (tab === "blocks") {
-    const targetName =
-      selectedSection !== null && sections[selectedSection]
-        ? `below "${sectionDisplayName(sections[selectedSection].type)}"`
-        : "at bottom of page";
+    const activeSec = selectedSection !== null ? sections[selectedSection] : undefined;
+    const isIntoCustom = activeSec?.type === "customBlock";
+    const targetName = activeSec
+      ? `below "${sectionDisplayName(activeSec.type)}"`
+      : "at bottom of page";
 
     return (
-      <aside className="adm-lp" aria-label="Section blocks drawer">
+      <aside className="adm-lp" aria-label="Templates and components drawer">
         <div className="adm-lp__head">
           <div className="adm-lp__head-title">
-            <span>Blocks</span>
-            <span className="adm-lp__pill">{BLOCK_CATALOG.length}</span>
+            <span>{blocksMode === "templates" ? "Templates" : "Components"}</span>
+            <span className="adm-lp__pill">
+              {blocksMode === "templates" ? BLOCK_CATALOG.length : COMPONENT_CATALOG.length}
+            </span>
           </div>
-          <span className="adm-lp__subhint" title={`New section inserts ${targetName}`}>
-            Inserts {selectedSection !== null ? `#${selectedSection + 2}` : "at end"}
+          <span
+            className="adm-lp__subhint"
+            title={
+              blocksMode === "components" && isIntoCustom
+                ? "Appends inside the selected Custom Section"
+                : `New section inserts ${targetName}`
+            }
+          >
+            {blocksMode === "components" && isIntoCustom
+              ? "Adds to section"
+              : `Inserts ${selectedSection !== null ? `#${selectedSection + 2}` : "at end"}`}
           </span>
+        </div>
+
+        {/* Templates | Components sub-tabs */}
+        <div className="adm-lp__subtabs" role="tablist" aria-label="Insert mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={blocksMode === "templates"}
+            className={cx("adm-lp__subtab", blocksMode === "templates" && "is-active")}
+            onClick={() => setBlocksMode("templates")}
+          >
+            Templates
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={blocksMode === "components"}
+            className={cx("adm-lp__subtab", blocksMode === "components" && "is-active")}
+            onClick={() => setBlocksMode("components")}
+          >
+            Components
+          </button>
         </div>
 
         <div className="adm-lp__search">
@@ -220,61 +284,131 @@ export function LeftPanel({
             className="adm-lp__search-input"
             value={blockQuery}
             onChange={(e) => setBlockQuery(e.target.value)}
-            placeholder="Search sections…"
-            aria-label="Filter section blocks"
+            placeholder={blocksMode === "templates" ? "Search templates…" : "Search components…"}
+            aria-label={
+              blocksMode === "templates" ? "Filter section templates" : "Filter components"
+            }
           />
         </div>
 
         <div className="adm-lp__scroll">
-          {BLOCK_CATEGORIES.map((category) => {
-            const items = filteredCatalog.filter((b) => b.category === category);
-            if (items.length === 0) return null;
-            const isOpen = blockQuery.trim().length > 0 || !closedCategories.has(category);
-            return (
-              <div key={category} className="adm-lp__cat">
-                <button
-                  type="button"
-                  className="adm-lp__cat-head"
-                  onClick={() => toggleCategory(category)}
-                  aria-expanded={isOpen}
-                >
-                  <span className={cx("adm-lp__chev-icon", isOpen && "is-open")} aria-hidden="true">
-                    ▸
-                  </span>
-                  <span className="adm-lp__cat-name">{category}</span>
-                  <span className="adm-lp__cat-count">{items.length}</span>
-                </button>
-                {isOpen && (
-                  <div className="adm-lp__cat-list">
-                    {items.map((block) => (
-                      <button
-                        key={block.type}
-                        type="button"
-                        className="adm-lp__block"
-                        onClick={() => onInsertBlock(block.type)}
-                        title={`Insert ${block.label}`}
+          {blocksMode === "templates" ? (
+            <>
+              {BLOCK_CATEGORIES.map((category) => {
+                const items = filteredCatalog.filter((b) => b.category === category);
+                if (items.length === 0) return null;
+                const isOpen = blockQuery.trim().length > 0 || !closedCategories.has(category);
+                return (
+                  <div key={category} className="adm-lp__cat">
+                    <button
+                      type="button"
+                      className="adm-lp__cat-head"
+                      onClick={() => toggleCategory(category)}
+                      aria-expanded={isOpen}
+                    >
+                      <span
+                        className={cx("adm-lp__chev-icon", isOpen && "is-open")}
+                        aria-hidden="true"
                       >
-                        <div className="adm-lp__block-top">
-                          <span className="adm-lp__block-icon">
-                            <SectionGlyph type={block.type} />
-                          </span>
-                          <span className="adm-lp__block-name">{block.label}</span>
-                          <span className="adm-lp__block-plus" aria-hidden="true">
-                            +
-                          </span>
-                        </div>
-                        <p className="adm-lp__block-desc">{block.description}</p>
-                      </button>
-                    ))}
+                        ▸
+                      </span>
+                      <span className="adm-lp__cat-name">{category}</span>
+                      <span className="adm-lp__cat-count">{items.length}</span>
+                    </button>
+                    {isOpen && (
+                      <div className="adm-lp__cat-list">
+                        {items.map((block) => (
+                          <button
+                            key={block.type}
+                            type="button"
+                            className="adm-lp__block"
+                            onClick={() => onInsertBlock(block.type)}
+                            title={`Insert ${block.label}`}
+                          >
+                            <div className="adm-lp__block-top">
+                              <span className="adm-lp__block-icon">
+                                <SectionGlyph type={block.type} />
+                              </span>
+                              <span className="adm-lp__block-name">{block.label}</span>
+                              <span className="adm-lp__block-plus" aria-hidden="true">
+                                +
+                              </span>
+                            </div>
+                            <p className="adm-lp__block-desc">{block.description}</p>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            );
-          })}
-          {filteredCatalog.length === 0 && (
-            <p className="adm-lp__empty-text">
-              No section blocks match &ldquo;{blockQuery}&rdquo;.
-            </p>
+                );
+              })}
+              {filteredCatalog.length === 0 && (
+                <p className="adm-lp__empty-text">
+                  No section templates match &ldquo;{blockQuery}&rdquo;.
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              {COMPONENT_CATEGORIES.map((category) => {
+                const items = filteredComponents.filter((c) => c.category === category);
+                if (items.length === 0) return null;
+                const isOpen = blockQuery.trim().length > 0 || !closedCompCats.has(category);
+                return (
+                  <div key={category} className="adm-lp__cat">
+                    <button
+                      type="button"
+                      className="adm-lp__cat-head"
+                      onClick={() => toggleCompCategory(category)}
+                      aria-expanded={isOpen}
+                    >
+                      <span
+                        className={cx("adm-lp__chev-icon", isOpen && "is-open")}
+                        aria-hidden="true"
+                      >
+                        ▸
+                      </span>
+                      <span className="adm-lp__cat-name">{category}</span>
+                      <span className="adm-lp__cat-count">{items.length}</span>
+                    </button>
+                    {isOpen && (
+                      <div className="adm-lp__cat-list">
+                        {items.map((preset) => (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            className="adm-lp__block"
+                            onClick={() => onInsertComponent(preset.id)}
+                            title={`Insert ${preset.label}`}
+                          >
+                            <div className="adm-lp__block-top">
+                              <span
+                                className={cx(
+                                  "adm-lp__tag",
+                                  `adm-lp__tag--${preset.tag.toLowerCase()}`,
+                                )}
+                              >
+                                {preset.tag}
+                              </span>
+                              <span className="adm-lp__block-name">{preset.label}</span>
+                              <span className="adm-lp__block-plus" aria-hidden="true">
+                                +
+                              </span>
+                            </div>
+                            <p className="adm-lp__block-desc">{preset.description}</p>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              {filteredComponents.length === 0 && (
+                <p className="adm-lp__empty-text">
+                  No components match &ldquo;{blockQuery}&rdquo;.
+                </p>
+              )}
+            </>
           )}
         </div>
       </aside>
