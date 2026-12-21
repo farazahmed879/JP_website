@@ -6542,3 +6542,21 @@ fieldset.adm-lock:disabled {
   flex-direction: column;
   gap: 5px;
 }
+
+.adm-lp__block--drag {
+  cursor: grab;
+}
+
+.adm-lp__block--drag:active {
+  cursor: grabbing;
+}
+
+.adm-livepv__dropshield {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgb(12 165 57 / 0.04);
+  outline: 2px dashed rgb(12 165 57 / 0.45);
+  outline-offset: -4px;
+  cursor: copy;
+}

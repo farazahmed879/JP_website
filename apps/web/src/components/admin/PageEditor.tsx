@@ -445,6 +445,9 @@ export function PageEditor({
   const [seoOpen, setSeoOpen] = useState(false);
   const [newPageOpen, setNewPageOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [draggingComponent, setDraggingComponent] = useState<{ id: string; label: string } | null>(
+    null,
+  );
   const [busy, setBusy] = useState<null | "save" | "publish" | "discard" | "preview">(null);
 
   const barRef = useRef<HTMLElement>(null);
@@ -918,43 +921,60 @@ export function PageEditor({
     setErrors({});
   };
 
-  const addComponent = (presetId: string) => {
+  const insertComponentIntoSection = (
+    presetId: string,
+    targetSectionIndex: number | null,
+    targetObjectId?: string,
+    position: "before" | "after" = "after",
+  ) => {
     const preset = COMPONENT_CATALOG.find((c) => c.id === presetId);
     if (!preset) return;
     const item = preset.createItem();
-    const activeSec = selectedSection !== null ? sections[selectedSection] : undefined;
+    const activeSec =
+      targetSectionIndex !== null && targetSectionIndex >= 0
+        ? sections[targetSectionIndex]
+        : undefined;
 
-    if (activeSec && selectedSection !== null) {
+    if (activeSec && targetSectionIndex !== null && targetSectionIndex >= 0) {
       if (activeSec.type === "customBlock") {
-        const existing = Array.isArray(activeSec.items) ? activeSec.items : [];
-        const updated: Section = { ...activeSec, items: [...existing, item] };
-        setSections(sections.map((s, idx) => (idx === selectedSection ? updated : s)));
+        const existing = Array.isArray(activeSec.items) ? [...activeSec.items] : [];
+        let insertAt = existing.length;
+        if (targetObjectId) {
+          const foundIdx = existing.findIndex((x) => (x as { id?: string }).id === targetObjectId);
+          if (foundIdx >= 0) insertAt = position === "before" ? foundIdx : foundIdx + 1;
+        }
+        existing.splice(insertAt, 0, item);
+        const updated: Section = { ...activeSec, items: existing };
+        setSections(sections.map((s, idx) => (idx === targetSectionIndex ? updated : s)));
       } else {
         const existing = Array.isArray(activeSec.extraItems) ? activeSec.extraItems : [];
         const nextExtras = [...existing, item];
         const prevOrder = Array.isArray(activeSec.layerOrder)
-          ? (activeSec.layerOrder as string[])
-          : undefined;
-        let nextOrder: string[] | undefined = prevOrder;
-        if (prevOrder && prevOrder.length > 0) {
-          const textIdx = prevOrder.indexOf("text");
-          if (textIdx >= 0) {
-            nextOrder = [
-              ...prevOrder.slice(0, textIdx + 1),
-              item.id,
-              ...prevOrder.slice(textIdx + 1),
-            ];
-          } else {
-            nextOrder = [...prevOrder, item.id];
-          }
-        }
+          ? [...(activeSec.layerOrder as string[])]
+          : [];
+        const baseIds =
+          prevOrder.length > 0
+            ? prevOrder
+            : ["eyebrow", "heading", "subheading", "text", "image", "stats"];
+        const anchorId = targetObjectId ?? "text";
+        const anchorIdx = baseIds.indexOf(anchorId);
+        const nextOrder =
+          anchorIdx >= 0
+            ? [
+                ...baseIds.slice(0, position === "before" ? anchorIdx : anchorIdx + 1),
+                item.id,
+                ...baseIds.slice(position === "before" ? anchorIdx : anchorIdx + 1),
+              ]
+            : [...baseIds, item.id];
+
         const updated: Section = {
           ...activeSec,
           extraItems: nextExtras,
-          ...(nextOrder ? { layerOrder: nextOrder } : {}),
+          layerOrder: nextOrder,
         };
-        setSections(sections.map((s, idx) => (idx === selectedSection ? updated : s)));
+        setSections(sections.map((s, idx) => (idx === targetSectionIndex ? updated : s)));
       }
+      setSelectedSection(targetSectionIndex);
       setSelectedObjectId(item.id);
       setExpandedIds((prev) => new Set(prev).add(activeSec.id));
       setRightOpen(true);
@@ -970,6 +990,23 @@ export function PageEditor({
     setExpandedIds((prev) => new Set(prev).add(fresh.id));
     setRightOpen(true);
     setErrors({});
+  };
+
+  const addComponent = (presetId: string) => insertComponentIntoSection(presetId, selectedSection);
+
+  const handleDropComponentOnCanvas = (drop: {
+    presetId: string;
+    index: number;
+    targetObjectId?: string;
+    position: "before" | "after";
+  }) => {
+    setDraggingComponent(null);
+    insertComponentIntoSection(
+      drop.presetId,
+      drop.index >= 0 ? drop.index : selectedSection,
+      drop.targetObjectId,
+      drop.position,
+    );
   };
 
   const handleReorderSectionLayers = (sectionIndex: number, nextOrder: string[]) => {
@@ -1629,6 +1666,7 @@ export function PageEditor({
                 onRemoveExtraItem={handleRemoveExtraItem}
                 onInsertBlock={addSection}
                 onInsertComponent={addComponent}
+                onComponentDragState={setDraggingComponent}
                 pageErrorCount={pageErrorCount}
                 sectionErrorCount={(i) => errorCount(`sections.${i}`)}
               />
@@ -1645,6 +1683,8 @@ export function PageEditor({
               stylePatch={stylePatch}
               onPick={handleCanvasPick}
               onDeviceChange={setDevice}
+              draggingComponent={draggingComponent}
+              onDropComponent={handleDropComponentOnCanvas}
             />
           </div>
 

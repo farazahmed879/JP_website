@@ -102,7 +102,9 @@ export function LivePreview({
   selectedObjectId = null,
   selectedHidden = false,
   stylePatch = null,
+  draggingComponent = null,
   onPick,
+  onDropComponent,
   onDeviceChange,
   onClose,
 }: {
@@ -115,7 +117,16 @@ export function LivePreview({
   selectedHidden?: boolean;
   /** Latest instant style override to patch live in the DOM before SSR reload finishes. */
   stylePatch?: LiveStylePatch | null;
+  /** Active component being dragged from the Blocks -> Components drawer. */
+  draggingComponent?: { id: string; label: string } | null;
   onPick: (index: number, objectId?: string) => void;
+  /** Fired when a component dragged from Blocks is dropped onto the preview canvas. */
+  onDropComponent?: (drop: {
+    presetId: string;
+    index: number;
+    targetObjectId?: string;
+    position: "before" | "after";
+  }) => void;
   /** Tells the editor which device class is previewed (the inspector edits that class's values). */
   onDeviceChange?: (device: DeviceClass) => void;
   /** Optional close button handler (omitted when canvas is always-on in 3-pane layout). */
@@ -262,12 +273,19 @@ export function LivePreview({
         scrolledOnce.current = true;
       } else if (e.data?.type === "jp-pv-pick" && from === activeRef.current) {
         onPick(e.data.index, e.data.objectId);
+      } else if (e.data?.type === "jp-pv-drop-component" && from === activeRef.current) {
+        onDropComponent?.({
+          presetId: e.data.presetId,
+          index: e.data.index,
+          targetObjectId: e.data.targetObjectId,
+          position: e.data.position,
+        });
       }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onPick]);
+  }, [onPick, onDropComponent]);
 
   // Measure available canvas area so Auto fit computes an exact scale.
   useEffect(() => {
@@ -491,6 +509,40 @@ export function LivePreview({
         ref={stage}
       >
         <div className="adm-livepv__artboard" style={artboardStyle}>
+          {draggingComponent && (
+            <div
+              className="adm-livepv__dropshield"
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "copy";
+                const rect = e.currentTarget.getBoundingClientRect();
+                const x = (e.clientX - rect.left) / scale;
+                const y = (e.clientY - rect.top) / scale;
+                frames[activeRef.current].current?.contentWindow?.postMessage(
+                  { type: "jp-pv-drag-over", x, y, label: draggingComponent.label },
+                  window.location.origin,
+                );
+              }}
+              onDragLeave={() => {
+                frames[activeRef.current].current?.contentWindow?.postMessage(
+                  { type: "jp-pv-drag-leave" },
+                  window.location.origin,
+                );
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                const rect = e.currentTarget.getBoundingClientRect();
+                const x = (e.clientX - rect.left) / scale;
+                const y = (e.clientY - rect.top) / scale;
+                const presetId =
+                  e.dataTransfer.getData("application/x-jp-component") || draggingComponent.id;
+                frames[activeRef.current].current?.contentWindow?.postMessage(
+                  { type: "jp-pv-drag-drop", x, y, presetId },
+                  window.location.origin,
+                );
+              }}
+            />
+          )}
           {([0, 1] as const).map((i) =>
             srcs[i] ? (
               <iframe

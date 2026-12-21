@@ -26,6 +26,16 @@ export type PreviewMessage =
       objectId: string;
       style: ComponentStyleOverride;
     }
+  | { type: "jp-pv-drag-over"; x: number; y: number; label: string }
+  | { type: "jp-pv-drag-leave" }
+  | { type: "jp-pv-drag-drop"; x: number; y: number; presetId: string }
+  | {
+      type: "jp-pv-drop-component";
+      presetId: string;
+      index: number;
+      targetObjectId?: string;
+      position: "before" | "after";
+    }
   | { type: "jp-pv-ready" };
 
 type RectBox = {
@@ -345,6 +355,8 @@ export function LivePreviewBridge() {
   const hoverTag = useRef<HTMLSpanElement>(null);
   const pickBox = useRef<HTMLDivElement>(null);
   const pickTag = useRef<HTMLSpanElement>(null);
+  const dropBar = useRef<HTMLDivElement>(null);
+  const dropTag = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     if (window.parent === window) return; // opened on its own: nothing to talk to
@@ -452,6 +464,52 @@ export function LivePreviewBridge() {
 
     const onMessage = (e: MessageEvent<PreviewMessage>) => {
       if (e.origin !== window.location.origin || e.source !== window.parent) return;
+
+      if (e.data?.type === "jp-pv-drag-leave") {
+        if (dropBar.current) dropBar.current.style.display = "none";
+        return;
+      }
+
+      if (e.data?.type === "jp-pv-drag-over" || e.data?.type === "jp-pv-drag-drop") {
+        const hitEl = document.elementFromPoint(e.data.x, e.data.y);
+        const hit = targetOf(hitEl);
+        if (!hit) {
+          if (dropBar.current) dropBar.current.style.display = "none";
+          if (e.data.type === "jp-pv-drag-drop") {
+            send({
+              type: "jp-pv-drop-component",
+              presetId: e.data.presetId,
+              index: -1,
+              position: "after",
+            });
+          }
+          return;
+        }
+        const rectBox = hit.objectEl ? objectBox(hit.objectEl) : sectionBox(hit.marker);
+        const pos: "before" | "after" =
+          rectBox && e.data.y < rectBox.top + rectBox.height / 2 ? "before" : "after";
+
+        if (e.data.type === "jp-pv-drag-over") {
+          if (dropBar.current && dropTag.current && rectBox) {
+            dropBar.current.style.display = "block";
+            dropBar.current.style.left = `${rectBox.left}px`;
+            dropBar.current.style.width = `${Math.max(80, rectBox.width)}px`;
+            dropBar.current.style.top = `${pos === "before" ? rectBox.top : rectBox.top + rectBox.height}px`;
+            dropTag.current.textContent = `Drop ${e.data.label} ${pos === "before" ? "above" : "below"} ${rectBox.label || "section"}`;
+          }
+          return;
+        }
+
+        if (dropBar.current) dropBar.current.style.display = "none";
+        send({
+          type: "jp-pv-drop-component",
+          presetId: e.data.presetId,
+          index: hit.index,
+          ...(hit.objectId ? { targetObjectId: hit.objectId } : {}),
+          position: pos,
+        });
+        return;
+      }
 
       if (e.data?.type === "jp-pv-patch-style") {
         const marker = markerFor(e.data.index);
@@ -615,6 +673,32 @@ export function LivePreviewBridge() {
       </div>
       <div ref={pickBox} aria-hidden="true" style={baseBoxStyle(99999)}>
         <span ref={pickTag} style={tagStyle(PICK)} />
+      </div>
+      <div
+        ref={dropBar}
+        aria-hidden="true"
+        style={{
+          position: "fixed",
+          left: 0,
+          top: 0,
+          width: 0,
+          height: 3,
+          borderRadius: 999,
+          background: "#0ca539",
+          boxShadow: "0 0 0 2px rgba(12,165,57,0.28)",
+          pointerEvents: "none",
+          zIndex: 100000,
+          display: "none",
+        }}
+      >
+        <span
+          ref={dropTag}
+          style={{
+            ...tagStyle("#0ca539"),
+            top: -24,
+            left: 0,
+          }}
+        />
       </div>
     </>
   );

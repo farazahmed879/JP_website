@@ -126,6 +126,7 @@ export function LeftPanel({
   onRemoveExtraItem,
   onInsertBlock,
   onInsertComponent,
+  onComponentDragState,
   pageErrorCount,
   sectionErrorCount,
 }: {
@@ -166,6 +167,7 @@ export function LeftPanel({
   onRemoveExtraItem: (sectionIndex: number, itemId: string) => void;
   onInsertBlock: (type: string) => void;
   onInsertComponent: (presetId: string) => void;
+  onComponentDragState?: (drag: { id: string; label: string } | null) => void;
   pageErrorCount: number;
   sectionErrorCount: (index: number) => number;
 }) {
@@ -422,9 +424,17 @@ export function LeftPanel({
                           <button
                             key={preset.id}
                             type="button"
-                            className="adm-lp__block"
+                            className="adm-lp__block adm-lp__block--drag"
+                            draggable
+                            onDragStart={(e) => {
+                              e.dataTransfer.effectAllowed = "copy";
+                              e.dataTransfer.setData("application/x-jp-component", preset.id);
+                              e.dataTransfer.setData("text/plain", preset.id);
+                              onComponentDragState?.({ id: preset.id, label: preset.label });
+                            }}
+                            onDragEnd={() => onComponentDragState?.(null)}
                             onClick={() => onInsertComponent(preset.id)}
-                            title={`Insert ${preset.label}`}
+                            title={`Click or drag onto canvas to insert ${preset.label}`}
                           >
                             <div className="adm-lp__block-top">
                               <span
