@@ -1806,7 +1806,6 @@ export function PageEditor({
               collection={current ? collections[current.type] : undefined}
               locked={busy === "save" || busy === "publish" || busy === "discard"}
               device={breakpoint}
-              onChangeDevice={setBreakpoint}
               computedMetrics={computedMetrics}
               onSelectPage={() => {
                 setSelectedSection(null);

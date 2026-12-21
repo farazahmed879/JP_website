@@ -13,12 +13,7 @@ import type {
 import { useMemo, useState } from "react";
 import { isGroupObjectId } from "@/components/sections/responsiveCss";
 import { cx } from "@/lib/cx";
-import {
-  BREAKPOINT_LABELS,
-  BREAKPOINT_ORDER,
-  BREAKPOINT_SHORT,
-  type ResponsiveBreakpoint,
-} from "../devicePresets";
+import { BREAKPOINT_LABELS, type ResponsiveBreakpoint } from "../devicePresets";
 import { Icon } from "../icons";
 import type { ComputedMetrics } from "../LivePreviewBridge";
 import { ImageThumb } from "../ImageThumb";
@@ -555,14 +550,6 @@ const LAYOUT_KEY: Record<
   mobileSm: "mobileSm",
 };
 
-const LAYOUT_HINT: Record<ResponsiveBreakpoint, string> = {
-  desktop: "Base size (>1280px). Smaller screen sizes inherit this unless overridden.",
-  laptop: "Small Laptop (≤1280px). Overrides Desktop on 13″ laptops & 1280px screens.",
-  tablet: "Tablet (≤1024px). Overrides Desktop & Laptop on iPads and tablets.",
-  mobile: "Mobile (≤767px). Overrides larger breakpoints on standard phones (390px–430px).",
-  mobileSm: "Small Mobile (≤380px). Overrides Mobile on compact phones like iPhone SE (375px).",
-};
-
 function layoutHasValues(l: ComponentLayout | undefined): boolean {
   return !!l && Object.values(l).some((v) => v !== undefined && v !== false);
 }
@@ -697,13 +684,11 @@ function WidthRow({
  */
 function SizePositionPanel({
   device,
-  onSelectDevice,
   value,
   computed,
   onChange,
 }: {
   device: ResponsiveBreakpoint;
-  onSelectDevice?: (next: ResponsiveBreakpoint) => void;
   value: ComponentStyleOverride;
   computed?: ComputedMetrics | null;
   onChange: (next: ComponentStyleOverride, coalesce?: boolean) => void;
@@ -721,30 +706,6 @@ function SizePositionPanel({
         <span className="adm-ri__devbadge">{BREAKPOINT_LABELS[device]}</span>
       </div>
       <div className="adm-ri__cardbody">
-        <p className="adm-ri__devhint">{LAYOUT_HINT[device]}</p>
-
-        <div className="adm-ri__devdots adm-ri__devdots--5" aria-label="Responsive breakpoints">
-          {BREAKPOINT_ORDER.map((d) => (
-            <button
-              key={d}
-              type="button"
-              className={cx(
-                "adm-ri__devdot",
-                layoutHasValues(value[LAYOUT_KEY[d]]) && "is-set",
-                d === device && "is-current",
-              )}
-              onClick={() => onSelectDevice?.(d)}
-              title={
-                layoutHasValues(value[LAYOUT_KEY[d]])
-                  ? `${BREAKPOINT_LABELS[d]}: custom size/position`
-                  : `${BREAKPOINT_LABELS[d]}: inherited default`
-              }
-            >
-              {BREAKPOINT_SHORT[d]}
-            </button>
-          ))}
-        </div>
-
         <WidthRow
           value={layout.width}
           computedPx={computed?.width}
@@ -855,7 +816,6 @@ export function RightInspector({
   collection,
   locked,
   device,
-  onChangeDevice,
   computedMetrics,
   onSelectPage,
   onSelectObject,
@@ -884,7 +844,6 @@ export function RightInspector({
   locked: boolean;
   /** Responsive breakpoint currently edited (synced with canvas viewport preset). */
   device: ResponsiveBreakpoint;
-  onChangeDevice?: (next: ResponsiveBreakpoint) => void;
   /** Live computed CSS metrics of the currently selected element/group/section at the active viewport. */
   computedMetrics?: ComputedMetrics | null;
   onSelectPage: () => void;
@@ -1624,7 +1583,6 @@ export function RightInspector({
 
               <SizePositionPanel
                 device={device}
-                onSelectDevice={onChangeDevice}
                 value={getComponentStyle(section, focusedLayer.objectId)}
                 computed={computedMetrics}
                 onChange={(nextStyle, coalesce) =>
@@ -1700,7 +1658,6 @@ export function RightInspector({
               {(effectiveTab === "all" || effectiveTab === "layout") && (
                 <SizePositionPanel
                   device={device}
-                  onSelectDevice={onChangeDevice}
                   value={getComponentStyle(section, "__section__")}
                   computed={computedMetrics}
                   onChange={(nextStyle, coalesce) =>

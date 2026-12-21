@@ -6607,20 +6607,6 @@ fieldset.adm-lock:disabled {
   color: var(--adm-text);
 }
 
-/* 5-tier responsive breakpoint strip in Size & Position */
-.adm-ri__devdots--5 {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 3px;
-}
-
-.adm-ri__devdots--5 .adm-ri__devdot {
-  padding: 4px 2px;
-  font-size: 10px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
 .adm-lp__framehead {
   display: flex;
   align-items: center;
