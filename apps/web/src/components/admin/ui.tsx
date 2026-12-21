@@ -457,7 +457,10 @@ export function useUnsavedWarning(dirty: boolean) {
     if (!dirty) return;
     unsavedScreens++;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (!unloadConfirmed) e.preventDefault();
+      if (!unloadConfirmed) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
     };
     // Capture phase on the document: runs before Next's <Link> handler, which skips a click
     // that is already prevented.

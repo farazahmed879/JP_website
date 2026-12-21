@@ -1,7 +1,6 @@
 "use client";
 
 import { type ComponentStyleOverride, pageContentSchema, type Seo } from "@jp/schemas";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cx } from "@/lib/cx";
@@ -452,6 +451,7 @@ export function PageEditor({
   const [seoOpen, setSeoOpen] = useState(false);
   const [newPageOpen, setNewPageOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [leaveModalOpen, setLeaveModalOpen] = useState(false);
   const [customTemplates, setCustomTemplates] = useState<CustomTemplateEntry[]>(() =>
     loadCustomTemplates(),
   );
@@ -1266,10 +1266,21 @@ export function PageEditor({
         <header ref={barRef} className="adm-studio__bar">
           {/* Left Cluster */}
           <div className="adm-tb__cluster adm-tb__cluster--left">
-            <Link href="/admin/pages" className="adm-tb__btn adm-tb__back" title="Back to Pages">
+            <button
+              type="button"
+              className="adm-tb__btn adm-tb__back"
+              title="Back to Pages"
+              onClick={() => {
+                if (dirty) {
+                  setLeaveModalOpen(true);
+                } else {
+                  router.push("/admin/pages");
+                }
+              }}
+            >
               <span aria-hidden="true">←</span>
               <span className="adm-tb__label--md">Pages</span>
-            </Link>
+            </button>
 
             <button
               type="button"
@@ -1712,10 +1723,10 @@ export function PageEditor({
               selectedObjectId={selectedObjectId}
               selectedHidden={!!current?.hidden}
               stylePatch={stylePatch}
-              onPick={handleCanvasPick}
-              onDeviceChange={setDevice}
               draggingComponent={draggingComponent}
+              onPick={handleCanvasPick}
               onDropComponent={handleDropComponentOnCanvas}
+              onDeviceChange={setDevice}
             />
           </div>
 
@@ -1811,6 +1822,46 @@ export function PageEditor({
           toast("success", "Old version copied into the draft. Review it, then publish.");
         }}
       />
+      <Modal
+        open={leaveModalOpen}
+        onClose={() => setLeaveModalOpen(false)}
+        title="Unsaved changes on this page"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setLeaveModalOpen(false)}>
+              Keep Editing
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                setLeaveModalOpen(false);
+                setDirty(false);
+                router.push("/admin/pages");
+              }}
+            >
+              Leave Without Saving
+            </Button>
+            <Button
+              variant="primary"
+              busy={busy === "save"}
+              onClick={async () => {
+                const ok = await save();
+                if (ok) {
+                  setLeaveModalOpen(false);
+                  router.push("/admin/pages");
+                }
+              }}
+            >
+              Save as Draft &amp; Leave
+            </Button>
+          </>
+        }
+      >
+        <p>
+          You have unsaved changes to <strong>{page.title}</strong>. Saving keeps your edits safely
+          as an unpublished <strong>Draft</strong> until you click Publish.
+        </p>
+      </Modal>
     </SchemaFormProvider>
   );
 }
