@@ -5,11 +5,13 @@ import { useEffect, useRef, useState } from "react";
 import { cx } from "@/lib/cx";
 import { ApiError, api, errorMessage } from "./api";
 import {
+  breakpointForWidth,
   DEFAULT_PRESET_ID,
   DEVICE_LABELS,
   DEVICE_PRESETS,
   type DeviceClass,
   findPreset,
+  type ResponsiveBreakpoint,
 } from "./devicePresets";
 import type { ComputedMetrics, PreviewMessage } from "./LivePreviewBridge";
 
@@ -106,6 +108,7 @@ export function LivePreview({
   onPick,
   onDropComponent,
   onDeviceChange,
+  onBreakpointChange,
   onComputedMetrics,
   onClose,
 }: {
@@ -130,6 +133,8 @@ export function LivePreview({
   }) => void;
   /** Tells the editor which device class is previewed (the inspector edits that class's values). */
   onDeviceChange?: (device: DeviceClass) => void;
+  /** Tells the editor which 5-tier responsive breakpoint matches the active viewport width. */
+  onBreakpointChange?: (bp: ResponsiveBreakpoint) => void;
   /** Reports live computed CSS metrics of the selected element/group/section. */
   onComputedMetrics?: (metrics: ComputedMetrics | null) => void;
   /** Optional close button handler (omitted when canvas is always-on in 3-pane layout). */
@@ -193,9 +198,15 @@ export function LivePreview({
     };
   }, [menuOpen]);
 
+  const activePreset = findPreset(device, presetIds[device]);
+
   useEffect(() => {
     onDeviceChange?.(device);
   }, [device, onDeviceChange]);
+
+  useEffect(() => {
+    onBreakpointChange?.(breakpointForWidth(activePreset.width));
+  }, [activePreset.width, onBreakpointChange]);
 
   // Send the content (debounced), then load it into the inactive double-buffered frame.
   useEffect(() => {

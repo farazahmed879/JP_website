@@ -13,7 +13,12 @@ import type {
 import { useMemo, useState } from "react";
 import { isGroupObjectId } from "@/components/sections/responsiveCss";
 import { cx } from "@/lib/cx";
-import { DEVICE_LABELS, type DeviceClass } from "../devicePresets";
+import {
+  BREAKPOINT_LABELS,
+  BREAKPOINT_ORDER,
+  BREAKPOINT_SHORT,
+  type ResponsiveBreakpoint,
+} from "../devicePresets";
 import { Icon } from "../icons";
 import type { ComputedMetrics } from "../LivePreviewBridge";
 import { ImageThumb } from "../ImageThumb";
@@ -256,8 +261,10 @@ function ComponentStylePanel({
     value.radius ||
     value.align ||
     layoutHasValues(value.layout) ||
+    layoutHasValues(value.laptop) ||
     layoutHasValues(value.tablet) ||
-    layoutHasValues(value.mobile),
+    layoutHasValues(value.mobile) ||
+    layoutHasValues(value.mobileSm),
   );
 
   const patch = (partial: Partial<ComponentStyleOverride>, coalesce = false) => {
@@ -537,16 +544,23 @@ function ComponentStylePanel({
   );
 }
 
-const LAYOUT_KEY: Record<DeviceClass, "layout" | "tablet" | "mobile"> = {
+const LAYOUT_KEY: Record<
+  ResponsiveBreakpoint,
+  "layout" | "laptop" | "tablet" | "mobile" | "mobileSm"
+> = {
   desktop: "layout",
+  laptop: "laptop",
   tablet: "tablet",
   mobile: "mobile",
+  mobileSm: "mobileSm",
 };
 
-const LAYOUT_HINT: Record<DeviceClass, string> = {
-  desktop: "Applies to every screen size, unless Tablet or Mobile values override it.",
-  tablet: "Applies to screens up to 1024px wide and overrides the Desktop values.",
-  mobile: "Applies to screens up to 767px wide and overrides Desktop and Tablet values.",
+const LAYOUT_HINT: Record<ResponsiveBreakpoint, string> = {
+  desktop: "Base size (>1280px). Smaller screen sizes inherit this unless overridden.",
+  laptop: "Small Laptop (≤1280px). Overrides Desktop on 13″ laptops & 1280px screens.",
+  tablet: "Tablet (≤1024px). Overrides Desktop & Laptop on iPads and tablets.",
+  mobile: "Mobile (≤767px). Overrides larger breakpoints on standard phones (390px–430px).",
+  mobileSm: "Small Mobile (≤380px). Overrides Mobile on compact phones like iPhone SE (375px).",
 };
 
 function layoutHasValues(l: ComponentLayout | undefined): boolean {
@@ -683,11 +697,13 @@ function WidthRow({
  */
 function SizePositionPanel({
   device,
+  onSelectDevice,
   value,
   computed,
   onChange,
 }: {
-  device: DeviceClass;
+  device: ResponsiveBreakpoint;
+  onSelectDevice?: (next: ResponsiveBreakpoint) => void;
   value: ComponentStyleOverride;
   computed?: ComputedMetrics | null;
   onChange: (next: ComponentStyleOverride, coalesce?: boolean) => void;
@@ -702,28 +718,30 @@ function SizePositionPanel({
     <section className="adm-ri__card" aria-label="Size and position">
       <div className="adm-ri__cardhead">
         <span className="adm-ri__cardtitle">Size &amp; Position</span>
-        <span className="adm-ri__devbadge">{DEVICE_LABELS[device]}</span>
+        <span className="adm-ri__devbadge">{BREAKPOINT_LABELS[device]}</span>
       </div>
       <div className="adm-ri__cardbody">
         <p className="adm-ri__devhint">{LAYOUT_HINT[device]}</p>
 
-        <div className="adm-ri__devdots" aria-label="Devices with custom values">
-          {(["desktop", "tablet", "mobile"] as const).map((d) => (
-            <span
+        <div className="adm-ri__devdots adm-ri__devdots--5" aria-label="Responsive breakpoints">
+          {BREAKPOINT_ORDER.map((d) => (
+            <button
               key={d}
+              type="button"
               className={cx(
                 "adm-ri__devdot",
                 layoutHasValues(value[LAYOUT_KEY[d]]) && "is-set",
                 d === device && "is-current",
               )}
+              onClick={() => onSelectDevice?.(d)}
               title={
                 layoutHasValues(value[LAYOUT_KEY[d]])
-                  ? `${DEVICE_LABELS[d]}: custom size/position`
-                  : `${DEVICE_LABELS[d]}: default`
+                  ? `${BREAKPOINT_LABELS[d]}: custom size/position`
+                  : `${BREAKPOINT_LABELS[d]}: inherited default`
               }
             >
-              {DEVICE_LABELS[d]}
-            </span>
+              {BREAKPOINT_SHORT[d]}
+            </button>
           ))}
         </div>
 
@@ -806,7 +824,7 @@ function SizePositionPanel({
             checked={!!layout.hidden}
             onChange={(e) => patch({ hidden: e.target.checked || undefined })}
           />{" "}
-          Hide on {DEVICE_LABELS[device].toLowerCase()} only
+          Hide on {BREAKPOINT_LABELS[device].toLowerCase()} only
         </label>
 
         {dirtyHere && (
@@ -816,7 +834,7 @@ function SizePositionPanel({
             onClick={() => onChange({ ...value, [key]: undefined })}
           >
             <InspectorGlyph kind="reset" />
-            <span>Reset {DEVICE_LABELS[device]} size &amp; position</span>
+            <span>Reset {BREAKPOINT_LABELS[device]} size &amp; position</span>
           </button>
         )}
       </div>
@@ -837,6 +855,7 @@ export function RightInspector({
   collection,
   locked,
   device,
+  onChangeDevice,
   computedMetrics,
   onSelectPage,
   onSelectObject,
@@ -862,8 +881,9 @@ export function RightInspector({
   selectedObjectId: string | null;
   collection?: SectionCollection;
   locked: boolean;
-  /** Device class previewed in the canvas: size & position edits are saved for this device. */
-  device: DeviceClass;
+  /** Responsive breakpoint currently edited (synced with canvas viewport preset). */
+  device: ResponsiveBreakpoint;
+  onChangeDevice?: (next: ResponsiveBreakpoint) => void;
   /** Live computed CSS metrics of the currently selected element/group/section at the active viewport. */
   computedMetrics?: ComputedMetrics | null;
   onSelectPage: () => void;
@@ -1601,6 +1621,7 @@ export function RightInspector({
 
               <SizePositionPanel
                 device={device}
+                onSelectDevice={onChangeDevice}
                 value={getComponentStyle(section, focusedLayer.objectId)}
                 computed={computedMetrics}
                 onChange={(nextStyle, coalesce) =>
@@ -1667,6 +1688,7 @@ export function RightInspector({
               {(effectiveTab === "all" || effectiveTab === "layout") && (
                 <SizePositionPanel
                   device={device}
+                  onSelectDevice={onChangeDevice}
                   value={getComponentStyle(section, "__section__")}
                   computed={computedMetrics}
                   onChange={(nextStyle, coalesce) =>

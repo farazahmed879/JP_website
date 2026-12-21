@@ -8,7 +8,7 @@ import { cx } from "@/lib/cx";
 import { ApiError, api, ensureSession, errorMessage, useApi } from "./api";
 import { LivePreview, type LiveStylePatch } from "./LivePreview";
 import type { ComputedMetrics } from "./LivePreviewBridge";
-import type { DeviceClass } from "./devicePresets";
+import type { DeviceClass, ResponsiveBreakpoint } from "./devicePresets";
 import {
   BLUEPRINT_CATEGORIES,
   BLUEPRINT_LIST,
@@ -439,8 +439,9 @@ export function PageEditor({
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [stylePatch, setStylePatch] = useState<LiveStylePatch | null>(null);
-  // Device class previewed in the canvas: size & position edits are saved for this device.
-  const [device, setDevice] = useState<DeviceClass>("desktop");
+  // Responsive breakpoint synced with the canvas viewport preset (5-tier cascade).
+  const [, setDevice] = useState<DeviceClass>("desktop");
+  const [breakpoint, setBreakpoint] = useState<ResponsiveBreakpoint>("desktop");
 
   // 3-pane studio drawer state
   const [leftOpen, setLeftOpen] = useState(true);
@@ -1716,6 +1717,7 @@ export function PageEditor({
               stylePatch={stylePatch}
               onPick={handleCanvasPick}
               onDeviceChange={setDevice}
+              onBreakpointChange={setBreakpoint}
               draggingComponent={draggingComponent}
               onDropComponent={handleDropComponentOnCanvas}
               onComputedMetrics={setComputedMetrics}
@@ -1735,7 +1737,8 @@ export function PageEditor({
               selectedObjectId={selectedObjectId}
               collection={current ? collections[current.type] : undefined}
               locked={busy === "save" || busy === "publish" || busy === "discard"}
-              device={device}
+              device={breakpoint}
+              onChangeDevice={setBreakpoint}
               computedMetrics={computedMetrics}
               onSelectPage={() => {
                 setSelectedSection(null);

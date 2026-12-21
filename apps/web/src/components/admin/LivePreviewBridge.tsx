@@ -648,8 +648,10 @@ export function LivePreviewBridge() {
               gapRules.push(media ? `@media (${media}){${body}}` : body);
             };
             addGap(e.data.style.layout?.gap);
+            addGap(e.data.style.laptop?.gap, "max-width:1280px");
             addGap(e.data.style.tablet?.gap, "max-width:1024px");
             addGap(e.data.style.mobile?.gap, "max-width:767px");
+            addGap(e.data.style.mobileSm?.gap, "max-width:380px");
             const combined = [baseCss, ...gapRules].filter(Boolean).join("\n");
             if (combined) liveRules.set(key, combined);
             else liveRules.delete(key);

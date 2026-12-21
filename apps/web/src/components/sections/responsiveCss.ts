@@ -9,8 +9,10 @@ import type { ComponentLayout, ComponentStyleOverride, ComponentStylesMap } from
  * Pure module: used by the server renderer (SectionRenderer) and by the live-preview bridge.
  */
 
+export const LAPTOP_MAX = 1280;
 export const TABLET_MAX = 1024;
 export const MOBILE_MAX = 767;
+export const MOBILE_SM_MAX = 380;
 
 const SIZE = /^\d{1,4}(?:\.\d{1,2})?(?:px|%|vw|rem)$/;
 const SAFE_COLOR = /^(?:#[0-9a-fA-F]{3,8}|rgba?\([0-9.,\s%/]+\)|transparent)$/;
@@ -99,8 +101,10 @@ export function groupStyleCss(
       parts.push(media ? `@media (${media}){${body}}` : body);
     };
     emitTxtGap(o.layout);
+    emitTxtGap(o.laptop, `max-width:${LAPTOP_MAX}px`);
     emitTxtGap(o.tablet, `max-width:${TABLET_MAX}px`);
     emitTxtGap(o.mobile, `max-width:${MOBILE_MAX}px`);
+    emitTxtGap(o.mobileSm, `max-width:${MOBILE_SM_MAX}px`);
   }
 
   return parts.join("");
@@ -120,7 +124,12 @@ export function hasLayoutValues(layout: ComponentLayout | undefined): boolean {
 
 export function hasResponsive(o: ComponentStyleOverride | undefined): boolean {
   return (
-    !!o && (hasLayoutValues(o.layout) || hasLayoutValues(o.tablet) || hasLayoutValues(o.mobile))
+    !!o &&
+    (hasLayoutValues(o.layout) ||
+      hasLayoutValues(o.laptop) ||
+      hasLayoutValues(o.tablet) ||
+      hasLayoutValues(o.mobile) ||
+      hasLayoutValues(o.mobileSm))
   );
 }
 
@@ -174,19 +183,27 @@ export function layoutCss(
 ): string {
   if (!o) return "";
   const base = declarations(o.layout, preview);
+  const laptop = declarations(o.laptop, preview);
   const tablet = declarations(o.tablet, preview);
   const mobile = declarations(o.mobile, preview);
+  const mobileSm = declarations(o.mobileSm, preview);
   const parts: string[] = [];
   if (base.length) parts.push(`${selector}{${base.join(";")}}`);
   // A width has no effect on plain inline links / spans: make them behave like a button.
-  if ([o.layout, o.tablet, o.mobile].some((l) => l?.width)) {
+  if ([o.layout, o.laptop, o.tablet, o.mobile, o.mobileSm].some((l) => l?.width)) {
     parts.push(`a${selector},span${selector}{display:inline-block}`);
+  }
+  if (laptop.length) {
+    parts.push(`@media (max-width:${LAPTOP_MAX}px){${selector}{${laptop.join(";")}}}`);
   }
   if (tablet.length) {
     parts.push(`@media (max-width:${TABLET_MAX}px){${selector}{${tablet.join(";")}}}`);
   }
   if (mobile.length) {
     parts.push(`@media (max-width:${MOBILE_MAX}px){${selector}{${mobile.join(";")}}}`);
+  }
+  if (mobileSm.length) {
+    parts.push(`@media (max-width:${MOBILE_SM_MAX}px){${selector}{${mobileSm.join(";")}}}`);
   }
   return parts.join("");
 }
@@ -219,8 +236,10 @@ export function sectionResponsiveCss(
         rules.push(media ? `@media (${media}){${body}}` : body);
       };
       emitGap(override.layout);
+      emitGap(override.laptop, `max-width:${LAPTOP_MAX}px`);
       emitGap(override.tablet, `max-width:${TABLET_MAX}px`);
       emitGap(override.mobile, `max-width:${MOBILE_MAX}px`);
+      emitGap(override.mobileSm, `max-width:${MOBILE_SM_MAX}px`);
       continue;
     }
     const selector = `[data-jp-r="${responsiveKey(sectionId, objectId)}"]`;
