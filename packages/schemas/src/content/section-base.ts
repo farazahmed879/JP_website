@@ -87,6 +87,8 @@ export const componentStylesSchema = z.record(z.string(), componentStyleOverride
 export const sectionBase = {
   id: z.string(),
   hidden: z.boolean().optional(),
+  /** Custom versioned template name (e.g. "Impact & ROI Stats v2") when modified from default. */
+  templateName: z.string().max(120).optional(),
   componentStyles: componentStylesSchema.optional(),
   /** Additional individual components inserted into this section from the Components drawer. */
   extraItems: z.array(customBlockItemSchema).optional(),

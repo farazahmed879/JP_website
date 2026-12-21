@@ -17,6 +17,13 @@ import {
 import { NewPageModal, type PageSummary, SeoModal } from "./page-builder/EditorModals";
 import { COMPONENT_CATALOG, createCustomBlockSection } from "./page-builder/componentCatalog";
 import {
+  type CustomTemplateEntry,
+  deleteCustomTemplate,
+  instantiateCustomTemplate,
+  loadCustomTemplates,
+  saveVersionedTemplate,
+} from "./page-builder/customTemplates";
+import {
   createStarterSection,
   getComponentStyle,
   makeSectionId,
@@ -445,6 +452,9 @@ export function PageEditor({
   const [seoOpen, setSeoOpen] = useState(false);
   const [newPageOpen, setNewPageOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [customTemplates, setCustomTemplates] = useState<CustomTemplateEntry[]>(() =>
+    loadCustomTemplates(),
+  );
   const [draggingComponent, setDraggingComponent] = useState<{ id: string; label: string } | null>(
     null,
   );
@@ -967,12 +977,16 @@ export function PageEditor({
               ]
             : [...baseIds, item.id];
 
-        const updated: Section = {
+        const draftSection: Section = {
           ...activeSec,
           extraItems: nextExtras,
           layerOrder: nextOrder,
         };
-        setSections(sections.map((s, idx) => (idx === targetSectionIndex ? updated : s)));
+        const { entry, all } = saveVersionedTemplate(draftSection);
+        const versionedSection: Section = { ...draftSection, templateName: entry.name };
+        setCustomTemplates(all);
+        setSections(sections.map((s, idx) => (idx === targetSectionIndex ? versionedSection : s)));
+        toast("success", `Saved customized template as “${entry.name}”.`);
       }
       setSelectedSection(targetSectionIndex);
       setSelectedObjectId(item.id);
@@ -1007,6 +1021,20 @@ export function PageEditor({
       drop.targetObjectId,
       drop.position,
     );
+  };
+
+  const handleInsertCustomTemplate = (entry: CustomTemplateEntry) => {
+    const fresh = instantiateCustomTemplate(entry) as Section;
+    const at = selectedSection !== null ? selectedSection + 1 : sections.length;
+    setSections([...sections.slice(0, at), fresh, ...sections.slice(at)]);
+    setSelectedSection(at);
+    setSelectedObjectId(null);
+    setExpandedIds((prev) => new Set(prev).add(fresh.id));
+    setErrors({});
+  };
+
+  const handleDeleteCustomTemplate = (id: string) => {
+    setCustomTemplates(deleteCustomTemplate(id));
   };
 
   const handleReorderSectionLayers = (sectionIndex: number, nextOrder: string[]) => {
@@ -1666,6 +1694,9 @@ export function PageEditor({
                 onRemoveExtraItem={handleRemoveExtraItem}
                 onInsertBlock={addSection}
                 onInsertComponent={addComponent}
+                customTemplates={customTemplates}
+                onInsertCustomTemplate={handleInsertCustomTemplate}
+                onDeleteCustomTemplate={handleDeleteCustomTemplate}
                 onComponentDragState={setDraggingComponent}
                 pageErrorCount={pageErrorCount}
                 sectionErrorCount={(i) => errorCount(`sections.${i}`)}

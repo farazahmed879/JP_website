@@ -6543,6 +6543,34 @@ fieldset.adm-lock:disabled {
   gap: 5px;
 }
 
+/* Custom Templates row + Canvas Drag Drop Shield */
+.adm-lp__tplrow {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.adm-lp__tplrow .adm-lp__block {
+  flex: 1;
+}
+
+.adm-lp__tpldel {
+  flex: none;
+  width: 24px;
+  border: 1px solid var(--adm-line);
+  border-radius: 7px;
+  background: var(--adm-surface);
+  color: var(--adm-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.adm-lp__tpldel:hover {
+  border-color: var(--adm-red);
+  color: var(--adm-red);
+}
+
 .adm-lp__block--drag {
   cursor: grab;
 }
