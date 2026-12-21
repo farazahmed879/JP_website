@@ -14,6 +14,7 @@ import {
   type BlockCategory,
   extractSectionStructure,
   isLayerHidden,
+  type LayerNode,
   sectionDisplayName,
 } from "./layers";
 
@@ -173,6 +174,14 @@ export function LeftPanel({
   const [closedCategories, setClosedCategories] = useState<Set<BlockCategory>>(() => new Set());
   const [closedCompCats, setClosedCompCats] = useState<Set<ComponentCategory>>(() => new Set());
   const [expandedItems, setExpandedItems] = useState<Set<string>>(() => new Set());
+  const [collapsedFrames, setCollapsedFrames] = useState<Set<string>>(() => new Set());
+  const toggleFrame = (key: string) =>
+    setCollapsedFrames((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dropTarget, setDropTarget] = useState<{
     index: number;
@@ -729,10 +738,10 @@ export function LeftPanel({
                   {hasContent && isExpanded && (
                     <div className="adm-lp__secbody">
                       <div className="adm-lp__rail">
-                        {/* Primary Individual Component Cards (draggable to reorder within section) */}
-                        {st.primary.length > 0 && (
-                          <div className="adm-lp__complist">
-                            {st.primary.map((layer) => {
+                        {/* Hierarchical Figma Frame Groups (Header & Media -> Content & Actions -> Text Group) */}
+                        {st.primary.length > 0 &&
+                          (() => {
+                            const renderLayerCard = (layer: LayerNode) => {
                               const hidden = isLayerHidden(section, layer.objectId);
                               const isActive =
                                 selectedSection === index && selectedObjectId === layer.objectId;
@@ -882,9 +891,142 @@ export function LeftPanel({
                                   </button>
                                 </div>
                               );
-                            })}
-                          </div>
-                        )}
+                            };
+
+                            const isTextTag = (t: LayerNode["tag"]) =>
+                              t === "PILL" ||
+                              t === "H1" ||
+                              t === "H2" ||
+                              t === "B1" ||
+                              t === "NOTE";
+                            const textNodes = st.primary.filter((n) => isTextTag(n.tag));
+                            const actionNodes = st.primary.filter(
+                              (n) => n.tag === "BTN" || n.tag === "FORM",
+                            );
+                            const mediaNodes = st.primary.filter((n) => n.tag === "IMG");
+                            const otherNodes = st.primary.filter(
+                              (n) =>
+                                !isTextTag(n.tag) &&
+                                n.tag !== "BTN" &&
+                                n.tag !== "FORM" &&
+                                n.tag !== "IMG",
+                            );
+
+                            const useHierarchy =
+                              textNodes.length >= 2 &&
+                              (actionNodes.length > 0 || mediaNodes.length > 0);
+
+                            if (!useHierarchy) {
+                              return (
+                                <div className="adm-lp__complist">
+                                  {st.primary.map(renderLayerCard)}
+                                </div>
+                              );
+                            }
+
+                            const fRowKey = `${section.id}:row`;
+                            const fColKey = `${section.id}:col`;
+                            const fTxtKey = `${section.id}:txt`;
+                            const fRowOpen = !collapsedFrames.has(fRowKey);
+                            const fColOpen = !collapsedFrames.has(fColKey);
+                            const fTxtOpen = !collapsedFrames.has(fTxtKey);
+
+                            const textGroupEl = (
+                              <div className="adm-lp__frame">
+                                <button
+                                  type="button"
+                                  className="adm-lp__framehead"
+                                  onClick={() => toggleFrame(fTxtKey)}
+                                  aria-expanded={fTxtOpen}
+                                >
+                                  <span className={cx("adm-lp__chev-icon", fTxtOpen && "is-open")}>
+                                    ▸
+                                  </span>
+                                  <span className="adm-lp__framename">Text Group</span>
+                                  <span className="adm-lp__framecnt">{textNodes.length}</span>
+                                </button>
+                                {fTxtOpen && (
+                                  <div className="adm-lp__complist">
+                                    {textNodes.map(renderLayerCard)}
+                                  </div>
+                                )}
+                              </div>
+                            );
+
+                            const contentColEl =
+                              actionNodes.length > 0 ? (
+                                <div className="adm-lp__frame">
+                                  <button
+                                    type="button"
+                                    className="adm-lp__framehead"
+                                    onClick={() => toggleFrame(fColKey)}
+                                    aria-expanded={fColOpen}
+                                  >
+                                    <span
+                                      className={cx("adm-lp__chev-icon", fColOpen && "is-open")}
+                                    >
+                                      ▸
+                                    </span>
+                                    <span className="adm-lp__framename">Content &amp; Actions</span>
+                                    <span className="adm-lp__framecnt">
+                                      {textNodes.length + actionNodes.length}
+                                    </span>
+                                  </button>
+                                  {fColOpen && (
+                                    <div className="adm-lp__framebody">
+                                      {textGroupEl}
+                                      <div className="adm-lp__complist">
+                                        {actionNodes.map(renderLayerCard)}
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                textGroupEl
+                              );
+
+                            return (
+                              <div className="adm-lp__framebody">
+                                {mediaNodes.length > 0 ? (
+                                  <div className="adm-lp__frame adm-lp__frame--outer">
+                                    <button
+                                      type="button"
+                                      className="adm-lp__framehead"
+                                      onClick={() => toggleFrame(fRowKey)}
+                                      aria-expanded={fRowOpen}
+                                    >
+                                      <span
+                                        className={cx("adm-lp__chev-icon", fRowOpen && "is-open")}
+                                      >
+                                        ▸
+                                      </span>
+                                      <span className="adm-lp__framename">
+                                        Header &amp; Media Row
+                                      </span>
+                                      <span className="adm-lp__framecnt">
+                                        {textNodes.length + actionNodes.length + mediaNodes.length}
+                                      </span>
+                                    </button>
+                                    {fRowOpen && (
+                                      <div className="adm-lp__framebody">
+                                        {contentColEl}
+                                        <div className="adm-lp__complist">
+                                          {mediaNodes.map(renderLayerCard)}
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                ) : (
+                                  contentColEl
+                                )}
+                                {otherNodes.length > 0 && (
+                                  <div className="adm-lp__complist">
+                                    {otherNodes.map(renderLayerCard)}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })()}
 
                         {/* Nested Array Groups (HERO SLIDES, PILLAR CARDS, PRACTICE CARDS...) */}
                         {st.groups.map((group) => (

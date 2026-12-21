@@ -6484,3 +6484,61 @@ fieldset.adm-lock:disabled {
   align-items: center;
   gap: 3px;
 }
+
+/* Left Panel: Nested Figma Frame Hierarchy (Header & Media -> Content & Actions -> Text Group) */
+.adm-lp__frame {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px 5px 6px 7px;
+  border-left: 2px solid var(--adm-line);
+  border-radius: 6px;
+  background: rgb(244 246 242 / 0.55);
+}
+
+.adm-lp__frame--outer {
+  border-left-color: rgb(12 165 57 / 0.35);
+  background: rgb(244 246 242 / 0.35);
+}
+
+.adm-lp__framehead {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 3px;
+  border: 0;
+  background: transparent;
+  color: var(--adm-muted);
+  font: 700 10px/1.2 var(--adm-font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  text-align: left;
+}
+
+.adm-lp__framehead:hover {
+  color: var(--adm-text);
+}
+
+.adm-lp__framename {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-lp__framecnt {
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-line);
+  color: var(--adm-muted);
+  font: 600 9.5px/1.2 var(--adm-mono);
+}
+
+.adm-lp__framebody {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
