@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import { cx } from "@/lib/cx";
 import { api, errorMessage, useApi } from "../api";
 import { Icon } from "../icons";
 import { Badge, Button, Loading, Modal, Notice, PageHeader, formatDate, useToast } from "../ui";
@@ -17,10 +18,36 @@ type PageRow = {
 };
 
 export function PagesList() {
-  const { data, error, setData } = useApi<{ pages: PageRow[] }>("/admin/pages");
+  const { data, error, setData, reload } = useApi<{ pages: PageRow[] }>("/admin/pages");
   const toast = useToast();
   const [confirmHide, setConfirmHide] = useState<PageRow | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState<PageRow | null>(null);
   const [busySlug, setBusySlug] = useState<string | null>(null);
+  // Draft rows start expanded under their live page row; users can collapse/expand per page.
+  const [collapsedDrafts, setCollapsedDrafts] = useState<Set<string>>(() => new Set());
+
+  const toggleDraftRow = (slug: string) => {
+    setCollapsedDrafts((prev) => {
+      const next = new Set(prev);
+      if (next.has(slug)) next.delete(slug);
+      else next.add(slug);
+      return next;
+    });
+  };
+
+  async function discardPageDraft(page: PageRow) {
+    setBusySlug(page.slug);
+    try {
+      await api(`/admin/pages/draft?slug=${encodeURIComponent(page.slug)}`, { method: "DELETE" });
+      toast("success", `Draft discarded for “${page.title}”. Live page is unchanged.`);
+      setConfirmDiscard(null);
+      reload();
+    } catch (err) {
+      toast("error", errorMessage(err));
+    } finally {
+      setBusySlug(null);
+    }
+  }
 
   async function setHidden(page: PageRow, hidden: boolean) {
     setBusySlug(page.slug);
@@ -70,68 +97,170 @@ export function PagesList() {
             <tbody>
               {data.pages.map((p) => {
                 const editHref = `/admin/pages/edit?slug=${encodeURIComponent(p.slug)}`;
+                const previewHref = p.slug ? `/admin/preview/${p.slug}` : "/admin/preview";
                 const isHome = p.slug === "";
+                const draftOpen = p.hasDraft && !collapsedDrafts.has(p.slug);
                 return (
-                  <tr key={p.slug} className={p.hidden ? "is-hidden" : undefined}>
-                    <td>
-                      <Link href={editHref} className="adm-rowlink">
-                        {p.title}
-                      </Link>
-                    </td>
-                    <td>
-                      <a href={`/${p.slug}`} target="_blank" rel="noopener" className="adm-muted">
-                        /{p.slug} ↗
-                      </a>
-                    </td>
-                    <td className="adm-status-col">
-                      <span className="adm-badges">
-                        {p.hidden && <Badge tone="amber">Hidden</Badge>}
-                        {p.hasDraft ? (
-                          <Badge tone="blue">Draft · {formatDate(p.draftUpdatedAt)}</Badge>
-                        ) : (
-                          <Badge tone="green">Published</Badge>
-                        )}
-                      </span>
-                    </td>
-                    <td className="adm-muted">
-                      v{p.version} · {formatDate(p.publishedAt)}
-                    </td>
-                    <td className="adm-actions-col">
-                      <span className="adm-rowactions">
-                        <Link
-                          href={editHref}
-                          className="adm-actionbtn"
-                          title="Edit"
-                          aria-label={`Edit ${p.title}`}
-                        >
-                          <Icon name="edit" />
-                        </Link>
-                        <button
-                          type="button"
-                          className="adm-actionbtn"
-                          disabled={isHome || busySlug === p.slug}
-                          aria-busy={busySlug === p.slug || undefined}
-                          title={
-                            isHome
-                              ? "The home page can't be hidden"
-                              : p.hidden
-                                ? "Show on the site"
-                                : "Hide from the site"
-                          }
-                          aria-label={`${p.hidden ? "Show" : "Hide"} ${p.title}`}
-                          onClick={() => (p.hidden ? void setHidden(p, false) : setConfirmHide(p))}
-                        >
-                          <Icon name={p.hidden ? "eyeOff" : "eye"} />
-                        </button>
-                      </span>
-                    </td>
-                  </tr>
+                  <Fragment key={p.slug}>
+                    <tr className={p.hidden ? "is-hidden" : undefined}>
+                      <td>
+                        <div className="adm-pages-titlecell">
+                          {p.hasDraft ? (
+                            <button
+                              type="button"
+                              className="adm-pages-accbtn"
+                              onClick={() => toggleDraftRow(p.slug)}
+                              aria-expanded={draftOpen}
+                              aria-label={
+                                draftOpen
+                                  ? `Collapse draft for ${p.title}`
+                                  : `Expand draft for ${p.title}`
+                              }
+                              title={draftOpen ? "Hide draft row" : "Show draft row"}
+                            >
+                              <span className={cx("adm-lp__chev-icon", draftOpen && "is-open")}>
+                                ▸
+                              </span>
+                            </button>
+                          ) : (
+                            <span className="adm-pages-accspacer" aria-hidden="true" />
+                          )}
+                          <Link href={editHref} className="adm-rowlink">
+                            {p.title}
+                          </Link>
+                        </div>
+                      </td>
+                      <td>
+                        <a href={`/${p.slug}`} target="_blank" rel="noopener" className="adm-muted">
+                          /{p.slug} ↗
+                        </a>
+                      </td>
+                      <td className="adm-status-col">
+                        <span className="adm-badges">
+                          {p.hidden && <Badge tone="amber">Hidden</Badge>}
+                          <Badge tone="green">Live</Badge>
+                          {p.hasDraft && (
+                            <button
+                              type="button"
+                              className="adm-pages-draftpill"
+                              onClick={() => toggleDraftRow(p.slug)}
+                              title="Toggle draft details"
+                            >
+                              1 Draft {draftOpen ? "▾" : "▸"}
+                            </button>
+                          )}
+                        </span>
+                      </td>
+                      <td className="adm-muted">
+                        v{p.version} · {formatDate(p.publishedAt)}
+                      </td>
+                      <td className="adm-actions-col">
+                        <span className="adm-rowactions">
+                          <Link
+                            href={editHref}
+                            className="adm-actionbtn"
+                            title="Edit"
+                            aria-label={`Edit ${p.title}`}
+                          >
+                            <Icon name="edit" />
+                          </Link>
+                          <button
+                            type="button"
+                            className="adm-actionbtn"
+                            disabled={isHome || busySlug === p.slug}
+                            aria-busy={busySlug === p.slug || undefined}
+                            title={
+                              isHome
+                                ? "The home page can't be hidden"
+                                : p.hidden
+                                  ? "Show on the site"
+                                  : "Hide from the site"
+                            }
+                            aria-label={`${p.hidden ? "Show" : "Hide"} ${p.title}`}
+                            onClick={() =>
+                              p.hidden ? void setHidden(p, false) : setConfirmHide(p)
+                            }
+                          >
+                            <Icon name={p.hidden ? "eyeOff" : "eye"} />
+                          </button>
+                        </span>
+                      </td>
+                    </tr>
+
+                    {draftOpen && (
+                      <tr className="adm-pages-draftrow">
+                        <td colSpan={5}>
+                          <div className="adm-pages-draftbox">
+                            <div className="adm-pages-draftinfo">
+                              <span className="adm-pages-branch" aria-hidden="true">
+                                ↳
+                              </span>
+                              <Badge tone="blue">Draft</Badge>
+                              <strong>{p.title} (Unpublished Draft)</strong>
+                              <span className="adm-muted">
+                                Updated {formatDate(p.draftUpdatedAt)}
+                              </span>
+                            </div>
+                            <div className="adm-pages-draftacts">
+                              <Link
+                                href={editHref}
+                                className="adm-btn adm-btn--primary adm-btn--sm"
+                              >
+                                Continue Draft
+                              </Link>
+                              <a
+                                href={previewHref}
+                                target="_blank"
+                                rel="noopener"
+                                className="adm-btn adm-btn--ghost adm-btn--sm"
+                              >
+                                Preview ↗
+                              </a>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={busySlug === p.slug}
+                                onClick={() => setConfirmDiscard(p)}
+                              >
+                                Discard Draft
+                              </Button>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 );
               })}
             </tbody>
           </table>
         </div>
       )}
+
+      <Modal
+        open={confirmDiscard !== null}
+        onClose={() => setConfirmDiscard(null)}
+        title={`Discard draft for “${confirmDiscard?.title ?? ""}”?`}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmDiscard(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              busy={busySlug !== null}
+              onClick={() => confirmDiscard && void discardPageDraft(confirmDiscard)}
+            >
+              Discard Draft
+            </Button>
+          </>
+        }
+      >
+        <p>
+          This removes the unpublished draft for <strong>{confirmDiscard?.title}</strong>. The live
+          published page at <strong>/{confirmDiscard?.slug}</strong> will remain untouched.
+        </p>
+      </Modal>
 
       <Modal
         open={confirmHide !== null}
