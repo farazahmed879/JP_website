@@ -35,6 +35,7 @@ import {
   Notice,
   formatDate,
   useToast,
+  confirmLeave,
   useUnsavedWarning,
 } from "./ui";
 
@@ -48,7 +49,19 @@ type PageDoc = {
   draft: Content | null;
   publishedAt: string;
   draftUpdatedAt: string | null;
+  /** Server revision this copy was loaded at; sent back so the server can refuse stale writes. */
+  revision: string;
 };
+
+/** The server's answer when someone else changed the page since this editor loaded it. */
+const isConflict = (err: unknown): err is ApiError =>
+  err instanceof ApiError && err.status === 409 && err.details.conflict === "page_changed";
+
+/** "Asha saved a draft of this page after you opened it (17 Dec, 12:29)." */
+function conflictText(err: ApiError) {
+  const at = err.details.at ? new Date(err.details.at).toLocaleString() : "";
+  return at ? `${err.message.replace(/\.$/, "")} (${at}).` : err.message;
+}
 
 /**
  * A list that a section shows from a shared collection (client logos, case studies). The editor
@@ -437,11 +450,29 @@ export function PageEditor({
   const importInputRef = useRef<HTMLInputElement>(null);
   const savedTimerRef = useRef<number | null>(null);
 
+  // Latest values for async handlers: after an `await`, their closure holds the old render's.
+  const contentRef = useRef<Content | null>(null);
+  const revisionRef = useRef("");
+  useEffect(() => {
+    contentRef.current = content;
+  }, [content]);
+  useEffect(() => {
+    if (page) revisionRef.current = page.revision;
+  }, [page]);
+
+  // Set before reloading after our own save/publish: the server now has what we sent, so the
+  // reload must not replace edits made while the request was running.
+  const [keepEdits, setKeepEdits] = useState(false);
+
   // (Re)load the editable copy whenever a new page document arrives.
   const [loaded, setLoaded] = useState<PageDoc | undefined>(undefined);
-  if (page && page !== loaded) {
+  if (page && page !== loaded && keepEdits && loaded) {
+    setLoaded(page);
+    setKeepEdits(false);
+  } else if (page && page !== loaded) {
     const initial = structuredClone(page.draft ?? page.published);
     setLoaded(page);
+    setKeepEdits(false);
     setContent(initial);
     setBaselineJson(JSON.stringify(initial));
     setDirty(false);
@@ -560,11 +591,38 @@ export function PageEditor({
   const save = useCallback(
     async (quiet = false) => {
       if (!content) return false;
+      const sent = content;
+      const sentJson = JSON.stringify(sent);
+      const put = (force: boolean) =>
+        api<{ revision: string }>(
+          `/admin/pages/draft?${q(slug)}&base=${encodeURIComponent(revisionRef.current)}${force ? "&force=1" : ""}`,
+          { method: "PUT", body: sent },
+        );
       setBusy("save");
       try {
-        await api(`/admin/pages/draft?${q(slug)}`, { method: "PUT", body: content });
-        setBaselineJson(JSON.stringify(content));
-        setDirty(false);
+        let saved: { revision: string };
+        try {
+          saved = await put(false);
+        } catch (err) {
+          if (!isConflict(err)) throw err;
+          const overwrite = window.confirm(
+            `${conflictText(err)}\n\nOK: save your version anyway and replace their changes.\n` +
+              "Cancel: don't save. Reload the page to see their changes (your unsaved changes would be lost).",
+          );
+          if (!overwrite) {
+            toast(
+              "error",
+              "Not saved. Someone else changed this page; reload to see their version.",
+            );
+            return false;
+          }
+          saved = await put(true);
+        }
+        revisionRef.current = saved.revision;
+        setBaselineJson(sentJson);
+        // Edits made while the request was running stay, and still count as unsaved.
+        setDirty(JSON.stringify(contentRef.current) !== sentJson);
+        setKeepEdits(true);
         setErrors({});
         setJustSaved(true);
         if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
@@ -653,10 +711,12 @@ export function PageEditor({
       return;
     setBusy("publish");
     try {
-      const r = await api<{ version: number; revalidated: boolean }>(
-        `/admin/pages/publish?${q(slug)}`,
+      const r = await api<{ version: number; revalidated: boolean; revision: string }>(
+        `/admin/pages/publish?${q(slug)}&base=${encodeURIComponent(revisionRef.current)}`,
         { method: "POST" },
       );
+      revisionRef.current = r.revision;
+      setKeepEdits(true); // what was published is what we have: keep edits made meanwhile
       await Promise.all([reload(), reloadPages()]);
       toast(
         r.revalidated ? "success" : "error",
@@ -665,7 +725,12 @@ export function PageEditor({
           : `Published (version ${r.version}), but the site cache could not be refreshed immediately.`,
       );
     } catch (err) {
-      toast("error", errorMessage(err));
+      toast(
+        "error",
+        isConflict(err)
+          ? `Not published. ${conflictText(err)} Reload the page to see the latest version.`
+          : errorMessage(err),
+      );
     } finally {
       setBusy(null);
     }
@@ -676,12 +741,22 @@ export function PageEditor({
     if (!window.confirm("Throw away the draft and revert to the published version?")) return;
     setBusy("discard");
     try {
-      if (page?.draft) await api(`/admin/pages/draft?${q(slug)}`, { method: "DELETE" });
+      if (page?.draft) {
+        await api(`/admin/pages/draft?${q(slug)}&base=${encodeURIComponent(revisionRef.current)}`, {
+          method: "DELETE",
+        });
+      }
       setHistory({ past: [], future: [], lastAt: 0 });
+      setKeepEdits(false);
       await Promise.all([reload(), reloadPages()]);
       toast("success", "Draft discarded.");
     } catch (err) {
-      toast("error", errorMessage(err));
+      toast(
+        "error",
+        isConflict(err)
+          ? `Not discarded. ${conflictText(err)} Reload the page to see their version.`
+          : errorMessage(err),
+      );
     } finally {
       setBusy(null);
     }
@@ -1010,19 +1085,7 @@ export function PageEditor({
         <header ref={barRef} className="adm-studio__bar">
           {/* Left Cluster */}
           <div className="adm-tb__cluster adm-tb__cluster--left">
-            <Link
-              href="/admin/pages"
-              className="adm-tb__btn adm-tb__back"
-              title="Back to Pages"
-              onClick={(e) => {
-                if (
-                  dirty &&
-                  !window.confirm("You have unsaved changes. Leave this page without saving?")
-                ) {
-                  e.preventDefault();
-                }
-              }}
-            >
+            <Link href="/admin/pages" className="adm-tb__btn adm-tb__back" title="Back to Pages">
               <span aria-hidden="true">←</span>
               <span className="adm-tb__label--md">Pages</span>
             </Link>
@@ -1536,6 +1599,7 @@ export function PageEditor({
           setNewPageOpen(false);
           await reloadPages();
           toast("success", `Created "${created.title}" (/${created.slug}).`);
+          if (!confirmLeave()) return; // stay on this page to save first
           router.push(`/admin/pages/edit?slug=${encodeURIComponent(created.slug)}`);
         }}
       />
@@ -1545,10 +1609,12 @@ export function PageEditor({
         slug={slug}
         current={page.version}
         dirty={dirty}
+        baseRevision={() => revisionRef.current}
         onClose={() => setHistoryOpen(false)}
         onRestored={async () => {
           setHistoryOpen(false);
           setHistory({ past: [], future: [], lastAt: 0 });
+          setKeepEdits(false);
           await Promise.all([reload(), reloadPages()]);
           toast("success", "Old version copied into the draft. Review it, then publish.");
         }}
@@ -1562,6 +1628,7 @@ function HistoryModal({
   slug,
   current,
   dirty,
+  baseRevision,
   onClose,
   onRestored,
 }: {
@@ -1569,6 +1636,8 @@ function HistoryModal({
   slug: string;
   current: number;
   dirty: boolean;
+  /** The revision the editor holds now (read at click time, not render time). */
+  baseRevision: () => string;
   onClose: () => void;
   onRestored: () => void;
 }) {
@@ -1583,10 +1652,18 @@ function HistoryModal({
     if (!window.confirm(`Copy version ${version} into the draft?${warn}`)) return;
     setBusy(version);
     try {
-      await api(`/admin/pages/restore?${q(slug)}&version=${version}`, { method: "POST" });
+      await api(
+        `/admin/pages/restore?${q(slug)}&version=${version}&base=${encodeURIComponent(baseRevision())}`,
+        { method: "POST" },
+      );
       onRestored();
     } catch (err) {
-      toast("error", errorMessage(err));
+      toast(
+        "error",
+        isConflict(err)
+          ? `Not restored. ${conflictText(err)} Reload the page to see their version.`
+          : errorMessage(err),
+      );
     } finally {
       setBusy(null);
     }

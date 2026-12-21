@@ -26,6 +26,7 @@ export function HeroSlider({
       className="bannerSlider"
       as="section"
       label="Highlights"
+      preview={preview}
       settings={{ dots: true, arrows: false, speed: 300, infinite: true }}
     >
       {section.slides.map((slide, i) => {

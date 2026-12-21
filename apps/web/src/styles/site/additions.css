@@ -208,42 +208,6 @@
   border: 1.5px solid var(--jp-cs-border) !important;
 }
 
-/* Edit preview only (/admin/live-preview/*): dimmed hidden components with a "Hidden" pill badge. */
-.jp-pv-hidden {
-  position: relative !important;
-  opacity: 0.38 !important;
-  outline: 1px dashed #b45309 !important;
-  outline-offset: 2px;
-  transition: opacity 0.15s ease;
-}
-.jp-pv-hidden:hover {
-  opacity: 0.62 !important;
-}
-.jp-pv-hidden::after {
-  content: "Hidden";
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  z-index: 20;
-  padding: 1px 6px;
-  border-radius: 9999px;
-  background: #92400e;
-  color: #fff;
-  font:
-    600 10px/1.4 ui-sans-serif,
-    system-ui,
-    -apple-system,
-    sans-serif;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  pointer-events: none;
-  white-space: nowrap;
-}
-.jp-pv-img-hidden {
-  display: inline-block;
-  max-width: 100%;
-}
-
 /* Decoupled heading text node inside h2/h3 wrappers (keeps legacy `h2 span` eyebrow styles intact). */
 .jp-h-text {
   display: block;
@@ -257,11 +221,6 @@
 
 .featuredServImg .contArea {
   z-index: 2;
-}
-
-/* Edit preview only: pointer affordance on every click-to-inspect element. */
-main:has(.jp-pv-mark) [data-pv-object] {
-  cursor: pointer;
 }
 
 /* IntroPillars: keep Heading and Body Copy as independent sibling boxes matching legacy spacing. */

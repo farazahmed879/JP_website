@@ -418,12 +418,60 @@ export function formatBytes(bytes: number) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-/** Leave the page with unsaved changes? Browser asks before closing or reloading the tab. */
+/** Screens that currently have unsaved changes (see useUnsavedWarning). */
+let unsavedScreens = 0;
+/** Set once the user agreed to a full page load, so the browser doesn't ask a second time. */
+let unloadConfirmed = false;
+const LEAVE_MESSAGE = "You have unsaved changes. Leave without saving?";
+
+/**
+ * Ask before leaving with unsaved changes. True when nothing is unsaved or the user agrees.
+ * Call it before navigating from code (router.push, sign out); pass `fullPageLoad` when the
+ * navigation reloads the page (window.location), so `beforeunload` doesn't ask again.
+ */
+export function confirmLeave(opts?: { fullPageLoad?: boolean }) {
+  const ok = unsavedScreens === 0 || window.confirm(LEAVE_MESSAGE);
+  if (ok && opts?.fullPageLoad) unloadConfirmed = true;
+  return ok;
+}
+
+/** True for a click on a link that would take the admin to another page in this tab. */
+function isLeavingClick(e: MouseEvent) {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+    return false;
+  }
+  const link = (e.target as Element | null)?.closest?.("a[href]");
+  if (!(link instanceof HTMLAnchorElement)) return false;
+  if (link.hasAttribute("download") || (link.target && link.target !== "_self")) return false;
+  const to = new URL(link.href, window.location.href);
+  if (to.origin !== window.location.origin) return true; // leaves the admin entirely
+  return to.pathname !== window.location.pathname || to.search !== window.location.search;
+}
+
+/**
+ * Leave the page with unsaved changes? Asks when the tab is closed or reloaded, and when a link
+ * inside the admin is clicked (client-side navigation never fires `beforeunload`).
+ */
 export function useUnsavedWarning(dirty: boolean) {
   useEffect(() => {
     if (!dirty) return;
-    const onBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault();
+    unsavedScreens++;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!unloadConfirmed) e.preventDefault();
+    };
+    // Capture phase on the document: runs before Next's <Link> handler, which skips a click
+    // that is already prevented.
+    const onClick = (e: MouseEvent) => {
+      if (!isLeavingClick(e) || window.confirm(LEAVE_MESSAGE)) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
     window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      unsavedScreens--;
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      document.removeEventListener("click", onClick, true);
+    };
   }, [dirty]);
 }

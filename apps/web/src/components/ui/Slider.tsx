@@ -58,6 +58,8 @@ type SliderProps = {
   arrowClasses?: [string, string];
   /** Accessible name for the carousel region. */
   label?: string;
+  /** Editor live preview: lets the editor jump to a slide (never on the public site). */
+  preview?: boolean;
   children: ReactNode;
 };
 
@@ -128,6 +130,7 @@ export function Slider({
   nextArrow,
   arrowClasses = ["", ""],
   label,
+  preview = false,
   children,
 }: SliderProps) {
   const base = useMemo(() => ({ ...DEFAULTS, ...userSettings }), [userSettings]);
@@ -207,7 +210,7 @@ export function Slider({
   // Allow the live preview editor bridge to jump directly to a specific logical slide index.
   useEffect(() => {
     const el = rootRef.current;
-    if (!el || !canSlide) return;
+    if (!preview || !el || !canSlide) return;
     const onGoto = (e: Event) => {
       const target = (e as CustomEvent<number>).detail;
       if (typeof target !== "number" || target < 0 || target >= count) return;
@@ -218,7 +221,7 @@ export function Slider({
     };
     el.addEventListener("jp-pv-goto", onGoto);
     return () => el.removeEventListener("jp-pv-goto", onGoto);
-  }, [canSlide, count, normalized]);
+  }, [preview, canSlide, count, normalized]);
 
   // Autoplay: pauses on hover/focus, in background tabs, and for reduced-motion users.
   useEffect(() => {

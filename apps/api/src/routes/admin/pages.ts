@@ -6,6 +6,7 @@ import { revalidate, tags } from "../../lib/revalidate";
 import { HttpError } from "../../middleware/errors";
 import { parseOr400 } from "../../middleware/validate";
 import { PageModel, PageVersion } from "../../models/page";
+import { User } from "../../models/user";
 
 /**
  * Page editing: save a draft (as often as you like), publish it (the site updates), see the
@@ -34,6 +35,36 @@ async function findPage(slug: string) {
   const page = await PageModel.findOne({ slug });
   if (!page) throw new HttpError(404, "Page not found");
   return page;
+}
+
+type PageDocument = Awaited<ReturnType<typeof findPage>>;
+
+/**
+ * The page's revision: published version plus the time the draft last changed. The editor sends
+ * the revision it loaded as `?base=`; a different one means someone else changed the page since.
+ */
+function revisionOf(page: { version: number; draftUpdatedAt?: Date | null }) {
+  return `${page.version}.${page.draftUpdatedAt ? page.draftUpdatedAt.getTime() : 0}`;
+}
+
+/**
+ * Refuse a change made from an out-of-date copy of the page (409), so one editor can't silently
+ * overwrite another's work. `?force=1` overwrites on purpose; a request without `base` is not
+ * checked.
+ */
+async function assertBase(query: Record<string, unknown>, page: PageDocument) {
+  const base = typeof query.base === "string" ? query.base : undefined;
+  if (base === undefined || query.force === "1" || base === revisionOf(page)) return;
+  const draftNewer = (page.draftUpdatedAt?.getTime() ?? 0) > page.publishedAt.getTime();
+  const byId = draftNewer ? page.draftUpdatedBy : page.publishedBy;
+  const by = byId ? await User.findById(byId, { name: 1 }).lean() : null;
+  const at = draftNewer && page.draftUpdatedAt ? page.draftUpdatedAt : page.publishedAt;
+  const who = by?.name ?? "Someone else";
+  throw new HttpError(
+    409,
+    `${who} ${draftNewer ? "saved a draft of" : "published"} this page after you opened it.`,
+    { conflict: "page_changed", by: who, at: at.toISOString() },
+  );
 }
 
 pagesRouter.get("/", async (_req, res) => {
@@ -114,7 +145,7 @@ pagesRouter.post("/", async (req, res) => {
 pagesRouter.get("/item", async (req, res) => {
   const page = await PageModel.findOne({ slug: slugOf(req.query) }).lean();
   if (!page) throw new HttpError(404, "Page not found");
-  res.json({ page });
+  res.json({ page: { ...page, revision: revisionOf(page) } });
 });
 
 /** Save the draft. Validated against the section schemas, so the site can always render it. */
@@ -122,17 +153,19 @@ pagesRouter.put("/draft", async (req, res) => {
   const slug = slugOf(req.query);
   const content = parseOr400(pageContentSchema, req.body);
   const page = await findPage(slug);
+  await assertBase(req.query, page);
   page.draft = content;
   page.draftUpdatedAt = new Date();
   page.draftUpdatedBy = req.user!.id as never;
   await page.save();
   await audit(req, "page.draft_saved", `page:${slug}`);
-  res.json({ ok: true, draftUpdatedAt: page.draftUpdatedAt });
+  res.json({ ok: true, draftUpdatedAt: page.draftUpdatedAt, revision: revisionOf(page) });
 });
 
 pagesRouter.delete("/draft", async (req, res) => {
   const slug = slugOf(req.query);
   const page = await findPage(slug);
+  await assertBase(req.query, page);
   page.draft = null;
   page.draftUpdatedAt = null;
   await page.save();
@@ -144,6 +177,7 @@ pagesRouter.delete("/draft", async (req, res) => {
 pagesRouter.post("/publish", async (req, res) => {
   const slug = slugOf(req.query);
   const page = await findPage(slug);
+  await assertBase(req.query, page);
   if (!page.draft) throw new HttpError(409, "Nothing to publish: save a draft first");
   const content = parseOr400(pageContentSchema, page.draft); // re-check: schemas may have changed
 
@@ -160,7 +194,7 @@ pagesRouter.post("/publish", async (req, res) => {
   await audit(req, "page.publish", `page:${slug}`, { meta: { version } });
 
   const revalidated = await revalidate(tags.page(slug), tags.pages);
-  res.json({ ok: true, version, revalidated });
+  res.json({ ok: true, version, revalidated, revision: revisionOf(page) });
 });
 
 /** Hide a page from the site or show it again. Its content and history are kept. */
@@ -192,10 +226,11 @@ pagesRouter.post("/restore", async (req, res) => {
   const old = await PageVersion.findOne({ slug, version }).lean();
   if (!old) throw new HttpError(404, "Version not found");
   const page = await findPage(slug);
+  await assertBase(req.query, page);
   page.draft = old.content;
   page.draftUpdatedAt = new Date();
   page.draftUpdatedBy = req.user!.id as never;
   await page.save();
   await audit(req, "page.restore_to_draft", `page:${slug}`, { meta: { version } });
-  res.json({ ok: true });
+  res.json({ ok: true, revision: revisionOf(page) });
 });

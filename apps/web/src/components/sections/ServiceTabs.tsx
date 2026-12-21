@@ -79,8 +79,8 @@ export function ServiceTabs({
                           role="tab"
                           aria-selected={tab.key === active}
                           aria-controls={tab.key}
-                          data-pv-object={`tab-${i}-nav`}
-                          data-pv-label={`${tab.label} Tab`}
+                          data-pv-object={preview ? `tab-${i}-nav` : undefined}
+                          data-pv-label={preview ? `${tab.label} Tab` : undefined}
                           onClick={(e) => {
                             e.preventDefault();
                             setActive(tab.key);

@@ -7,7 +7,7 @@ import { cx } from "@/lib/cx";
 import { api } from "./api";
 import { Icon, type IconName } from "./icons";
 import { SessionProvider, useSession } from "./session";
-import { ToastProvider } from "./ui";
+import { ToastProvider, confirmLeave } from "./ui";
 
 type NavItem = { href: string; label: string; icon: IconName; adminOnly?: boolean };
 
@@ -100,6 +100,7 @@ function Frame({ children }: { children: React.ReactNode }) {
       : pathname === href || pathname.startsWith(href + "/");
 
   async function signOut() {
+    if (!confirmLeave({ fullPageLoad: true })) return;
     setLeaving(true);
     await api("/auth/logout", { method: "POST" }).catch(() => {});
     // Full page load on purpose: nothing from the session stays in memory.

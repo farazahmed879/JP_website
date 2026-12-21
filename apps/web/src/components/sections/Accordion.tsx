@@ -31,14 +31,14 @@ export function Accordion({
 
   useEffect(() => {
     const el = rootRef.current;
-    if (!el) return;
+    if (!preview || !el) return; // the editor opens items in the live preview only
     const onOpen = (e: Event) => {
       const idx = (e as CustomEvent<number>).detail;
       if (typeof idx === "number" && idx >= 0) setOpen(idx);
     };
     el.addEventListener("jp-pv-open-acc", onOpen);
     return () => el.removeEventListener("jp-pv-open-acc", onOpen);
-  }, []);
+  }, [preview]);
 
   const rendered = items.flatMap((item, i) => {
     const toggle = () => setOpen((cur) => (cur === i ? null : i));

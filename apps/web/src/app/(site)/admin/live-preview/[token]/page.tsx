@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { LivePreviewBridge } from "@/components/admin/LivePreviewBridge";
 import { SectionRenderer } from "@/components/sections/SectionRenderer";
+import "@/styles/site/live-preview.css";
 
 /**
  * Live preview shown inside the page editor: renders the editor's unsaved content (kept briefly by

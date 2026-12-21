@@ -39,6 +39,7 @@ export async function CaseStudies({
             <Slider
               className="row servBloSlider"
               label={section.heading}
+              preview={preview}
               settings={{
                 dots: false,
                 infinite: true,

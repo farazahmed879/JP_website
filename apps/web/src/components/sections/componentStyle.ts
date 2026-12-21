@@ -24,8 +24,9 @@ export type ResolvedComponentStyle = {
 export type InspectableElementProps = {
   className?: string;
   style?: CSSProperties;
-  "data-pv-object": string;
-  "data-pv-label": string;
+  /** Editor-only (live preview): which object a click selects. Absent on the public site. */
+  "data-pv-object"?: string;
+  "data-pv-label"?: string;
   "data-pv-hidden"?: "true";
   "data-jp-r"?: string;
 };
@@ -35,7 +36,7 @@ export type InspectableBinding = {
   omit: boolean;
   /** True when the element is marked hidden in section.componentStyles. */
   hidden: boolean;
-  /** Props to spread onto the target element (className, style, data-pv-*). */
+  /** Props to spread onto the target element (className, style; data-pv-* only in preview). */
   props: InspectableElementProps;
 };
 
@@ -190,8 +191,8 @@ export function inspectable(
     omit,
     hidden: resolved.hidden,
     props: {
-      "data-pv-object": objectId,
-      "data-pv-label": label,
+      // Editor markers ship only to the live preview, never to visitors.
+      ...(preview ? { "data-pv-object": objectId, "data-pv-label": label } : {}),
       ...(preview && resolved.hidden ? { "data-pv-hidden": "true" as const } : {}),
       ...(resolved.responsiveKey ? { "data-jp-r": resolved.responsiveKey } : {}),
       ...(className ? { className } : {}),
