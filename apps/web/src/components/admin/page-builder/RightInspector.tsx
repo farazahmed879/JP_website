@@ -809,7 +809,6 @@ export function RightInspector({
   publishedAt,
   pageContent,
   sectionIndex,
-  sectionCount,
   section,
   sectionSchema,
   selectedObjectId,
@@ -817,17 +816,11 @@ export function RightInspector({
   locked,
   device,
   computedMetrics,
-  onSelectPage,
   onSelectObject,
   onClearObject,
   onOpenSeoModal,
   onChangePageContent,
   onChangeSection,
-  onMoveSection,
-  onDuplicateSection,
-  onSaveSectionAsComponent,
-  onRemoveSection,
-  onToggleSectionHidden,
   onUpdateComponentStyle,
   onResetComponentStyle,
 }: {
@@ -836,7 +829,6 @@ export function RightInspector({
   publishedAt: string;
   pageContent: Record<string, unknown>;
   sectionIndex: number | null;
-  sectionCount: number;
   section: SectionRecord | undefined;
   sectionSchema: JsonSchema | undefined;
   selectedObjectId: string | null;
@@ -846,18 +838,11 @@ export function RightInspector({
   device: ResponsiveBreakpoint;
   /** Live computed CSS metrics of the currently selected element/group/section at the active viewport. */
   computedMetrics?: ComputedMetrics | null;
-  onSelectPage: () => void;
   onSelectObject: (objectId: string) => void;
   onClearObject: () => void;
   onOpenSeoModal: () => void;
   onChangePageContent: (next: Record<string, unknown>, coalesce?: boolean) => void;
   onChangeSection: (next: SectionRecord, coalesce?: boolean) => void;
-  onMoveSection: (delta: -1 | 1) => void;
-  onDuplicateSection: () => void;
-  /** Save this section to the shared library of custom components. */
-  onSaveSectionAsComponent?: () => void;
-  onRemoveSection: () => void;
-  onToggleSectionHidden: () => void;
   onUpdateComponentStyle: (
     objectId: string,
     nextStyle: ComponentStyleOverride,
@@ -1162,17 +1147,6 @@ export function RightInspector({
                   : "SELECTED COMPONENT"}
             </span>
           </div>
-
-          {!isPageRoot && (
-            <button
-              type="button"
-              className="adm-ri__backpage"
-              onClick={onSelectPage}
-              title="Return to Page Settings"
-            >
-              ← Page
-            </button>
-          )}
         </div>
 
         <div className="adm-ri__head-row2">
@@ -1603,57 +1577,6 @@ export function RightInspector({
             </div>
           ) : (
             <div className="adm-ri__stack">
-              {/* Quick Section Controls & Visibility */}
-              <div className="adm-ri__secbar">
-                <div className="adm-studio__sectools">
-                  <button
-                    type="button"
-                    onClick={() => onMoveSection(-1)}
-                    disabled={sectionIndex === 0}
-                    title="Move section up"
-                  >
-                    ↑ Up
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onMoveSection(1)}
-                    disabled={sectionIndex === sectionCount - 1}
-                    title="Move section down"
-                  >
-                    ↓ Down
-                  </button>
-                  <button type="button" onClick={onDuplicateSection} title="Duplicate section">
-                    Duplicate
-                  </button>
-                  {onSaveSectionAsComponent && (
-                    <button
-                      type="button"
-                      onClick={onSaveSectionAsComponent}
-                      title="Save this section as a reusable component for any page"
-                    >
-                      Save as component
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="is-danger"
-                    onClick={onRemoveSection}
-                    title="Delete section"
-                  >
-                    Delete
-                  </button>
-                </div>
-
-                <label className="adm-check adm-hidetoggle">
-                  <input
-                    type="checkbox"
-                    checked={!!section.hidden}
-                    onChange={onToggleSectionHidden}
-                  />{" "}
-                  Hide section on public site
-                </label>
-              </div>
-
               {/* Section-Level Margin, Padding & Component Gap (per device) */}
               {(effectiveTab === "all" || effectiveTab === "layout") && (
                 <SizePositionPanel

@@ -773,7 +773,7 @@ export function LeftPanel({
                           title="Delete section"
                           aria-label="Delete section"
                         >
-                          ✕
+                          <Icon name="trash" />
                         </button>
                         <button
                           type="button"

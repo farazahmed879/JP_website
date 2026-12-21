@@ -345,16 +345,6 @@ export function LivePreview({
   return (
     <aside className="adm-livepv" aria-label="Interactive page canvas">
       <div className="adm-livepv__bar adm-livepv__bar--clean">
-        <div className="adm-livepv__meta">
-          <span
-            className={cx("adm-livepv__status", `is-${status.tone}`)}
-            role="status"
-            title={status.text}
-          >
-            <span className="adm-livepv__status-text">{status.text}</span>
-          </span>
-        </div>
-
         <div className="adm-livepv__center">
           <div className="adm-livepv__devices" role="tablist" aria-label="Viewport size">
             {DEVICE_ORDER.map((id) => (
@@ -491,6 +481,13 @@ export function LivePreview({
         </div>
 
         <div className="adm-livepv__actions">
+          <span
+            className={cx("adm-livepv__status", `is-${status.tone}`)}
+            role="status"
+            title={status.text}
+          >
+            <span className="adm-livepv__status-text">{status.text}</span>
+          </span>
           {openToken && (
             <a
               href={`/admin/live-preview/${openToken}`}
@@ -499,7 +496,8 @@ export function LivePreview({
               className="adm-livepv__open"
               title="Open preview frame in a new tab"
             >
-              ↗
+              <span aria-hidden="true">↗</span>
+              <span>Open in new tab</span>
             </a>
           )}
           {onClose && (
