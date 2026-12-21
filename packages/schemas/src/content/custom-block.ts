@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { imageSchema, multiline, safeHref } from "./common";
-import { safeColor, sectionBase } from "./section-base";
+import { imageSchema, multiline, safeColor, safeHref } from "./common";
 
 export const customShadowSchema = z.enum(["none", "sm", "md", "lg", "xl"]);
 export const customTextLevelSchema = z.enum(["h1", "h2", "h3", "body1", "body2"]);
@@ -195,19 +194,6 @@ export const customBlockItemSchema = z.discriminatedUnion("kind", [
   customSpacerItemSchema,
 ]);
 
-export const customBlockSection = z.object({
-  ...sectionBase,
-  type: z.literal("customBlock"),
-  title: z.string().optional(),
-  container: z.enum(["standard", "narrow", "full"]).default("standard"),
-  layout: z.enum(["stack", "row", "grid2", "grid3"]).default("stack"),
-  align: z.enum(["left", "center", "right"]).default("left"),
-  gap: z.number().int().min(0).max(120).default(20),
-  paddingY: z.number().int().min(0).max(200).default(64),
-  backgroundColor: safeColor.optional(),
-  items: z.array(customBlockItemSchema),
-});
-
 export type CustomShadow = z.infer<typeof customShadowSchema>;
 export type CustomTextLevel = z.infer<typeof customTextLevelSchema>;
 export type CustomListStyle = z.infer<typeof customListStyleSchema>;
@@ -220,4 +206,3 @@ export type CustomTabStyle = z.infer<typeof customTabStyleSchema>;
 export type CustomTabAlign = z.infer<typeof customTabAlignSchema>;
 export type CustomBlockItem = z.infer<typeof customBlockItemSchema>;
 export type CustomBlockItemKind = CustomBlockItem["kind"];
-export type CustomBlockSection = z.infer<typeof customBlockSection>;

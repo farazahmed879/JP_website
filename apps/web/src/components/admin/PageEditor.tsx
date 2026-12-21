@@ -924,10 +924,37 @@ export function PageEditor({
     const item = preset.createItem();
     const activeSec = selectedSection !== null ? sections[selectedSection] : undefined;
 
-    if (activeSec && activeSec.type === "customBlock" && selectedSection !== null) {
-      const existing = Array.isArray(activeSec.items) ? activeSec.items : [];
-      const updated: Section = { ...activeSec, items: [...existing, item] };
-      setSections(sections.map((s, idx) => (idx === selectedSection ? updated : s)));
+    if (activeSec && selectedSection !== null) {
+      if (activeSec.type === "customBlock") {
+        const existing = Array.isArray(activeSec.items) ? activeSec.items : [];
+        const updated: Section = { ...activeSec, items: [...existing, item] };
+        setSections(sections.map((s, idx) => (idx === selectedSection ? updated : s)));
+      } else {
+        const existing = Array.isArray(activeSec.extraItems) ? activeSec.extraItems : [];
+        const nextExtras = [...existing, item];
+        const prevOrder = Array.isArray(activeSec.layerOrder)
+          ? (activeSec.layerOrder as string[])
+          : undefined;
+        let nextOrder: string[] | undefined = prevOrder;
+        if (prevOrder && prevOrder.length > 0) {
+          const textIdx = prevOrder.indexOf("text");
+          if (textIdx >= 0) {
+            nextOrder = [
+              ...prevOrder.slice(0, textIdx + 1),
+              item.id,
+              ...prevOrder.slice(textIdx + 1),
+            ];
+          } else {
+            nextOrder = [...prevOrder, item.id];
+          }
+        }
+        const updated: Section = {
+          ...activeSec,
+          extraItems: nextExtras,
+          ...(nextOrder ? { layerOrder: nextOrder } : {}),
+        };
+        setSections(sections.map((s, idx) => (idx === selectedSection ? updated : s)));
+      }
       setSelectedObjectId(item.id);
       setExpandedIds((prev) => new Set(prev).add(activeSec.id));
       setRightOpen(true);
@@ -936,13 +963,56 @@ export function PageEditor({
     }
 
     const fresh = createCustomBlockSection(item) as unknown as Section;
-    const at = selectedSection !== null ? selectedSection + 1 : sections.length;
-    setSections([...sections.slice(0, at), fresh, ...sections.slice(at)]);
+    const at = sections.length;
+    setSections([...sections, fresh]);
     setSelectedSection(at);
     setSelectedObjectId(item.id);
     setExpandedIds((prev) => new Set(prev).add(fresh.id));
     setRightOpen(true);
     setErrors({});
+  };
+
+  const handleReorderSectionLayers = (sectionIndex: number, nextOrder: string[]) => {
+    const sec = sections[sectionIndex];
+    if (!sec) return;
+    setSections(
+      sections.map((s, idx) => (idx === sectionIndex ? { ...s, layerOrder: nextOrder } : s)),
+    );
+  };
+
+  const handleRemoveExtraItem = (sectionIndex: number, itemId: string) => {
+    const sec = sections[sectionIndex];
+    if (!sec) return;
+    const prevExtras = Array.isArray(sec.extraItems) ? (sec.extraItems as { id: string }[]) : [];
+    const nextExtras = prevExtras.filter((it) => it.id !== itemId);
+    const prevOrder = Array.isArray(sec.layerOrder)
+      ? (sec.layerOrder as string[]).filter((id) => id !== itemId)
+      : undefined;
+    const nextSec: Section = { ...sec };
+    if (nextExtras.length > 0) nextSec.extraItems = nextExtras;
+    else delete nextSec.extraItems;
+    if (prevOrder && prevOrder.length > 0) nextSec.layerOrder = prevOrder;
+    else delete nextSec.layerOrder;
+    setSections(sections.map((s, idx) => (idx === sectionIndex ? nextSec : s)));
+    if (selectedSection === sectionIndex && selectedObjectId === itemId) {
+      setSelectedObjectId(null);
+    }
+  };
+
+  const handleReorderArrayItem = (
+    sectionIndex: number,
+    prop: string,
+    fromIndex: number,
+    toIndex: number,
+  ) => {
+    const sec = sections[sectionIndex];
+    if (!sec || fromIndex === toIndex) return;
+    const list = Array.isArray(sec[prop]) ? [...(sec[prop] as unknown[])] : [];
+    if (fromIndex < 0 || toIndex < 0 || fromIndex >= list.length || toIndex >= list.length) return;
+    const [moved] = list.splice(fromIndex, 1);
+    if (moved === undefined) return;
+    list.splice(toIndex, 0, moved);
+    setSections(sections.map((s, idx) => (idx === sectionIndex ? { ...s, [prop]: list } : s)));
   };
 
   const removeSection = (i: number) => {
@@ -1553,7 +1623,10 @@ export function PageEditor({
                 onToggleLayerHidden={toggleComponentHidden}
                 onAddArrayItem={handleAddArrayItem}
                 onMoveArrayItem={handleMoveArrayItem}
+                onReorderArrayItem={handleReorderArrayItem}
                 onRemoveArrayItem={handleRemoveArrayItem}
+                onReorderSectionLayers={handleReorderSectionLayers}
+                onRemoveExtraItem={handleRemoveExtraItem}
                 onInsertBlock={addSection}
                 onInsertComponent={addComponent}
                 pageErrorCount={pageErrorCount}

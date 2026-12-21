@@ -1,17 +1,14 @@
 import { z } from "zod";
+import { safeColor } from "./common";
+import {
+  customBlockItemSchema,
+  customImageFitSchema,
+  customImageHeightModeSchema,
+  customImageWidthModeSchema,
+  customShadowSchema,
+} from "./custom-block";
 
-/**
- * Validated CSS color value for per-component style overrides. Accepts empty string (cleared),
- * `transparent`, hex (#RGB, #RGBA, #RRGGBB, #RRGGBBAA), or rgb()/rgba() — blocking arbitrary
- * CSS payloads (quotes, semicolons, url(), etc.).
- */
-export const safeColor = z
-  .string()
-  .max(64)
-  .regex(
-    /^(?:|transparent|#[0-9a-f]{3,4}|#[0-9a-f]{6}|#[0-9a-f]{8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\))$/i,
-    "Must be a hex, rgb/rgba, or transparent color",
-  );
+export { safeColor };
 
 export const componentTypographySchema = z.enum([
   "Display",
@@ -67,6 +64,13 @@ export const componentStyleOverrideSchema = z.object({
   borderColor: safeColor.optional(),
   radius: componentRadiusSchema.optional(),
   align: componentAlignSchema.optional(),
+  /** Image box fit & visual effects for any IMG component across all sections. */
+  imageWidthMode: customImageWidthModeSchema.optional(),
+  imageHeightMode: customImageHeightModeSchema.optional(),
+  imageHeight: z.number().int().min(24).max(2000).optional(),
+  imageFit: customImageFitSchema.optional(),
+  shadow: customShadowSchema.optional(),
+  opacity: z.number().int().min(0).max(100).optional(),
   /** Size & position: applies at every width unless tablet / mobile override it. */
   layout: componentLayoutSchema.optional(),
   /** Overrides `layout` on tablets (viewport up to 1024px wide). */
@@ -82,6 +86,10 @@ export const sectionBase = {
   id: z.string(),
   hidden: z.boolean().optional(),
   componentStyles: componentStylesSchema.optional(),
+  /** Additional individual components inserted into this section from the Components drawer. */
+  extraItems: z.array(customBlockItemSchema).optional(),
+  /** Custom visual order of top-level layers within this section (objectIds / group keys). */
+  layerOrder: z.array(z.string()).optional(),
 };
 
 export type ComponentTypography = z.infer<typeof componentTypographySchema>;

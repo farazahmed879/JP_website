@@ -155,6 +155,25 @@ export function resolveComponentStyle(
     style["--jp-cs-border"] = override.borderColor;
     classes.push("jp-cs-border");
   }
+  if (override.imageWidthMode === "fill") {
+    style.width = "100%";
+  } else if (override.imageWidthMode === "hug") {
+    style.width = "auto";
+  }
+  if (override.imageHeightMode === "fixed" && override.imageHeight) {
+    style.height = `${override.imageHeight}px`;
+  } else if (override.imageHeightMode === "hug") {
+    style.height = "auto";
+  }
+  if (override.imageFit) {
+    style.objectFit = override.imageFit;
+  }
+  if (override.shadow && override.shadow !== "none") {
+    classes.push(`jp-cb-shadow-${override.shadow}`);
+  }
+  if (override.opacity !== undefined && override.opacity < 100) {
+    style.opacity = override.opacity / 100;
+  }
 
   return {
     hidden: Boolean(override.hidden),
@@ -162,6 +181,17 @@ export function resolveComponentStyle(
     className: cx(...classes),
     responsiveKey: (override as KeyedOverride)._sk,
   };
+}
+
+/** Returns CSS flex `order` when `layerOrder` specifies a custom position for `id`. */
+export function layerOrderStyle(
+  layerOrder: readonly string[] | undefined,
+  id: string,
+  fallbackIndex: number,
+): CSSProperties | undefined {
+  if (!layerOrder || layerOrder.length === 0) return undefined;
+  const idx = layerOrder.indexOf(id);
+  return { order: idx >= 0 ? idx : layerOrder.length + fallbackIndex };
 }
 
 /**

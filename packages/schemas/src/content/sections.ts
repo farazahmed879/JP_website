@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { imageSchema, multiline, safeHref } from "./common";
+import { imageSchema, multiline, safeColor, safeHref } from "./common";
+import { customBlockItemSchema } from "./custom-block";
 import { sectionBase } from "./section-base";
-import { customBlockSection } from "./custom-block";
 import { innerSections } from "./sections-inner";
 import { THEME_PICTURES as T, themeImage, themeImageBy } from "./theme-pictures";
 
@@ -173,6 +173,21 @@ export const joinTeamSection = z.object({
   photo: themeImage(T.joinTeamPhoto),
   background: themeImage(T.joinTeamBackground),
 });
+
+export const customBlockSection = z.object({
+  ...base,
+  type: z.literal("customBlock"),
+  title: z.string().optional(),
+  container: z.enum(["standard", "narrow", "full"]).default("standard"),
+  layout: z.enum(["stack", "row", "grid2", "grid3"]).default("stack"),
+  align: z.enum(["left", "center", "right"]).default("left"),
+  gap: z.number().int().min(0).max(120).default(20),
+  paddingY: z.number().int().min(0).max(200).default(64),
+  backgroundColor: safeColor.optional(),
+  items: z.array(customBlockItemSchema),
+});
+
+export type CustomBlockSection = z.infer<typeof customBlockSection>;
 
 export const sectionSchema = z.discriminatedUnion("type", [
   caseStudiesSection,

@@ -75,6 +75,10 @@ const ALL_CS_CLASSES = [
   "jp-cs-hl",
   "jp-cs-bg",
   "jp-cs-border",
+  "jp-cb-shadow-sm",
+  "jp-cb-shadow-md",
+  "jp-cb-shadow-lg",
+  "jp-cb-shadow-xl",
   "jp-pv-hidden",
 ];
 
@@ -183,6 +187,10 @@ function applyStylePatch(el: HTMLElement, override: ComponentStyleOverride) {
   el.style.removeProperty("color");
   el.style.removeProperty("background-color");
   el.style.removeProperty("border-color");
+  el.style.removeProperty("width");
+  el.style.removeProperty("height");
+  el.style.removeProperty("object-fit");
+  el.style.removeProperty("opacity");
   el.style.removeProperty("--jp-cs-color");
   el.style.removeProperty("--jp-cs-highlight");
   el.style.removeProperty("--jp-cs-bg");
@@ -206,6 +214,10 @@ function applyStylePatch(el: HTMLElement, override: ComponentStyleOverride) {
   if (st.color !== undefined) el.style.color = String(st.color);
   if (st.backgroundColor !== undefined) el.style.backgroundColor = String(st.backgroundColor);
   if (st.borderColor !== undefined) el.style.borderColor = String(st.borderColor);
+  if (st.width !== undefined) el.style.width = String(st.width);
+  if (st.height !== undefined) el.style.height = String(st.height);
+  if (st.objectFit !== undefined) el.style.objectFit = String(st.objectFit);
+  if (st.opacity !== undefined) el.style.opacity = String(st.opacity);
   if (st["--jp-cs-color"]) el.style.setProperty("--jp-cs-color", String(st["--jp-cs-color"]));
   if (st["--jp-cs-highlight"])
     el.style.setProperty("--jp-cs-highlight", String(st["--jp-cs-highlight"]));

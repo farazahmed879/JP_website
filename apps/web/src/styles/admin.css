@@ -6437,3 +6437,50 @@ fieldset.adm-lock:disabled {
   opacity: 1;
   color: var(--adm-text);
 }
+
+.adm-lp__grip--sm {
+  width: 10px;
+  font-size: 10px;
+  margin-left: 0;
+  opacity: 0.42;
+}
+
+.adm-lp__compcard {
+  position: relative;
+}
+
+.adm-lp__compcard:hover .adm-lp__grip--sm {
+  opacity: 0.95;
+  color: var(--adm-text);
+}
+
+.adm-lp__compcard.is-dragging {
+  opacity: 0.42;
+}
+
+.adm-lp__compcard.is-drop-before::before,
+.adm-lp__compcard.is-drop-after::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: var(--adm-brand);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.adm-lp__compcard.is-drop-before::before {
+  top: -3px;
+}
+
+.adm-lp__compcard.is-drop-after::after {
+  bottom: -3px;
+}
+
+.adm-lp__groupactions {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}

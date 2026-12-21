@@ -2,7 +2,8 @@ import type { SectionOf } from "@jp/schemas";
 import { Img } from "@/components/ui/Img";
 import { Lines } from "@/components/ui/Lines";
 import { cx } from "@/lib/cx";
-import { inspectable } from "./componentStyle";
+import { inspectable, layerOrderStyle } from "./componentStyle";
+import { SectionExtraItems } from "./CustomBlock";
 
 /** Intro text + three service pillars (.banBotSec). */
 export function IntroPillars({
@@ -21,12 +22,38 @@ export function IntroPillars({
   return (
     <section className="banBotSec">
       <div className="container">
-        {(!heading.omit || !bodyCopy.omit) && (
+        {(!heading.omit || !bodyCopy.omit || (section.extraItems?.length ?? 0) > 0) && (
           <div className="row">
             <div className="col-12 text-center">
-              <div className="jp-intro-head">
-                {!heading.omit && <h2 {...heading.props}>{section.heading}</h2>}
-                {!bodyCopy.omit && <p {...bodyCopy.props}>{section.subheading}</p>}
+              <div className="jp-intro-head jp-flex-col jp-flex-col--center">
+                {!heading.omit && (
+                  <h2
+                    {...heading.props}
+                    style={{
+                      ...heading.props.style,
+                      ...layerOrderStyle(section.layerOrder, "heading", 0),
+                    }}
+                  >
+                    {section.heading}
+                  </h2>
+                )}
+                {!bodyCopy.omit && (
+                  <p
+                    {...bodyCopy.props}
+                    style={{
+                      ...bodyCopy.props.style,
+                      ...layerOrderStyle(section.layerOrder, "subheading", 1),
+                    }}
+                  >
+                    {section.subheading}
+                  </p>
+                )}
+                <SectionExtraItems
+                  items={section.extraItems}
+                  componentStyles={section.componentStyles}
+                  layerOrder={section.layerOrder}
+                  preview={preview}
+                />
               </div>
             </div>
           </div>

@@ -1,7 +1,8 @@
 import type { SectionOf } from "@jp/schemas";
 import Link from "next/link";
 import { cx } from "@/lib/cx";
-import { inspectable } from "./componentStyle";
+import { inspectable, layerOrderStyle } from "./componentStyle";
+import { SectionExtraItems } from "./CustomBlock";
 import { InspectableImg } from "./InspectableImg";
 
 /**
@@ -32,9 +33,9 @@ export function PartnersNetwork({
       <div className="container">
         <div className="row">
           <div className="col-sm-7">
-            <div className="globelInfo aos-init aos-animate" data-aos="fade-right">
+            <div className="globelInfo jp-flex-col aos-init aos-animate" data-aos="fade-right">
               {(!eyebrow.omit || !heading.omit) && (
-                <h2>
+                <h2 style={layerOrderStyle(section.layerOrder, "heading", 0)}>
                   {!eyebrow.omit && <span {...eyebrow.props}>{section.eyebrow}</span>}
                   {!heading.omit && (
                     <data
@@ -47,9 +48,16 @@ export function PartnersNetwork({
                   )}
                 </h2>
               )}
-              {!text.omit && <p {...text.props}>{section.text}</p>}
+              {!text.omit && (
+                <p
+                  {...text.props}
+                  style={{ ...text.props.style, ...layerOrderStyle(section.layerOrder, "text", 1) }}
+                >
+                  {section.text}
+                </p>
+              )}
               {(!partnerButton.omit || !learnMore.omit) && (
-                <p>
+                <p style={layerOrderStyle(section.layerOrder, "partnerButton", 2)}>
                   {!partnerButton.omit && (
                     <a href="#" {...partnerButton.props}>
                       {section.partnerButtonLabel}
@@ -62,6 +70,12 @@ export function PartnersNetwork({
                   )}
                 </p>
               )}
+              <SectionExtraItems
+                items={section.extraItems}
+                componentStyles={section.componentStyles}
+                layerOrder={section.layerOrder}
+                preview={preview}
+              />
             </div>
             <p></p>
           </div>

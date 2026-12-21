@@ -535,6 +535,39 @@ function renderItem(
   }
 }
 
+/** Renders extra individual components inserted into any existing template section. */
+export function SectionExtraItems({
+  items,
+  componentStyles,
+  layerOrder,
+  preview = false,
+  className,
+}: {
+  items: readonly CustomBlockItem[] | undefined;
+  componentStyles: ComponentStylesMap | undefined;
+  layerOrder?: readonly string[];
+  preview?: boolean;
+  className?: string;
+}) {
+  if (!items || items.length === 0) return null;
+  return (
+    <>
+      {items.map((item, idx) => {
+        const orderIdx = layerOrder?.indexOf(item.id) ?? -1;
+        const slotStyle: CSSProperties | undefined =
+          layerOrder && layerOrder.length > 0
+            ? { order: orderIdx >= 0 ? orderIdx : layerOrder.length + idx }
+            : undefined;
+        return (
+          <div key={item.id} className={cx("jp-extra-slot", className)} style={slotStyle}>
+            {renderItem(item, componentStyles, preview)}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
 /** Composable Figma-style section container rendering individual building-block components. */
 export function CustomBlock({
   section,

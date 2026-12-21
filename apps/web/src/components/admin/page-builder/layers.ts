@@ -36,6 +36,8 @@ export type LayerNode = {
   binding?: LayerBinding;
   /** Child sub-components when this node represents an array item (e.g. a Hero Slide or Pillar Card). */
   children?: LayerNode[];
+  /** True when this node was added into a template section via `section.extraItems`. */
+  isExtraItem?: boolean;
 };
 
 export type ArrayLayerItem = {
@@ -2631,6 +2633,36 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
       }
       break;
     }
+  }
+
+  // Include any individual components inserted into this template section via `section.extraItems`.
+  const extraItems = Array.isArray(section.extraItems)
+    ? (section.extraItems as CustomBlockItem[])
+    : [];
+  for (const item of extraItems) {
+    const node: LayerNode = {
+      objectId: item.id,
+      tag: customItemTag(item),
+      label: customItemLabel(item),
+      preview: customItemPreview(item),
+      isExtraItem: true,
+    };
+    primary.push(node);
+    registerNode(node);
+  }
+
+  // Respect custom per-section layer order when set by drag-and-drop in Layers.
+  const customOrder = Array.isArray(section.layerOrder)
+    ? (section.layerOrder as string[])
+    : undefined;
+  if (customOrder && customOrder.length > 0 && primary.length > 1) {
+    const rank = (id: string, fallback: number) => {
+      const idx = customOrder.indexOf(id);
+      return idx >= 0 ? idx : customOrder.length + fallback;
+    };
+    const withIdx = primary.map((n, i) => ({ n, i }));
+    withIdx.sort((a, b) => rank(a.n.objectId, a.i) - rank(b.n.objectId, b.i));
+    primary.splice(0, primary.length, ...withIdx.map((x) => x.n));
   }
 
   return { primary, groups, allNodes };

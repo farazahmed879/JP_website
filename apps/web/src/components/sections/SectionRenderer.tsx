@@ -7,7 +7,7 @@ import { Beliefs, Principles, ServiceAccordion, StoryValues, WhyWork } from "./C
 import { ContactBlock } from "./ContactBlock";
 import { ContactPageForm } from "./ContactPageForm";
 import { Cta } from "./Cta";
-import { CustomBlock } from "./CustomBlock";
+import { CustomBlock, SectionExtraItems } from "./CustomBlock";
 import { FocusBanner } from "./FocusBanner";
 import { HeroSlider } from "./HeroSlider";
 import { IntroPillars } from "./IntroPillars";
@@ -88,6 +88,16 @@ const REGISTRY: { [T in SectionType]: ComponentType<SectionProps<T>> } = {
   idcServices: IdcServices,
 };
 
+/** Sections that render `section.extraItems` directly inside their own content column. */
+const INLINE_EXTRA_SECTIONS = new Set<SectionType>([
+  "customBlock",
+  "productStats",
+  "productIntro",
+  "purpose",
+  "introPillars",
+  "partnersNetwork",
+]);
+
 /**
  * `markers` (live preview only): an empty marker element before each section, carrying the
  * section's position in the page, so the preview can scroll to and highlight it.
@@ -110,13 +120,29 @@ export function SectionRenderer({
     }>;
     // Size & position set per device (desktop / tablet / mobile) becomes real media-query CSS.
     const css = sectionResponsiveCss(section.id, section.componentStyles, markers);
+    const keyed = withResponsiveKeys(section);
+    const hasFallbackExtras =
+      !INLINE_EXTRA_SECTIONS.has(section.type) &&
+      Array.isArray(section.extraItems) &&
+      section.extraItems.length > 0;
     const rendered = (
-      <Component
-        key={section.id}
-        section={withResponsiveKeys(section)}
-        path={path}
-        preview={markers}
-      />
+      <>
+        <Component key={section.id} section={keyed} path={path} preview={markers} />
+        {hasFallbackExtras && (
+          <div className="jp-sec-extras">
+            <div className="container">
+              <div className="jp-flex-col">
+                <SectionExtraItems
+                  items={section.extraItems}
+                  componentStyles={keyed.componentStyles}
+                  layerOrder={section.layerOrder}
+                  preview={markers}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+      </>
     );
     const body = css ? (
       <>

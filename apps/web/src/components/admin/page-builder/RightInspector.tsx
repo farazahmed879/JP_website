@@ -921,7 +921,8 @@ export function RightInspector({
   const renderFocusedContent = () => {
     if (!section || !sectionSchema || !focusedLayer || sectionIndex === null) return null;
 
-    // Dedicated Figma-style inspector for individual components inside a Custom Section.
+    // Dedicated Figma-style inspector for individual components inside a Custom Section
+    // OR extra components inserted directly into any template section (`section.extraItems`).
     if (section.type === "customBlock" && Array.isArray(section.items)) {
       const items = section.items as CustomBlockItem[];
       const itemIdx = items.findIndex((it) => it.id === focusedLayer.objectId);
@@ -935,6 +936,25 @@ export function RightInspector({
             onChange={(nextItem, coalesce) => {
               const nextItems = items.map((entry, idx) => (idx === itemIdx ? nextItem : entry));
               onChangeSection({ ...section, items: nextItems }, coalesce);
+            }}
+          />
+        );
+      }
+    }
+
+    if (Array.isArray(section.extraItems)) {
+      const extras = section.extraItems as CustomBlockItem[];
+      const extraIdx = extras.findIndex((it) => it.id === focusedLayer.objectId);
+      const foundExtra = extraIdx >= 0 ? extras[extraIdx] : undefined;
+      if (foundExtra) {
+        return (
+          <CustomItemInspector
+            item={foundExtra}
+            pageColors={pageColors}
+            disabled={locked}
+            onChange={(nextItem, coalesce) => {
+              const nextExtras = extras.map((entry, idx) => (idx === extraIdx ? nextItem : entry));
+              onChangeSection({ ...section, extraItems: nextExtras }, coalesce);
             }}
           />
         );
@@ -1327,6 +1347,165 @@ export function RightInspector({
               )}
 
               {renderFocusedContent()}
+
+              {/* Image Box Fit, Shadow & Opacity controls for any native section IMG layer */}
+              {focusedLayer.tag === "IMG" &&
+                !focusedLayer.isExtraItem &&
+                section.type !== "customBlock" &&
+                (() => {
+                  const st = getComponentStyle(section, focusedLayer.objectId);
+                  const patchImg = (partial: Partial<ComponentStyleOverride>, coalesce = false) =>
+                    onUpdateComponentStyle(focusedLayer.objectId, { ...st, ...partial }, coalesce);
+                  return (
+                    <section className="adm-ri__card" aria-label="Image Box and Fit">
+                      <div className="adm-ri__cardhead">
+                        <span className="adm-ri__cardtitle">Image Box &amp; Fit</span>
+                      </div>
+                      <div className="adm-ri__cardbody">
+                        <div className="adm-ri__ctrl">
+                          <div className="adm-ri__ctrlhead">
+                            <span className="adm-ri__ctrllabel">Width Sizing</span>
+                          </div>
+                          <div className="adm-ri__segrow adm-ri__segrow--3">
+                            {(
+                              [
+                                { value: "fill", label: "Fill" },
+                                { value: "fixed", label: "Fixed" },
+                                { value: "hug", label: "Hug" },
+                              ] as const
+                            ).map((opt) => {
+                              const active = st.imageWidthMode === opt.value;
+                              return (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  className={cx("adm-ri__segbtn", active && "is-active")}
+                                  onClick={() =>
+                                    patchImg({
+                                      imageWidthMode: active ? undefined : opt.value,
+                                    })
+                                  }
+                                >
+                                  {opt.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="adm-ri__ctrl">
+                          <div className="adm-ri__ctrlhead">
+                            <span className="adm-ri__ctrllabel">Height Sizing</span>
+                          </div>
+                          <div className="adm-ri__segrow adm-ri__segrow--2">
+                            {(
+                              [
+                                { value: "hug", label: "Auto (Hug)" },
+                                { value: "fixed", label: "Fixed Height" },
+                              ] as const
+                            ).map((opt) => {
+                              const active = (st.imageHeightMode ?? "hug") === opt.value;
+                              return (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  className={cx("adm-ri__segbtn", active && "is-active")}
+                                  onClick={() =>
+                                    patchImg({
+                                      imageHeightMode: opt.value === "hug" ? undefined : "fixed",
+                                      imageHeight:
+                                        opt.value === "fixed" ? (st.imageHeight ?? 260) : undefined,
+                                    })
+                                  }
+                                >
+                                  {opt.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          {st.imageHeightMode === "fixed" && (
+                            <div className="adm-ri__numbox">
+                              <input
+                                type="number"
+                                min={24}
+                                max={2000}
+                                value={st.imageHeight ?? 260}
+                                onChange={(e) =>
+                                  patchImg(
+                                    { imageHeight: Math.max(24, Number(e.target.value) || 24) },
+                                    true,
+                                  )
+                                }
+                              />
+                              <em>px</em>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="adm-ri__ctrl">
+                          <div className="adm-ri__ctrlhead">
+                            <span className="adm-ri__ctrllabel">Image Fit</span>
+                          </div>
+                          <div className="adm-ri__segrow adm-ri__segrow--3">
+                            {(["cover", "contain", "fill"] as const).map((fit) => {
+                              const active = st.imageFit === fit;
+                              return (
+                                <button
+                                  key={fit}
+                                  type="button"
+                                  className={cx("adm-ri__segbtn", active && "is-active")}
+                                  onClick={() => patchImg({ imageFit: active ? undefined : fit })}
+                                >
+                                  {fit.charAt(0).toUpperCase() + fit.slice(1)}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="adm-ri__ctrl">
+                          <div className="adm-ri__ctrlhead">
+                            <span className="adm-ri__ctrllabel">Drop Shadow</span>
+                          </div>
+                          <div className="adm-ri__segrow adm-ri__segrow--5">
+                            {(["none", "sm", "md", "lg", "xl"] as const).map((sh) => {
+                              const active = (st.shadow ?? "none") === sh;
+                              return (
+                                <button
+                                  key={sh}
+                                  type="button"
+                                  className={cx("adm-ri__segbtn", active && "is-active")}
+                                  onClick={() =>
+                                    patchImg({ shadow: sh === "none" ? undefined : sh })
+                                  }
+                                >
+                                  {sh === "none" ? "None" : sh.toUpperCase()}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="adm-ri__num">
+                          <span>Opacity</span>
+                          <div className="adm-ri__numbox">
+                            <input
+                              type="number"
+                              min={0}
+                              max={100}
+                              value={st.opacity ?? 100}
+                              onChange={(e) => {
+                                const val = Math.min(100, Math.max(0, Number(e.target.value) || 0));
+                                patchImg({ opacity: val === 100 ? undefined : val }, true);
+                              }}
+                            />
+                            <em>%</em>
+                          </div>
+                        </div>
+                      </div>
+                    </section>
+                  );
+                })()}
 
               <SizePositionPanel
                 device={device}

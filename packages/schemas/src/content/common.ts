@@ -38,5 +38,18 @@ export const linkSchema = z.object({
   href: safeHref,
 });
 
+/**
+ * Validated CSS color value for per-component style overrides. Accepts empty string (cleared),
+ * `transparent`, hex (#RGB, #RGBA, #RRGGBB, #RRGGBBAA), or rgb()/rgba() — blocking arbitrary
+ * CSS payloads (quotes, semicolons, url(), etc.).
+ */
+export const safeColor = z
+  .string()
+  .max(64)
+  .regex(
+    /^(?:|transparent|#[0-9a-f]{3,4}|#[0-9a-f]{6}|#[0-9a-f]{8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\))$/i,
+    "Must be a hex, rgb/rgba, or transparent color",
+  );
+
 export type ImageAsset = z.infer<typeof imageSchema>;
 export type Link = z.infer<typeof linkSchema>;

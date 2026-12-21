@@ -119,7 +119,10 @@ export function LeftPanel({
   onToggleLayerHidden,
   onAddArrayItem,
   onMoveArrayItem,
+  onReorderArrayItem,
   onRemoveArrayItem,
+  onReorderSectionLayers,
+  onRemoveExtraItem,
   onInsertBlock,
   onInsertComponent,
   pageErrorCount,
@@ -151,7 +154,15 @@ export function LeftPanel({
     newObjectId: string,
   ) => void;
   onMoveArrayItem: (sectionIndex: number, prop: string, fromIndex: number, delta: -1 | 1) => void;
+  onReorderArrayItem: (
+    sectionIndex: number,
+    prop: string,
+    fromIndex: number,
+    toIndex: number,
+  ) => void;
   onRemoveArrayItem: (sectionIndex: number, prop: string, itemIndex: number) => void;
+  onReorderSectionLayers: (sectionIndex: number, nextOrder: string[]) => void;
+  onRemoveExtraItem: (sectionIndex: number, itemId: string) => void;
   onInsertBlock: (type: string) => void;
   onInsertComponent: (presetId: string) => void;
   pageErrorCount: number;
@@ -164,6 +175,25 @@ export function LeftPanel({
   const [expandedItems, setExpandedItems] = useState<Set<string>>(() => new Set());
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dropTarget, setDropTarget] = useState<{
+    index: number;
+    position: "before" | "after";
+  } | null>(null);
+  const [layerDrag, setLayerDrag] = useState<{ sectionIndex: number; objectId: string } | null>(
+    null,
+  );
+  const [layerDrop, setLayerDrop] = useState<{
+    sectionIndex: number;
+    objectId: string;
+    position: "before" | "after";
+  } | null>(null);
+  const [arrDrag, setArrDrag] = useState<{
+    sectionIndex: number;
+    prop: string;
+    index: number;
+  } | null>(null);
+  const [arrDrop, setArrDrop] = useState<{
+    sectionIndex: number;
+    prop: string;
     index: number;
     position: "before" | "after";
   } | null>(null);
@@ -235,7 +265,6 @@ export function LeftPanel({
 
   if (tab === "blocks") {
     const activeSec = selectedSection !== null ? sections[selectedSection] : undefined;
-    const isIntoCustom = activeSec?.type === "customBlock";
     const targetName = activeSec
       ? `below "${sectionDisplayName(activeSec.type)}"`
       : "at bottom of page";
@@ -252,13 +281,13 @@ export function LeftPanel({
           <span
             className="adm-lp__subhint"
             title={
-              blocksMode === "components" && isIntoCustom
-                ? "Appends inside the selected Custom Section"
+              blocksMode === "components" && activeSec
+                ? `Adds component inside "${sectionDisplayName(activeSec.type)}"`
                 : `New section inserts ${targetName}`
             }
           >
-            {blocksMode === "components" && isIntoCustom
-              ? "Adds to section"
+            {blocksMode === "components" && activeSec && selectedSection !== null
+              ? `Adds to #${selectedSection + 1}`
               : `Inserts ${selectedSection !== null ? `#${selectedSection + 2}` : "at end"}`}
           </span>
         </div>
@@ -700,22 +729,111 @@ export function LeftPanel({
                   {hasContent && isExpanded && (
                     <div className="adm-lp__secbody">
                       <div className="adm-lp__rail">
-                        {/* Primary Individual Component Cards */}
+                        {/* Primary Individual Component Cards (draggable to reorder within section) */}
                         {st.primary.length > 0 && (
                           <div className="adm-lp__complist">
                             {st.primary.map((layer) => {
                               const hidden = isLayerHidden(section, layer.objectId);
                               const isActive =
                                 selectedSection === index && selectedObjectId === layer.objectId;
+                              const isDraggingLayer =
+                                layerDrag?.sectionIndex === index &&
+                                layerDrag.objectId === layer.objectId;
+                              const isDropBeforeLayer =
+                                layerDrag?.sectionIndex === index &&
+                                layerDrag.objectId !== layer.objectId &&
+                                layerDrop?.sectionIndex === index &&
+                                layerDrop.objectId === layer.objectId &&
+                                layerDrop.position === "before";
+                              const isDropAfterLayer =
+                                layerDrag?.sectionIndex === index &&
+                                layerDrag.objectId !== layer.objectId &&
+                                layerDrop?.sectionIndex === index &&
+                                layerDrop.objectId === layer.objectId &&
+                                layerDrop.position === "after";
+                              const canDragLayer = st.primary.length > 1;
                               return (
                                 <div
                                   key={layer.objectId}
+                                  draggable={canDragLayer}
+                                  onDragStart={(e) => {
+                                    e.stopPropagation();
+                                    setLayerDrag({ sectionIndex: index, objectId: layer.objectId });
+                                    e.dataTransfer.effectAllowed = "move";
+                                    e.dataTransfer.setData("text/plain", layer.objectId);
+                                  }}
+                                  onDragOver={(e) => {
+                                    if (!layerDrag || layerDrag.sectionIndex !== index) return;
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    e.dataTransfer.dropEffect = "move";
+                                    const rect = e.currentTarget.getBoundingClientRect();
+                                    const position =
+                                      e.clientY < rect.top + rect.height / 2 ? "before" : "after";
+                                    if (
+                                      layerDrop?.objectId !== layer.objectId ||
+                                      layerDrop.position !== position
+                                    ) {
+                                      setLayerDrop({
+                                        sectionIndex: index,
+                                        objectId: layer.objectId,
+                                        position,
+                                      });
+                                    }
+                                  }}
+                                  onDrop={(e) => {
+                                    if (
+                                      !layerDrag ||
+                                      layerDrag.sectionIndex !== index ||
+                                      !layerDrop
+                                    )
+                                      return;
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    const currentIds = [
+                                      ...st.primary.map((n) => n.objectId),
+                                      ...st.groups.map((g) => g.prop),
+                                    ];
+                                    const fromIdx = currentIds.indexOf(layerDrag.objectId);
+                                    const targetIdx = currentIds.indexOf(layerDrop.objectId);
+                                    if (fromIdx >= 0 && targetIdx >= 0) {
+                                      let toIdx =
+                                        layerDrop.position === "before" ? targetIdx : targetIdx + 1;
+                                      if (fromIdx < toIdx) toIdx -= 1;
+                                      if (toIdx !== fromIdx) {
+                                        const next = [...currentIds];
+                                        const [moved] = next.splice(fromIdx, 1);
+                                        if (moved) {
+                                          next.splice(toIdx, 0, moved);
+                                          onReorderSectionLayers(index, next);
+                                        }
+                                      }
+                                    }
+                                    setLayerDrag(null);
+                                    setLayerDrop(null);
+                                  }}
+                                  onDragEnd={() => {
+                                    setLayerDrag(null);
+                                    setLayerDrop(null);
+                                  }}
                                   className={cx(
                                     "adm-lp__compcard",
                                     isActive && "is-active",
                                     (hidden || section.hidden) && "is-hidden",
+                                    isDraggingLayer && "is-dragging",
+                                    isDropBeforeLayer && "is-drop-before",
+                                    isDropAfterLayer && "is-drop-after",
                                   )}
                                 >
+                                  {canDragLayer && (
+                                    <span
+                                      className="adm-lp__grip adm-lp__grip--sm"
+                                      aria-hidden="true"
+                                      title="Drag to reorder layer"
+                                    >
+                                      ⋮⋮
+                                    </span>
+                                  )}
                                   <button
                                     type="button"
                                     className="adm-lp__comp-main"
@@ -735,6 +853,17 @@ export function LeftPanel({
                                       {layer.preview || layer.label}
                                     </span>
                                   </button>
+                                  {layer.isExtraItem && (
+                                    <button
+                                      type="button"
+                                      className="adm-lp__tool adm-lp__tool--danger"
+                                      onClick={() => onRemoveExtraItem(index, layer.objectId)}
+                                      title={`Remove ${layer.label}`}
+                                      aria-label={`Remove ${layer.label}`}
+                                    >
+                                      ✕
+                                    </button>
+                                  )}
                                   <button
                                     type="button"
                                     className={cx("adm-lp__eye", hidden && "is-forced")}
@@ -764,44 +893,106 @@ export function LeftPanel({
                               <span className="adm-lp__grouplabel">
                                 {group.label} ({group.items.length})
                               </span>
-                              <button
-                                type="button"
-                                className="adm-lp__groupadd"
-                                onClick={() => {
-                                  const nextIdx = group.items.length;
-                                  const item = group.createItem(nextIdx);
-                                  const prefix =
-                                    group.prop === "slides"
-                                      ? "slide"
-                                      : group.prop === "pillars"
-                                        ? "pillar"
-                                        : group.prop === "clients"
-                                          ? "client"
-                                          : group.prop === "cards"
-                                            ? "card"
-                                            : group.prop === "values"
-                                              ? "value"
-                                              : group.prop === "features"
-                                                ? "feature"
-                                                : group.prop === "stats"
-                                                  ? "stat"
-                                                  : group.prop === "boxes"
-                                                    ? "box"
-                                                    : group.prop === "halfBoxes"
-                                                      ? "halfBox"
-                                                      : group.prop === "tabs"
-                                                        ? `tab-${nextIdx}-heading`
-                                                        : "item";
-                                  const nextObjectId =
-                                    group.prop === "tabs"
-                                      ? `tab-${nextIdx}-heading`
-                                      : `${prefix}-${nextIdx}`;
-                                  onAddArrayItem(index, group.prop, item, nextObjectId);
-                                }}
-                                title={`Add item to ${group.label}`}
-                              >
-                                + Add
-                              </button>
+                              <div className="adm-lp__groupactions">
+                                {st.primary.length > 0 && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="adm-lp__tool"
+                                      title={`Move ${group.label} up in section`}
+                                      aria-label={`Move ${group.label} up`}
+                                      onClick={() => {
+                                        const ids = [
+                                          ...st.primary.map((n) => n.objectId),
+                                          ...st.groups.map((g) => g.prop),
+                                        ];
+                                        const current = Array.isArray(section.layerOrder)
+                                          ? (section.layerOrder as string[])
+                                          : ids;
+                                        const merged = [
+                                          ...current.filter((id) => ids.includes(id)),
+                                          ...ids.filter((id) => !current.includes(id)),
+                                        ];
+                                        const idx = merged.indexOf(group.prop);
+                                        if (idx > 0) {
+                                          const next = [...merged];
+                                          [next[idx - 1], next[idx]] = [next[idx]!, next[idx - 1]!];
+                                          onReorderSectionLayers(index, next);
+                                        }
+                                      }}
+                                    >
+                                      ↑
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="adm-lp__tool"
+                                      title={`Move ${group.label} down in section`}
+                                      aria-label={`Move ${group.label} down`}
+                                      onClick={() => {
+                                        const ids = [
+                                          ...st.primary.map((n) => n.objectId),
+                                          ...st.groups.map((g) => g.prop),
+                                        ];
+                                        const current = Array.isArray(section.layerOrder)
+                                          ? (section.layerOrder as string[])
+                                          : ids;
+                                        const merged = [
+                                          ...current.filter((id) => ids.includes(id)),
+                                          ...ids.filter((id) => !current.includes(id)),
+                                        ];
+                                        const idx = merged.indexOf(group.prop);
+                                        if (idx >= 0 && idx < merged.length - 1) {
+                                          const next = [...merged];
+                                          [next[idx], next[idx + 1]] = [next[idx + 1]!, next[idx]!];
+                                          onReorderSectionLayers(index, next);
+                                        }
+                                      }}
+                                    >
+                                      ↓
+                                    </button>
+                                  </>
+                                )}
+                                <button
+                                  type="button"
+                                  className="adm-lp__groupadd"
+                                  onClick={() => {
+                                    const nextIdx = group.items.length;
+                                    const item = group.createItem(nextIdx);
+                                    const prefix =
+                                      group.prop === "slides"
+                                        ? "slide"
+                                        : group.prop === "pillars"
+                                          ? "pillar"
+                                          : group.prop === "clients"
+                                            ? "client"
+                                            : group.prop === "cards"
+                                              ? "card"
+                                              : group.prop === "values"
+                                                ? "value"
+                                                : group.prop === "features"
+                                                  ? "feature"
+                                                  : group.prop === "stats"
+                                                    ? "stat"
+                                                    : group.prop === "boxes"
+                                                      ? "box"
+                                                      : group.prop === "halfBoxes"
+                                                        ? "halfBox"
+                                                        : group.prop === "tabs"
+                                                          ? `tab-${nextIdx}-heading`
+                                                          : "item";
+                                    const nextObjectId =
+                                      group.prop === "tabs"
+                                        ? `tab-${nextIdx}-heading`
+                                        : group.prop === "items" && section.type === "customBlock"
+                                          ? String(item.id ?? `item-${nextIdx}`)
+                                          : `${prefix}-${nextIdx}`;
+                                    onAddArrayItem(index, group.prop, item, nextObjectId);
+                                  }}
+                                  title={`Add item to ${group.label}`}
+                                >
+                                  + Add
+                                </button>
+                              </div>
                             </div>
 
                             {group.items.length === 0 ? (
@@ -821,17 +1012,120 @@ export function LeftPanel({
                                     hasSub && (expandedItems.has(itemKey) || hasActiveSub);
                                   const itemHidden =
                                     item.hasDomObject && isLayerHidden(section, item.objectId);
+                                  const canDragArr = group.items.length > 1;
+                                  const isArrDragging =
+                                    arrDrag?.sectionIndex === index &&
+                                    arrDrag.prop === group.prop &&
+                                    arrDrag.index === item.index;
+                                  const isArrDropBefore =
+                                    arrDrag?.sectionIndex === index &&
+                                    arrDrag.prop === group.prop &&
+                                    arrDrag.index !== item.index &&
+                                    arrDrop?.sectionIndex === index &&
+                                    arrDrop.prop === group.prop &&
+                                    arrDrop.index === item.index &&
+                                    arrDrop.position === "before";
+                                  const isArrDropAfter =
+                                    arrDrag?.sectionIndex === index &&
+                                    arrDrag.prop === group.prop &&
+                                    arrDrag.index !== item.index &&
+                                    arrDrop?.sectionIndex === index &&
+                                    arrDrop.prop === group.prop &&
+                                    arrDrop.index === item.index &&
+                                    arrDrop.position === "after";
 
                                   return (
                                     <div key={itemKey} className="adm-lp__itemwrap">
                                       <div
+                                        draggable={canDragArr}
+                                        onDragStart={(e) => {
+                                          e.stopPropagation();
+                                          setArrDrag({
+                                            sectionIndex: index,
+                                            prop: group.prop,
+                                            index: item.index,
+                                          });
+                                          e.dataTransfer.effectAllowed = "move";
+                                          e.dataTransfer.setData("text/plain", String(item.index));
+                                        }}
+                                        onDragOver={(e) => {
+                                          if (
+                                            !arrDrag ||
+                                            arrDrag.sectionIndex !== index ||
+                                            arrDrag.prop !== group.prop
+                                          ) {
+                                            return;
+                                          }
+                                          e.preventDefault();
+                                          e.stopPropagation();
+                                          e.dataTransfer.dropEffect = "move";
+                                          const rect = e.currentTarget.getBoundingClientRect();
+                                          const position =
+                                            e.clientY < rect.top + rect.height / 2
+                                              ? "before"
+                                              : "after";
+                                          if (
+                                            arrDrop?.index !== item.index ||
+                                            arrDrop.position !== position
+                                          ) {
+                                            setArrDrop({
+                                              sectionIndex: index,
+                                              prop: group.prop,
+                                              index: item.index,
+                                              position,
+                                            });
+                                          }
+                                        }}
+                                        onDrop={(e) => {
+                                          if (
+                                            !arrDrag ||
+                                            arrDrag.sectionIndex !== index ||
+                                            arrDrag.prop !== group.prop ||
+                                            !arrDrop
+                                          ) {
+                                            return;
+                                          }
+                                          e.preventDefault();
+                                          e.stopPropagation();
+                                          let toIdx =
+                                            arrDrop.position === "before"
+                                              ? arrDrop.index
+                                              : arrDrop.index + 1;
+                                          if (arrDrag.index < toIdx) toIdx -= 1;
+                                          if (toIdx !== arrDrag.index) {
+                                            onReorderArrayItem(
+                                              index,
+                                              group.prop,
+                                              arrDrag.index,
+                                              toIdx,
+                                            );
+                                          }
+                                          setArrDrag(null);
+                                          setArrDrop(null);
+                                        }}
+                                        onDragEnd={() => {
+                                          setArrDrag(null);
+                                          setArrDrop(null);
+                                        }}
                                         className={cx(
                                           "adm-lp__compcard adm-lp__compcard--item",
                                           isItemActive && "is-active",
                                           hasActiveSub && !isItemActive && "is-within",
                                           (itemHidden || section.hidden) && "is-hidden",
+                                          isArrDragging && "is-dragging",
+                                          isArrDropBefore && "is-drop-before",
+                                          isArrDropAfter && "is-drop-after",
                                         )}
                                       >
+                                        {canDragArr && (
+                                          <span
+                                            className="adm-lp__grip adm-lp__grip--sm"
+                                            aria-hidden="true"
+                                            title="Drag to reorder"
+                                          >
+                                            ⋮⋮
+                                          </span>
+                                        )}
                                         {hasSub && (
                                           <button
                                             type="button"

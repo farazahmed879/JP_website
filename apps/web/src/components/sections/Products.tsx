@@ -6,7 +6,8 @@ import { Rich } from "@/components/ui/Rich";
 import { backgroundStyle } from "@/lib/background";
 import { cx } from "@/lib/cx";
 import { spaced } from "@/lib/spaced";
-import { inspectable } from "./componentStyle";
+import { inspectable, layerOrderStyle } from "./componentStyle";
+import { SectionExtraItems } from "./CustomBlock";
 import { InspectableImg } from "./InspectableImg";
 
 /** Product page sections (Biometric Suite, Pool Management System, IDC Adaptor). */
@@ -94,15 +95,30 @@ export function ProductIntro({
       <div className="container">
         <div className="row align-items-center">
           <div className={section.column}>
-            <div className="touchSecArea">
-              <Heading
-                eyebrow={section.eyebrow}
+            <div className="touchSecArea jp-flex-col">
+              <div style={layerOrderStyle(section.layerOrder, "heading", 0)}>
+                <Heading
+                  eyebrow={section.eyebrow}
+                  componentStyles={section.componentStyles}
+                  preview={preview}
+                >
+                  {section.heading}
+                </Heading>
+              </div>
+              {!text.omit && (
+                <p
+                  {...text.props}
+                  style={{ ...text.props.style, ...layerOrderStyle(section.layerOrder, "text", 1) }}
+                >
+                  {section.text}
+                </p>
+              )}
+              <SectionExtraItems
+                items={section.extraItems}
                 componentStyles={section.componentStyles}
+                layerOrder={section.layerOrder}
                 preview={preview}
-              >
-                {section.heading}
-              </Heading>
-              {!text.omit && <p {...text.props}>{section.text}</p>}
+              />
             </div>
           </div>
           {section.image && (
@@ -636,17 +652,38 @@ export function ProductStats({
     <section className="csSec">
       <div className="container">
         <div className="row">
-          <div className="col-sm-6">
-            <Heading
-              eyebrow={section.eyebrow}
+          <div
+            className="col-sm-6 jp-flex-col"
+            style={layerOrderStyle(section.layerOrder, "heading", 0)}
+          >
+            <div style={layerOrderStyle(section.layerOrder, "heading", 0)}>
+              <Heading
+                eyebrow={section.eyebrow}
+                componentStyles={section.componentStyles}
+                preview={preview}
+              >
+                <Lines text={section.heading} />
+              </Heading>
+            </div>
+            {!text.omit && (
+              <p
+                {...text.props}
+                style={{ ...text.props.style, ...layerOrderStyle(section.layerOrder, "text", 1) }}
+              >
+                {section.text}
+              </p>
+            )}
+            <SectionExtraItems
+              items={section.extraItems}
               componentStyles={section.componentStyles}
+              layerOrder={section.layerOrder}
               preview={preview}
-            >
-              <Lines text={section.heading} />
-            </Heading>
-            {!text.omit && <p {...text.props}>{section.text}</p>}
+            />
           </div>
-          <div className="col-sm-6 text-center">
+          <div
+            className="col-sm-6 text-center"
+            style={layerOrderStyle(section.layerOrder, "image", 2)}
+          >
             <InspectableImg
               image={section.image}
               alt=""
@@ -656,7 +693,7 @@ export function ProductStats({
               preview={preview}
             />
           </div>
-          <div className="col-sm-12">
+          <div className="col-sm-12" style={layerOrderStyle(section.layerOrder, "stats", 3)}>
             <div className="list">
               <ul>{spaced(renderedStats)}</ul>
             </div>
@@ -765,15 +802,30 @@ export function Purpose({
       <div className="container">
         <div className="row align-items-center">
           <div className="col-sm-6">
-            <div className="purposeInfo">
-              <Heading
-                eyebrow={section.eyebrow}
+            <div className="purposeInfo jp-flex-col">
+              <div style={layerOrderStyle(section.layerOrder, "heading", 0)}>
+                <Heading
+                  eyebrow={section.eyebrow}
+                  componentStyles={section.componentStyles}
+                  preview={preview}
+                >
+                  <Rich text={section.heading} />
+                </Heading>
+              </div>
+              {!text.omit && (
+                <p
+                  {...text.props}
+                  style={{ ...text.props.style, ...layerOrderStyle(section.layerOrder, "text", 1) }}
+                >
+                  {section.text}
+                </p>
+              )}
+              <SectionExtraItems
+                items={section.extraItems}
                 componentStyles={section.componentStyles}
+                layerOrder={section.layerOrder}
                 preview={preview}
-              >
-                <Rich text={section.heading} />
-              </Heading>
-              {!text.omit && <p {...text.props}>{section.text}</p>}
+              />
             </div>
           </div>
           <div className="col-sm-6">
