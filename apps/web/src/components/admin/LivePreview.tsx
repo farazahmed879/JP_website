@@ -17,7 +17,6 @@ import type { ComputedMetrics, PreviewMessage } from "./LivePreviewBridge";
 
 /** Wait this long after the last change before refreshing the SSR preview. */
 const DEBOUNCE_MS = 500;
-const STAGE_PAD = 12;
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 1.5;
 const ZOOM_STEP = 0.1;
@@ -318,8 +317,9 @@ export function LivePreview({
 
   const preset = findPreset(device, presetIds[device]);
   const width = preset.width;
-  const availableWidth = Math.max(240, box.width - STAGE_PAD * 2);
-  const availableHeight = Math.max(320, box.height - STAGE_PAD * 2);
+  // ResizeObserver's contentRect already excludes `.adm-livepv__stage`'s 12px padding on all sides.
+  const availableWidth = Math.max(240, Math.floor(box.width));
+  const availableHeight = Math.max(320, Math.floor(box.height));
   const autoScale = box.width > 0 ? Math.min(1, Math.max(0.1, availableWidth / width)) : 1;
   const scale = zoomMode === "auto" ? autoScale : manualZoom;
   const zoomPercent = Math.round(scale * 100);
