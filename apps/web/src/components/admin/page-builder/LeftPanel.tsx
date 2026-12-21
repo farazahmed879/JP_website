@@ -164,16 +164,22 @@ export function LeftPanel({
   onRemoveArrayItem: (sectionIndex: number, prop: string, itemIndex: number) => void;
   onReorderSectionLayers: (sectionIndex: number, nextOrder: string[]) => void;
   onRemoveExtraItem: (sectionIndex: number, itemId: string) => void;
-  onInsertBlock: (type: string) => void;
+  onInsertBlock: (type: string, atIndex?: number) => void;
   onInsertComponent: (presetId: string) => void;
   customTemplates?: readonly CustomTemplateEntry[];
-  onInsertCustomTemplate?: (entry: CustomTemplateEntry) => void;
+  onInsertCustomTemplate?: (entry: CustomTemplateEntry, atIndex?: number) => void;
   onDeleteCustomTemplate?: (id: string) => void;
   onComponentDragState?: (drag: { id: string; label: string } | null) => void;
   sectionErrorCount: (index: number) => number;
 }) {
   const [blockQuery, setBlockQuery] = useState("");
   const [blocksMode, setBlocksMode] = useState<"templates" | "components">("templates");
+  const [insertAt, setInsertAt] = useState<number | null>(null);
+  const openAddAt = (at: number) => {
+    setInsertAt(at);
+    setBlocksMode("templates");
+    onTabChange("blocks");
+  };
   const [closedCategories, setClosedCategories] = useState<Set<BlockCategory>>(() => new Set());
   const [closedCompCats, setClosedCompCats] = useState<Set<ComponentCategory>>(() => new Set());
   const [expandedItems, setExpandedItems] = useState<Set<string>>(() => new Set());
@@ -301,7 +307,9 @@ export function LeftPanel({
           >
             {blocksMode === "components" && activeSec && selectedSection !== null
               ? `Adds to #${selectedSection + 1}`
-              : `Inserts ${selectedSection !== null ? `#${selectedSection + 2}` : "at end"}`}
+              : insertAt !== null
+                ? `Inserts #${insertAt + 1}`
+                : `Inserts ${selectedSection !== null ? `#${selectedSection + 2}` : "at end"}`}
           </span>
         </div>
 
@@ -368,7 +376,11 @@ export function LeftPanel({
                             <button
                               type="button"
                               className="adm-lp__block"
-                              onClick={() => onInsertCustomTemplate?.(tpl)}
+                              onClick={() => {
+                                onInsertCustomTemplate?.(tpl, insertAt ?? undefined);
+                                setInsertAt(null);
+                                onTabChange("layers");
+                              }}
                               title={`Insert ${tpl.name}`}
                             >
                               <div className="adm-lp__block-top">
@@ -427,7 +439,11 @@ export function LeftPanel({
                             key={block.type}
                             type="button"
                             className="adm-lp__block"
-                            onClick={() => onInsertBlock(block.type)}
+                            onClick={() => {
+                              onInsertBlock(block.type, insertAt ?? undefined);
+                              setInsertAt(null);
+                              onTabChange("layers");
+                            }}
                             title={`Insert ${block.label}`}
                           >
                             <div className="adm-lp__block-top">
@@ -580,14 +596,6 @@ export function LeftPanel({
                 </svg>
               </button>
             )}
-            <button
-              type="button"
-              className="adm-lp__addbtn"
-              onClick={() => onTabChange("blocks")}
-              title="Add a new section block"
-            >
-              + Add
-            </button>
           </div>
         </div>
       </div>
@@ -1572,10 +1580,36 @@ export function LeftPanel({
                       </div>
                     </div>
                   )}
+                  {/* Hover "+" inserter between adjacent sections */}
+                  {index < sections.length - 1 && (
+                    <div className="adm-lp__between">
+                      <button
+                        type="button"
+                        className="adm-lp__between-btn"
+                        onClick={() => openAddAt(index + 1)}
+                        title={`Insert section between #${index + 1} and #${index + 2}`}
+                        aria-label={`Insert section after section ${index + 1}`}
+                      >
+                        +
+                      </button>
+                    </div>
+                  )}
                 </li>
               );
             })}
           </ol>
+        )}
+        {sections.length > 0 && (
+          <div className="adm-lp__addbottom-wrap">
+            <button
+              type="button"
+              className="adm-lp__addbottom"
+              onClick={() => openAddAt(sections.length)}
+              title="Add a new section at the bottom of the page"
+            >
+              + Add Section
+            </button>
+          </div>
         )}
       </div>
     </aside>

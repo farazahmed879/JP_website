@@ -954,9 +954,14 @@ export function PageEditor({
     setErrors({});
   };
 
-  const addSection = (type: string) => {
+  const addSection = (type: string, atIndex?: number) => {
     const fresh = createStarterSection(type, schemaFor(type)) as Section;
-    const at = selectedSection !== null ? selectedSection + 1 : sections.length;
+    const at =
+      atIndex !== undefined
+        ? Math.min(Math.max(0, atIndex), sections.length)
+        : selectedSection !== null
+          ? selectedSection + 1
+          : sections.length;
     setSections([...sections.slice(0, at), fresh, ...sections.slice(at)]);
     setSelectedSection(at);
     setSelectedObjectId(null);
@@ -1069,9 +1074,14 @@ export function PageEditor({
     );
   };
 
-  const handleInsertCustomTemplate = (entry: CustomTemplateEntry) => {
+  const handleInsertCustomTemplate = (entry: CustomTemplateEntry, atIndex?: number) => {
     const fresh = instantiateCustomTemplate(entry) as Section;
-    const at = selectedSection !== null ? selectedSection + 1 : sections.length;
+    const at =
+      atIndex !== undefined
+        ? Math.min(Math.max(0, atIndex), sections.length)
+        : selectedSection !== null
+          ? selectedSection + 1
+          : sections.length;
     setSections([...sections.slice(0, at), fresh, ...sections.slice(at)]);
     setSelectedSection(at);
     setSelectedObjectId(null);

@@ -6637,6 +6637,91 @@ fieldset.adm-lock:disabled {
   color: var(--adm-text);
 }
 
+/* Left Panel: Hover "+" inserter between sections + bottom Add Section button */
+.adm-lp__seccard {
+  position: relative;
+}
+
+.adm-lp__between {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: -11px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 6;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+
+.adm-lp__between::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1.5px;
+  background: var(--adm-brand);
+  transform: translateY(-50%);
+  border-radius: 999px;
+}
+
+.adm-lp__between:hover,
+.adm-lp__between:focus-within {
+  opacity: 1;
+}
+
+.adm-lp__between-btn {
+  position: relative;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1.5px solid var(--adm-brand);
+  border-radius: 999px;
+  background: var(--adm-surface);
+  color: var(--adm-brand-dark);
+  font: 700 13px/1 var(--adm-font);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgb(12 165 57 / 0.2);
+}
+
+.adm-lp__between-btn:hover {
+  background: var(--adm-brand);
+  color: #ffffff;
+}
+
+.adm-lp__addbottom-wrap {
+  padding: 10px 2px 6px;
+}
+
+.adm-lp__addbottom {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px dashed rgb(12 165 57 / 0.45);
+  border-radius: 8px;
+  background: rgb(12 165 57 / 0.06);
+  color: var(--adm-brand-dark);
+  font: 600 12px/1.2 var(--adm-font);
+  cursor: pointer;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.adm-lp__addbottom:hover {
+  background: var(--adm-brand);
+  border-style: solid;
+  border-color: var(--adm-brand);
+  color: #ffffff;
+}
+
 .adm-lp__framehead {
   display: flex;
   align-items: center;
