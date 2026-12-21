@@ -8,7 +8,6 @@ import {
   COMPONENT_CATEGORIES,
   type ComponentCategory,
 } from "./componentCatalog";
-import type { CustomTemplateEntry } from "./customTemplates";
 import {
   BLOCK_CATALOG,
   BLOCK_CATEGORIES,
@@ -127,9 +126,6 @@ export function LeftPanel({
   onRemoveExtraItem,
   onInsertBlock,
   onInsertComponent,
-  customTemplates = [],
-  onInsertCustomTemplate,
-  onDeleteCustomTemplate,
   onComponentDragState,
   pageErrorCount,
   sectionErrorCount,
@@ -171,9 +167,6 @@ export function LeftPanel({
   onRemoveExtraItem: (sectionIndex: number, itemId: string) => void;
   onInsertBlock: (type: string) => void;
   onInsertComponent: (presetId: string) => void;
-  customTemplates?: readonly CustomTemplateEntry[];
-  onInsertCustomTemplate?: (entry: CustomTemplateEntry) => void;
-  onDeleteCustomTemplate?: (id: string) => void;
   onComponentDragState?: (drag: { id: string; label: string } | null) => void;
   pageErrorCount: number;
   sectionErrorCount: (index: number) => number;
@@ -348,62 +341,6 @@ export function LeftPanel({
         <div className="adm-lp__scroll">
           {blocksMode === "templates" ? (
             <>
-              {customTemplates.length > 0 &&
-                (() => {
-                  const q = blockQuery.trim().toLowerCase();
-                  const matchingCustom = q
-                    ? customTemplates.filter(
-                        (t) =>
-                          t.name.toLowerCase().includes(q) || t.baseLabel.toLowerCase().includes(q),
-                      )
-                    : customTemplates;
-                  if (matchingCustom.length === 0) return null;
-                  return (
-                    <div className="adm-lp__cat">
-                      <div className="adm-lp__cat-head">
-                        <span className="adm-lp__chev-icon is-open" aria-hidden="true">
-                          ▸
-                        </span>
-                        <span className="adm-lp__cat-name">Custom Templates</span>
-                        <span className="adm-lp__cat-count">{matchingCustom.length}</span>
-                      </div>
-                      <div className="adm-lp__cat-list">
-                        {matchingCustom.map((tpl) => (
-                          <div key={tpl.id} className="adm-lp__tplrow">
-                            <button
-                              type="button"
-                              className="adm-lp__block"
-                              onClick={() => onInsertCustomTemplate?.(tpl)}
-                              title={`Insert ${tpl.name}`}
-                            >
-                              <div className="adm-lp__block-top">
-                                <span className="adm-lp__tag adm-lp__tag--pill">
-                                  v{tpl.version}
-                                </span>
-                                <span className="adm-lp__block-name">{tpl.name}</span>
-                                <span className="adm-lp__block-plus" aria-hidden="true">
-                                  +
-                                </span>
-                              </div>
-                              <p className="adm-lp__block-desc">Customized from {tpl.baseLabel}</p>
-                            </button>
-                            {onDeleteCustomTemplate && (
-                              <button
-                                type="button"
-                                className="adm-lp__tpldel"
-                                onClick={() => onDeleteCustomTemplate(tpl.id)}
-                                title={`Delete ${tpl.name}`}
-                                aria-label={`Delete ${tpl.name}`}
-                              >
-                                ✕
-                              </button>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })()}
               {BLOCK_CATEGORIES.map((category) => {
                 const items = filteredCatalog.filter((b) => b.category === category);
                 if (items.length === 0) return null;
@@ -492,11 +429,12 @@ export function LeftPanel({
                             onDragStart={(e) => {
                               e.dataTransfer.effectAllowed = "copy";
                               e.dataTransfer.setData("application/x-jp-component", preset.id);
+                              e.dataTransfer.setData("text/plain", preset.id);
                               onComponentDragState?.({ id: preset.id, label: preset.label });
                             }}
                             onDragEnd={() => onComponentDragState?.(null)}
                             onClick={() => onInsertComponent(preset.id)}
-                            title={`Click to add or drag ${preset.label} onto the preview canvas`}
+                            title={`Click or drag onto canvas to insert ${preset.label}`}
                           >
                             <div className="adm-lp__block-top">
                               <span
@@ -743,11 +681,7 @@ export function LeftPanel({
                       <span className={cx("adm-lp__idx", isWithinSection && "is-active")}>
                         {String(index + 1).padStart(2, "0")}
                       </span>
-                      <span className="adm-lp__sec-name">
-                        {typeof section.templateName === "string" && section.templateName.trim()
-                          ? section.templateName
-                          : sectionDisplayName(section.type)}
-                      </span>
+                      <span className="adm-lp__sec-name">{sectionDisplayName(section.type)}</span>
                       {errs > 0 && (
                         <span className="adm-lp__err" title={`${errs} field(s) need attention`}>
                           {errs}
