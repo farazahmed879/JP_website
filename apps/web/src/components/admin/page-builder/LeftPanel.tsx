@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { cx } from "@/lib/cx";
 import { Icon } from "../icons";
 import {
@@ -102,15 +102,13 @@ function SectionGlyph({ type }: { type: string }) {
 export function LeftPanel({
   tab,
   onTabChange,
-  pageTitle,
-  slug,
+  topControls,
   sections,
   selectedSection,
   selectedObjectId,
   expandedIds,
   onToggleExpand,
   onExpandAll,
-  onSelectPage,
   onSelectSection,
   onSelectLayer,
   onMoveSection,
@@ -131,20 +129,17 @@ export function LeftPanel({
   onInsertCustomTemplate,
   onDeleteCustomTemplate,
   onComponentDragState,
-  pageErrorCount,
   sectionErrorCount,
 }: {
   tab: LeftPanelTab;
   onTabChange: (tab: LeftPanelTab) => void;
-  pageTitle: string;
-  slug: string;
+  topControls?: ReactNode;
   sections: LeftPanelSection[];
   selectedSection: number | null;
   selectedObjectId: string | null;
   expandedIds: ReadonlySet<string>;
   onToggleExpand: (sectionId: string) => void;
   onExpandAll: (expand: boolean) => void;
-  onSelectPage: () => void;
   onSelectSection: (index: number) => void;
   onSelectLayer: (sectionIndex: number, objectId: string) => void;
   onMoveSection: (index: number, delta: -1 | 1) => void;
@@ -175,7 +170,6 @@ export function LeftPanel({
   onInsertCustomTemplate?: (entry: CustomTemplateEntry) => void;
   onDeleteCustomTemplate?: (id: string) => void;
   onComponentDragState?: (drag: { id: string; label: string } | null) => void;
-  pageErrorCount: number;
   sectionErrorCount: (index: number) => number;
 }) {
   const [blockQuery, setBlockQuery] = useState("");
@@ -289,6 +283,7 @@ export function LeftPanel({
 
     return (
       <aside className="adm-lp" aria-label="Templates and components drawer">
+        {topControls && <div className="adm-lp__controls">{topControls}</div>}
         <div className="adm-lp__head">
           <div className="adm-lp__head-title">
             <span>{blocksMode === "templates" ? "Templates" : "Components"}</span>
@@ -535,7 +530,8 @@ export function LeftPanel({
 
   return (
     <aside className="adm-lp" aria-label="Sections and components outline">
-      {/* Sticky Outline Header + Page Root Card */}
+      {topControls && <div className="adm-lp__controls">{topControls}</div>}
+      {/* Sticky Outline Header */}
       <div className="adm-lp__top">
         <div className="adm-lp__head">
           <div className="adm-lp__head-title">
@@ -593,36 +589,6 @@ export function LeftPanel({
               + Add
             </button>
           </div>
-        </div>
-
-        {/* Page Root Selector Card */}
-        <div className="adm-lp__pagewrap">
-          <button
-            type="button"
-            className={cx("adm-lp__page", selectedSection === null && "is-active")}
-            onClick={onSelectPage}
-            title={`${pageTitle} (/${slug})`}
-          >
-            <span className="adm-lp__page-icon" aria-hidden="true">
-              <svg viewBox="0 0 16 16" width="13" height="13">
-                <path
-                  d="M4 2h5.2L12.5 5.3V14H4V2zM9 2v3.5h3.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.35"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
-            <span className="adm-lp__page-title">{pageTitle || "Page Settings"}</span>
-            {pageErrorCount > 0 ? (
-              <span className="adm-lp__err" title={`${pageErrorCount} page setting issue(s)`}>
-                {pageErrorCount}
-              </span>
-            ) : (
-              <span className="adm-lp__page-badge">Page</span>
-            )}
-          </button>
         </div>
       </div>
 

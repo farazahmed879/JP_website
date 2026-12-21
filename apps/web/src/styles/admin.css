@@ -3494,10 +3494,40 @@ textarea.adm-input {
   align-items: center;
   gap: 5px;
   min-width: 0;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.adm-lp__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--adm-line);
+  background: var(--adm-surface);
+  flex: none;
+}
+
+.adm-lp__switcher {
+  width: 100%;
+}
+
+.adm-lp__pagebtn {
+  width: 100%;
+  max-width: none;
+  justify-content: space-between;
+}
+
+.adm-lp__seg {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.adm-lp__seg .adm-tb__seg-btn {
+  justify-content: center;
 }
 
 .adm-lp__head-icon {

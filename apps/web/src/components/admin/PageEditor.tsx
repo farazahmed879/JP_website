@@ -492,6 +492,7 @@ export function PageEditor({
   const [busy, setBusy] = useState<null | "save" | "publish" | "discard" | "preview">(null);
 
   const barRef = useRef<HTMLElement>(null);
+  const leftPanelRef = useRef<HTMLDivElement>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
   const savedTimerRef = useRef<number | null>(null);
 
@@ -542,7 +543,8 @@ export function PageEditor({
   useEffect(() => {
     if (!openMenu) return;
     const onDown = (e: MouseEvent) => {
-      if (barRef.current && !barRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (!barRef.current?.contains(target) && !leftPanelRef.current?.contains(target)) {
         setOpenMenu(null);
       }
     };
@@ -1353,131 +1355,6 @@ export function PageEditor({
               <StudioIcon kind="panelLeft" />
             </button>
 
-            {/* Compact Layers | Blocks segmented pill switch */}
-            <div className="adm-tb__seg" role="tablist" aria-label="Left panel mode">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={leftOpen && leftTab === "layers"}
-                className={cx("adm-tb__seg-btn", leftOpen && leftTab === "layers" && "is-active")}
-                onClick={() => selectLeftTab("layers")}
-                title="Page Layers & Inner Components"
-              >
-                <StudioIcon kind="layers" />
-                <span>Layers</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={leftOpen && leftTab === "blocks"}
-                className={cx("adm-tb__seg-btn", leftOpen && leftTab === "blocks" && "is-active")}
-                onClick={() => selectLeftTab("blocks")}
-                title="Insert Section Blocks"
-              >
-                <StudioIcon kind="blocks" />
-                <span>Blocks</span>
-              </button>
-            </div>
-
-            {/* Page Switcher Dropdown */}
-            <div className="adm-tb__menuwrap adm-tb__switcher">
-              <button
-                type="button"
-                className={cx("adm-tb__btn adm-tb__pagebtn", openMenu === "pages" && "is-open")}
-                onClick={() => {
-                  setOpenMenu((m) => (m === "pages" ? null : "pages"));
-                  setPageQuery("");
-                }}
-                aria-expanded={openMenu === "pages"}
-                title={`${page.title} (${pathOf(slug)}) — ${dirty ? "Unsaved changes" : page.draft ? "Draft saved" : "Published"}`}
-              >
-                <span
-                  className={cx("adm-tb__dot", dirty || page.draft ? "is-amber" : "is-green")}
-                  aria-hidden="true"
-                />
-                <span className="adm-tb__pagetitle">{page.title}</span>
-                <span className="adm-tb__pageslug">{pathOf(slug)}</span>
-                <StudioIcon kind="chevron" />
-              </button>
-
-              {openMenu === "pages" && (
-                <div className="adm-tb__dropdown adm-tb__dropdown--pages" role="menu">
-                  <div className="adm-tb__drop-search">
-                    <input
-                      type="search"
-                      className="adm-tb__search"
-                      autoFocus
-                      value={pageQuery}
-                      onChange={(e) => setPageQuery(e.target.value)}
-                      placeholder="Filter pages by title or path…"
-                      aria-label="Filter pages"
-                    />
-                  </div>
-                  <div className="adm-tb__drop-scroll">
-                    {filteredPages.map((p) => {
-                      const isCurrent = p.slug === slug;
-                      const isDraft = isCurrent ? hasDraft : p.hasDraft;
-                      return (
-                        <button
-                          key={p.slug}
-                          type="button"
-                          role="menuitem"
-                          className={cx("adm-tb__pageitem", isCurrent && "is-current")}
-                          onClick={() => navigateToSlug(p.slug)}
-                        >
-                          <div className="adm-tb__pageitem-main">
-                            <span className="adm-tb__pageitem-title">
-                              {p.title}
-                              {p.hidden && <span className="adm-tb__microtag">Hidden</span>}
-                            </span>
-                            <span className="adm-tb__pageitem-slug">{pathOf(p.slug)}</span>
-                          </div>
-                          <div className="adm-tb__pageitem-meta">
-                            <span
-                              className={cx(
-                                "adm-tb__dot",
-                                p.hidden ? "is-muted" : isDraft ? "is-amber" : "is-green",
-                              )}
-                              title={
-                                p.hidden
-                                  ? "Hidden from site"
-                                  : isDraft
-                                    ? "Unpublished draft"
-                                    : "Published"
-                              }
-                            />
-                            {isCurrent && (
-                              <span className="adm-tb__check" aria-hidden="true">
-                                <StudioIcon kind="check" />
-                              </span>
-                            )}
-                          </div>
-                        </button>
-                      );
-                    })}
-                    {filteredPages.length === 0 && (
-                      <p className="adm-tb__drop-empty">
-                        No pages match &ldquo;{pageQuery}&rdquo;.
-                      </p>
-                    )}
-                  </div>
-                  <div className="adm-tb__drop-foot">
-                    <button
-                      type="button"
-                      className="adm-tb__newpage"
-                      onClick={() => {
-                        setOpenMenu(null);
-                        setNewPageOpen(true);
-                      }}
-                    >
-                      <StudioIcon kind="plus" />
-                      <span>New Page</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-
             {/* Undo / Redo */}
             <div className="adm-tb__pair" role="group" aria-label="Draft history">
               <button
@@ -1727,22 +1604,154 @@ export function PageEditor({
           )}
         >
           {leftOpen && (
-            <div className="adm-studio__left">
+            <div ref={leftPanelRef} className="adm-studio__left">
               <LeftPanel
                 tab={leftTab}
                 onTabChange={setLeftTab}
-                pageTitle={page.title}
-                slug={slug}
+                topControls={
+                  <>
+                    {/* Page Switcher Dropdown */}
+                    <div className="adm-tb__menuwrap adm-lp__switcher">
+                      <button
+                        type="button"
+                        className={cx(
+                          "adm-tb__btn adm-tb__pagebtn adm-lp__pagebtn",
+                          openMenu === "pages" && "is-open",
+                        )}
+                        onClick={() => {
+                          setOpenMenu((m) => (m === "pages" ? null : "pages"));
+                          setPageQuery("");
+                        }}
+                        aria-expanded={openMenu === "pages"}
+                        title={`${page.title} (${pathOf(slug)}) — ${dirty ? "Unsaved changes" : page.draft ? "Draft saved" : "Published"}`}
+                      >
+                        <span
+                          className={cx(
+                            "adm-tb__dot",
+                            dirty || page.draft ? "is-amber" : "is-green",
+                          )}
+                          aria-hidden="true"
+                        />
+                        <span className="adm-tb__pagetitle">{page.title}</span>
+                        <span className="adm-tb__pageslug">{pathOf(slug)}</span>
+                        <StudioIcon kind="chevron" />
+                      </button>
+
+                      {openMenu === "pages" && (
+                        <div className="adm-tb__dropdown adm-tb__dropdown--pages" role="menu">
+                          <div className="adm-tb__drop-search">
+                            <input
+                              type="search"
+                              className="adm-tb__search"
+                              autoFocus
+                              value={pageQuery}
+                              onChange={(e) => setPageQuery(e.target.value)}
+                              placeholder="Filter pages by title or path…"
+                              aria-label="Filter pages"
+                            />
+                          </div>
+                          <div className="adm-tb__drop-scroll">
+                            {filteredPages.map((p) => {
+                              const isCurrent = p.slug === slug;
+                              const isDraft = isCurrent ? hasDraft : p.hasDraft;
+                              return (
+                                <button
+                                  key={p.slug}
+                                  type="button"
+                                  role="menuitem"
+                                  className={cx("adm-tb__pageitem", isCurrent && "is-current")}
+                                  onClick={() => navigateToSlug(p.slug)}
+                                >
+                                  <div className="adm-tb__pageitem-main">
+                                    <span className="adm-tb__pageitem-title">
+                                      {p.title}
+                                      {p.hidden && <span className="adm-tb__microtag">Hidden</span>}
+                                    </span>
+                                    <span className="adm-tb__pageitem-slug">{pathOf(p.slug)}</span>
+                                  </div>
+                                  <div className="adm-tb__pageitem-meta">
+                                    <span
+                                      className={cx(
+                                        "adm-tb__dot",
+                                        p.hidden ? "is-muted" : isDraft ? "is-amber" : "is-green",
+                                      )}
+                                      title={
+                                        p.hidden
+                                          ? "Hidden from site"
+                                          : isDraft
+                                            ? "Unpublished draft"
+                                            : "Published"
+                                      }
+                                    />
+                                    {isCurrent && (
+                                      <span className="adm-tb__check" aria-hidden="true">
+                                        <StudioIcon kind="check" />
+                                      </span>
+                                    )}
+                                  </div>
+                                </button>
+                              );
+                            })}
+                            {filteredPages.length === 0 && (
+                              <p className="adm-tb__drop-empty">
+                                No pages match &ldquo;{pageQuery}&rdquo;.
+                              </p>
+                            )}
+                          </div>
+                          <div className="adm-tb__drop-foot">
+                            <button
+                              type="button"
+                              className="adm-tb__newpage"
+                              onClick={() => {
+                                setOpenMenu(null);
+                                setNewPageOpen(true);
+                              }}
+                            >
+                              <StudioIcon kind="plus" />
+                              <span>New Page</span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Compact Layers | Blocks segmented pill switch */}
+                    <div
+                      className="adm-tb__seg adm-lp__seg"
+                      role="tablist"
+                      aria-label="Left panel mode"
+                    >
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={leftTab === "layers"}
+                        className={cx("adm-tb__seg-btn", leftTab === "layers" && "is-active")}
+                        onClick={() => selectLeftTab("layers")}
+                        title="Page Layers & Inner Components"
+                      >
+                        <StudioIcon kind="layers" />
+                        <span>Layers</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={leftTab === "blocks"}
+                        className={cx("adm-tb__seg-btn", leftTab === "blocks" && "is-active")}
+                        onClick={() => selectLeftTab("blocks")}
+                        title="Insert Section Blocks"
+                      >
+                        <StudioIcon kind="blocks" />
+                        <span>Blocks</span>
+                      </button>
+                    </div>
+                  </>
+                }
                 sections={sections}
                 selectedSection={selectedSection}
                 selectedObjectId={selectedObjectId}
                 expandedIds={expandedIds}
                 onToggleExpand={toggleExpand}
                 onExpandAll={expandAll}
-                onSelectPage={() => {
-                  setSelectedSection(null);
-                  setSelectedObjectId(null);
-                }}
                 onSelectSection={(i) => {
                   setSelectedSection(i);
                   setSelectedObjectId(null);
@@ -1769,7 +1778,6 @@ export function PageEditor({
                 onInsertCustomTemplate={handleInsertCustomTemplate}
                 onDeleteCustomTemplate={handleDeleteCustomTemplate}
                 onComponentDragState={setDraggingComponent}
-                pageErrorCount={pageErrorCount}
                 sectionErrorCount={(i) => errorCount(`sections.${i}`)}
               />
             </div>
