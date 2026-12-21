@@ -48,6 +48,8 @@ export const componentLayoutSchema = z.object({
   marginBottom: z.number().min(-400).max(400).optional(),
   paddingX: z.number().min(0).max(400).optional(),
   paddingY: z.number().min(0).max(400).optional(),
+  /** Vertical/flex gap between child components inside a section or group (px). */
+  gap: z.number().min(0).max(200).optional(),
   /** Hide the component on this device class only. */
   hidden: z.boolean().optional(),
 });

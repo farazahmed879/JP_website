@@ -61,6 +61,10 @@ function declarations(l: ComponentLayout | undefined, preview: boolean): string[
     const p = clamp(l.paddingY, 0, 400);
     out.push(`padding-top:${p}px!important`, `padding-bottom:${p}px!important`);
   }
+  if (finite(l.gap)) {
+    const g = clamp(l.gap, 0, 200);
+    out.push(`gap:${g}px!important`);
+  }
   if (l.hidden) {
     // The editor keeps a dimmed, clickable ghost so the component can be switched back on.
     out.push(
@@ -107,6 +111,22 @@ export function sectionResponsiveCss(
   const rules: string[] = [];
   for (const [objectId, override] of Object.entries(componentStyles)) {
     if (!hasResponsive(override)) continue;
+    if (objectId === "__section__") {
+      const secSel = `[data-jp-sec="${safeKey(sectionId)}"] > section`;
+      const css = layoutCss(secSel, override, preview);
+      if (css) rules.push(css);
+      const emitGap = (l: ComponentLayout | undefined, media?: string) => {
+        if (!l || !finite(l.gap)) return;
+        const g = clamp(l.gap, 0, 200);
+        const root = `[data-jp-sec="${safeKey(sectionId)}"]`;
+        const body = `${root} .jp-flex-col,${root} .row{row-gap:${g}px!important}${root} .jp-extra-slot,${root} .list{margin-top:${g}px!important}`;
+        rules.push(media ? `@media (${media}){${body}}` : body);
+      };
+      emitGap(override.layout);
+      emitGap(override.tablet, `max-width:${TABLET_MAX}px`);
+      emitGap(override.mobile, `max-width:${MOBILE_MAX}px`);
+      continue;
+    }
     const selector = `[data-jp-r="${responsiveKey(sectionId, objectId)}"]`;
     const css = layoutCss(selector, override, preview);
     if (css) rules.push(css);

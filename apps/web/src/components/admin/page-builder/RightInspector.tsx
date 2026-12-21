@@ -740,6 +740,13 @@ function SizePositionPanel({
             max={400}
             onChange={(paddingY) => patch({ paddingY })}
           />
+          <NumberRow
+            label="Component gap"
+            value={layout.gap}
+            min={0}
+            max={200}
+            onChange={(gap) => patch({ gap })}
+          />
         </div>
 
         <label className="adm-check adm-ri__hideon">
@@ -1569,6 +1576,17 @@ export function RightInspector({
                   Hide section on public site
                 </label>
               </div>
+
+              {/* Section-Level Margin, Padding & Component Gap (per device) */}
+              {(effectiveTab === "all" || effectiveTab === "layout") && (
+                <SizePositionPanel
+                  device={device}
+                  value={getComponentStyle(section, "__section__")}
+                  onChange={(nextStyle, coalesce) =>
+                    onUpdateComponentStyle("__section__", nextStyle, coalesce)
+                  }
+                />
+              )}
 
               {/* Quick Component Style Jump Pills */}
               {structure.primary.length > 0 && effectiveTab === "all" && (

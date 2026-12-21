@@ -126,7 +126,7 @@ export function SectionRenderer({
       Array.isArray(section.extraItems) &&
       section.extraItems.length > 0;
     const rendered = (
-      <>
+      <div data-jp-sec={safeKey(section.id)} className="jp-sec-wrap">
         <Component key={section.id} section={keyed} path={path} preview={markers} />
         {hasFallbackExtras && (
           <div className="jp-sec-extras">
@@ -142,7 +142,7 @@ export function SectionRenderer({
             </div>
           </div>
         )}
-      </>
+      </div>
     );
     const body = css ? (
       <>

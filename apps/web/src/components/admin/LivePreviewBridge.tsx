@@ -456,6 +456,29 @@ export function LivePreviewBridge() {
       if (e.data?.type === "jp-pv-patch-style") {
         const marker = markerFor(e.data.index);
         if (!marker) return;
+        if (e.data.objectId === "__section__") {
+          const wrap = marker.nextElementSibling;
+          const secKey = wrap?.getAttribute("data-jp-sec");
+          if (wrap instanceof HTMLElement && secKey) {
+            const key = `${e.data.index}____section__`;
+            const baseCss = layoutCss(`[data-jp-sec="${secKey}"] > section`, e.data.style, true);
+            const gapRules: string[] = [];
+            const addGap = (g: number | undefined, media?: string) => {
+              if (typeof g !== "number" || !Number.isFinite(g)) return;
+              const body = `[data-jp-sec="${secKey}"] .jp-flex-col,[data-jp-sec="${secKey}"] .row{row-gap:${g}px!important}[data-jp-sec="${secKey}"] .jp-extra-slot,[data-jp-sec="${secKey}"] .list{margin-top:${g}px!important}`;
+              gapRules.push(media ? `@media (${media}){${body}}` : body);
+            };
+            addGap(e.data.style.layout?.gap);
+            addGap(e.data.style.tablet?.gap, "max-width:1024px");
+            addGap(e.data.style.mobile?.gap, "max-width:767px");
+            const combined = [baseCss, ...gapRules].filter(Boolean).join("\n");
+            if (combined) liveRules.set(key, combined);
+            else liveRules.delete(key);
+            liveStyle.textContent = [...liveRules.values()].join("\n");
+            scheduleRedraw();
+          }
+          return;
+        }
         const targets = allObjectsInSection(marker, e.data.objectId);
         for (const el of targets) applyStylePatch(el, e.data.style);
         patchLayout(targets, e.data.index, e.data.objectId, e.data.style);
