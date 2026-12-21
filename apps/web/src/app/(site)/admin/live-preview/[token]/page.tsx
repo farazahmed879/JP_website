@@ -10,6 +10,8 @@ import "@/styles/site/live-preview.css";
  * Live preview shown inside the page editor: renders the editor's unsaved content (kept briefly by
  * the API under a per-user token) with the real site layout. Under /admin, so the proxy requires a
  * session; the API checks the forwarded cookie and that the token belongs to this user.
+ * `?static=1` renders the page only, without the editor's selection outlines and click handling:
+ * used for the template thumbnails in the "New page" gallery.
  */
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -19,10 +21,14 @@ export const metadata: Metadata = {
 
 const API = process.env.API_INTERNAL_URL ?? "http://localhost:4100";
 
-type Props = { params: Promise<{ token: string }> };
+type Props = {
+  params: Promise<{ token: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+};
 
-export default async function LivePreviewPage({ params }: Props) {
+export default async function LivePreviewPage({ params, searchParams }: Props) {
   const { token } = await params;
+  const isStatic = (await searchParams).static === "1";
   if (!/^[A-Za-z0-9_-]{32}$/.test(token)) notFound();
 
   const res = await fetch(`${API}/api/admin/pages/live-preview/${token}`, {
@@ -47,9 +53,9 @@ export default async function LivePreviewPage({ params }: Props) {
   return (
     <>
       <main className={content.wrapperClass}>
-        <SectionRenderer sections={content.sections} path={`/${slug}`} markers />
+        <SectionRenderer sections={content.sections} path={`/${slug}`} markers={!isStatic} />
       </main>
-      <LivePreviewBridge />
+      {!isStatic && <LivePreviewBridge />}
     </>
   );
 }

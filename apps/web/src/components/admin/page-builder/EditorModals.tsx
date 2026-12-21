@@ -7,12 +7,8 @@ import { ApiError, api, errorMessage } from "../api";
 import { ImageThumb } from "../ImageThumb";
 import { MediaPicker } from "../MediaPicker";
 import { Button, Modal, Notice } from "../ui";
-import {
-  BLUEPRINT_CATEGORIES,
-  BLUEPRINT_LIST,
-  type BlueprintId,
-  buildBlueprintContent,
-} from "./blueprints";
+import { BlueprintGallery } from "./BlueprintGallery";
+import { BLUEPRINT_LIST, type BlueprintId, buildBlueprintContent } from "./blueprints";
 
 export type PageSummary = {
   slug: string;
@@ -22,6 +18,8 @@ export type PageSummary = {
   hasDraft: boolean;
   draftUpdatedAt: string | null;
   hidden: boolean;
+  /** Created in the admin and not published yet (hidden until the first publish). */
+  pendingFirstPublish?: boolean;
 };
 
 function slugifyTitle(value: string): string {
@@ -254,8 +252,9 @@ function NewPageModalInner({
 }) {
   const titleId = useId();
   const slugId = useId();
-  const bpId = useId();
 
+  // Step 1: title and address. Step 2: pick a template from the visual gallery.
+  const [step, setStep] = useState<1 | 2>(1);
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
@@ -265,40 +264,19 @@ function NewPageModalInner({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const selectedBlueprint = BLUEPRINT_LIST.find((b) => b.id === blueprintId) ?? BLUEPRINT_LIST[0]!;
-
-  function deriveSlug(nextTitle: string, bpIdValue: BlueprintId) {
-    const bp = BLUEPRINT_LIST.find((b) => b.id === bpIdValue);
-    const base = slugifyTitle(nextTitle);
-    if (!base) return "";
-    const prefix = bp?.defaultSlugPrefix ?? "";
-    return prefix && !base.startsWith(prefix) ? `${prefix}${base}` : base;
-  }
+  const cleanTitle = title.trim();
+  const cleanSlug = slug.trim().replace(/^\/+|\/+$/g, "");
 
   function onTitleChange(nextTitle: string) {
     setTitle(nextTitle);
-    if (!slugTouched) {
-      setSlug(deriveSlug(nextTitle, blueprintId));
-    }
+    if (!slugTouched) setSlug(slugifyTitle(nextTitle));
   }
 
-  function onBlueprintChange(nextBp: BlueprintId) {
-    setBlueprintId(nextBp);
-    if (!slugTouched && title.trim()) {
-      setSlug(deriveSlug(title, nextBp));
-    }
-  }
-
-  async function submit(e: React.FormEvent) {
+  /** Check the details, and that the address is free, before showing the gallery. */
+  async function goToTemplates(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setFieldErrors({});
-
-    const cleanTitle = title.trim();
-    const cleanSlug = (slug.trim() || deriveSlug(cleanTitle, blueprintId)).replace(
-      /^\/+|\/+$/g,
-      "",
-    );
-
     if (!cleanTitle) {
       setFieldErrors({ title: "Enter a page title." });
       return;
@@ -307,20 +285,33 @@ function NewPageModalInner({
       setFieldErrors({ slug: "Enter a URL path (e.g. services/cloud-engineering)." });
       return;
     }
-    const slugCheck = slugSchema.safeParse(cleanSlug);
-    if (!slugCheck.success) {
+    if (!slugSchema.safeParse(cleanSlug).success) {
       setFieldErrors({
         slug: "Use lowercase letters, numbers, hyphens, and slashes (e.g. services/odoo-erp).",
       });
       return;
     }
-
     setBusy(true);
     try {
-      const content = buildBlueprintContent(blueprintId, {
-        title: cleanTitle,
-        slug: cleanSlug,
-      });
+      const { pages } = await api<{ pages: PageSummary[] }>("/admin/pages");
+      if (pages.some((p) => p.slug === cleanSlug)) {
+        setFieldErrors({ slug: "A page with this path already exists." });
+        return;
+      }
+      setSlug(cleanSlug);
+      setStep(2);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function create(id: BlueprintId = blueprintId) {
+    setError(null);
+    setBusy(true);
+    try {
+      const content = buildBlueprintContent(id, { title: cleanTitle, slug: cleanSlug });
       const res = await api<{ page: PageSummary }>("/admin/pages", {
         method: "POST",
         body: { slug: cleanSlug, title: cleanTitle, content },
@@ -329,13 +320,49 @@ function NewPageModalInner({
     } catch (err) {
       if (err instanceof ApiError && Object.keys(err.details).length > 0) {
         setFieldErrors(err.details);
-        setError(err.message);
-      } else {
-        setError(errorMessage(err));
+        // A problem with the title or address is fixed on the first step.
+        if (err.details.slug || err.details.title) setStep(1);
       }
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
+  }
+
+  if (step === 2) {
+    return (
+      <Modal
+        open
+        size="xl"
+        title={`Choose a template for “${cleanTitle}”`}
+        onClose={onClose}
+        footer={
+          <>
+            <span className="adm-bpg__footnote">
+              /{cleanSlug} · {selectedBlueprint.name}
+            </span>
+            <Button variant="ghost" onClick={() => setStep(1)} disabled={busy}>
+              ← Back
+            </Button>
+            <Button variant="primary" busy={busy} onClick={() => void create()}>
+              Create page
+            </Button>
+          </>
+        }
+      >
+        {error && <Notice tone="error">{error}</Notice>}
+        <BlueprintGallery
+          title={cleanTitle}
+          slug={cleanSlug}
+          value={blueprintId}
+          onChange={setBlueprintId}
+          onChoose={(id) => {
+            setBlueprintId(id);
+            if (!busy) void create(id);
+          }}
+        />
+      </Modal>
+    );
   }
 
   return (
@@ -349,12 +376,12 @@ function NewPageModalInner({
             Cancel
           </Button>
           <Button variant="primary" type="submit" form="adm-newpage-form" busy={busy}>
-            Create & Open Page
+            Next: choose a template →
           </Button>
         </>
       }
     >
-      <form id="adm-newpage-form" className="adm-pbmodal" onSubmit={submit}>
+      <form id="adm-newpage-form" className="adm-pbmodal" onSubmit={goToTemplates}>
         {error && <Notice tone="error">{error}</Notice>}
 
         <div className={cx("adm-field", fieldErrors.title && "adm-field--error")}>
@@ -392,36 +419,9 @@ function NewPageModalInner({
           ) : (
             <small className="adm-hint">
               Lowercase words separated by hyphens (`services/ai-development`,
-              `case-studies/fintech`).
+              `case-studies/fintech`). You choose the page layout on the next step.
             </small>
           )}
-        </div>
-
-        <div className="adm-field">
-          <label htmlFor={bpId}>Starting Blueprint</label>
-          <select
-            id={bpId}
-            className="adm-input"
-            value={blueprintId}
-            onChange={(e) => onBlueprintChange(e.target.value as BlueprintId)}
-          >
-            {BLUEPRINT_CATEGORIES.map((cat) => (
-              <optgroup key={cat} label={cat}>
-                {BLUEPRINT_LIST.filter((b) => b.category === cat).map((bp) => (
-                  <option key={bp.id} value={bp.id}>
-                    {bp.name} ({bp.badge})
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-          <div className="adm-pbmodal__bpcard">
-            <div className="adm-pbmodal__bpcard-head">
-              <strong>{selectedBlueprint.name}</strong>
-              <span className="adm-badge adm-badge--green">{selectedBlueprint.badge}</span>
-            </div>
-            <p>{selectedBlueprint.description}</p>
-          </div>
         </div>
       </form>
     </Modal>

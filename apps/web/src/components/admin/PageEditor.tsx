@@ -18,8 +18,10 @@ import { COMPONENT_CATALOG, createCustomBlockSection } from "./page-builder/comp
 import {
   type CustomTemplateEntry,
   deleteCustomTemplate,
+  fetchCustomTemplates,
   instantiateCustomTemplate,
-  loadCustomTemplates,
+  migrateLocalTemplates,
+  saveCustomTemplate,
   saveVersionedTemplate,
 } from "./page-builder/customTemplates";
 import {
@@ -452,9 +454,35 @@ export function PageEditor({
   const [newPageOpen, setNewPageOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [leaveModalOpen, setLeaveModalOpen] = useState(false);
-  const [customTemplates, setCustomTemplates] = useState<CustomTemplateEntry[]>(() =>
-    loadCustomTemplates(),
-  );
+  // Shared component library (MongoDB). Templates an older build kept in this browser are
+  // uploaded once, then the list is loaded.
+  const [customTemplates, setCustomTemplates] = useState<CustomTemplateEntry[]>([]);
+  // Sections already auto-saved as a new template version in this session (saved once, not on
+  // every component added to them).
+  const autoVersionedRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const moved = await migrateLocalTemplates();
+        const list = await fetchCustomTemplates();
+        if (cancelled) return;
+        setCustomTemplates(list);
+        if (moved > 0) {
+          toast(
+            "success",
+            `Moved ${moved} saved template(s) from this browser to the shared library.`,
+          );
+        }
+      } catch (err) {
+        if (!cancelled) toast("error", `Couldn't load custom components: ${errorMessage(err)}`);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load once per editor
+  }, []);
   const [draggingComponent, setDraggingComponent] = useState<{ id: string; label: string } | null>(
     null,
   );
@@ -982,11 +1010,24 @@ export function PageEditor({
           extraItems: nextExtras,
           layerOrder: nextOrder,
         };
-        const { entry, all } = saveVersionedTemplate(draftSection);
-        const versionedSection: Section = { ...draftSection, templateName: entry.name };
-        setCustomTemplates(all);
-        setSections(sections.map((s, idx) => (idx === targetSectionIndex ? versionedSection : s)));
-        toast("success", `Saved customized template as “${entry.name}”.`);
+        setSections(sections.map((s, idx) => (idx === targetSectionIndex ? draftSection : s)));
+        // The first customization of a default template is kept in the library as its next
+        // version; further edits to the same section don't add more entries.
+        const isDefault =
+          typeof activeSec.templateName !== "string" || !activeSec.templateName.trim();
+        if (isDefault && !autoVersionedRef.current.has(activeSec.id)) {
+          autoVersionedRef.current.add(activeSec.id);
+          saveVersionedTemplate(draftSection).then(
+            (entry) => {
+              setCustomTemplates((list) => [entry, ...list]);
+              toast("success", `Saved customized template as “${entry.name}” in Templates.`);
+            },
+            (err) => {
+              autoVersionedRef.current.delete(activeSec.id);
+              toast("error", `Couldn't save the template version: ${errorMessage(err)}`);
+            },
+          );
+        }
       }
       setSelectedSection(targetSectionIndex);
       setSelectedObjectId(item.id);
@@ -1033,8 +1074,35 @@ export function PageEditor({
     setErrors({});
   };
 
-  const handleDeleteCustomTemplate = (id: string) => {
-    setCustomTemplates(deleteCustomTemplate(id));
+  const handleDeleteCustomTemplate = async (id: string) => {
+    const entry = customTemplates.find((t) => t.id === id);
+    if (!window.confirm(`Delete “${entry?.name ?? "this component"}” for everyone?`)) return;
+    try {
+      await deleteCustomTemplate(id);
+      setCustomTemplates((list) => list.filter((t) => t.id !== id));
+      toast("success", `Deleted “${entry?.name ?? "component"}”. Pages using it are unchanged.`);
+    } catch (err) {
+      toast("error", errorMessage(err));
+    }
+  };
+
+  /** Save a section of this page to the shared library as a reusable custom component. */
+  const saveSectionAsComponent = async (i: number) => {
+    const source = sections[i];
+    if (!source) return;
+    const suggested =
+      typeof source.templateName === "string" && source.templateName.trim()
+        ? source.templateName.trim()
+        : sectionDisplayName(source.type);
+    const name = window.prompt("Name this component (shown under Blocks → Templates):", suggested);
+    if (name === null) return;
+    try {
+      const entry = await saveCustomTemplate(source, name);
+      setCustomTemplates((list) => [entry, ...list]);
+      toast("success", `Saved “${entry.name}”. Every admin can now add it to any page.`);
+    } catch (err) {
+      toast("error", errorMessage(err));
+    }
   };
 
   const handleReorderSectionLayers = (sectionIndex: number, nextOrder: string[]) => {
@@ -1764,6 +1832,9 @@ export function PageEditor({
               }}
               onDuplicateSection={() => {
                 if (selectedSection !== null) duplicateSection(selectedSection);
+              }}
+              onSaveSectionAsComponent={() => {
+                if (selectedSection !== null) void saveSectionAsComponent(selectedSection);
               }}
               onRemoveSection={() => {
                 if (selectedSection !== null) removeSection(selectedSection);

@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Fragment, useState } from "react";
 import { cx } from "@/lib/cx";
 import { api, errorMessage, useApi } from "../api";
 import { Icon } from "../icons";
+import { NewPageModal } from "../page-builder/EditorModals";
 import { Badge, Button, Loading, Modal, Notice, PageHeader, formatDate, useToast } from "../ui";
 
 type PageRow = {
@@ -15,9 +17,13 @@ type PageRow = {
   hasDraft: boolean;
   draftUpdatedAt: string | null;
   hidden: boolean;
+  pendingFirstPublish?: boolean;
 };
 
 export function PagesList() {
+  const router = useRouter();
+  const [newPageOpen, setNewPageOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<PageRow | null>(null);
   const { data, error, setData, reload } = useApi<{ pages: PageRow[] }>("/admin/pages");
   const toast = useToast();
   const [confirmHide, setConfirmHide] = useState<PageRow | null>(null);
@@ -71,11 +77,30 @@ export function PagesList() {
     }
   }
 
+  async function deletePage(page: PageRow) {
+    setBusySlug(page.slug);
+    try {
+      await api(`/admin/pages?slug=${encodeURIComponent(page.slug)}`, { method: "DELETE" });
+      setData((d) => (d ? { pages: d.pages.filter((p) => p.slug !== page.slug) } : d));
+      toast("success", `“${page.title}” was deleted.`);
+      setConfirmDelete(null);
+    } catch (err) {
+      toast("error", errorMessage(err));
+    } finally {
+      setBusySlug(null);
+    }
+  }
+
   return (
     <>
       <PageHeader
         title="Pages"
         description="Choose a page to edit its text, images and sections. Changes are saved as a draft until you publish."
+        actions={
+          <Button variant="primary" onClick={() => setNewPageOpen(true)}>
+            + New page
+          </Button>
+        }
       />
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? (
@@ -137,8 +162,14 @@ export function PagesList() {
                       </td>
                       <td className="adm-status-col">
                         <span className="adm-badges">
-                          {p.hidden && <Badge tone="amber">Hidden</Badge>}
-                          <Badge tone="green">Live</Badge>
+                          {p.pendingFirstPublish ? (
+                            <Badge tone="blue">Not published yet</Badge>
+                          ) : (
+                            <>
+                              {p.hidden && <Badge tone="amber">Hidden</Badge>}
+                              <Badge tone="green">Live</Badge>
+                            </>
+                          )}
                           {p.hasDraft && (
                             <button
                               type="button"
@@ -152,7 +183,9 @@ export function PagesList() {
                         </span>
                       </td>
                       <td className="adm-muted">
-                        v{p.version} · {formatDate(p.publishedAt)}
+                        {p.pendingFirstPublish
+                          ? `Created ${formatDate(p.publishedAt)}`
+                          : `v${p.version} · ${formatDate(p.publishedAt)}`}
                       </td>
                       <td className="adm-actions-col">
                         <span className="adm-rowactions">
@@ -183,6 +216,18 @@ export function PagesList() {
                           >
                             <Icon name={p.hidden ? "eyeOff" : "eye"} />
                           </button>
+                          {!isHome && p.hidden && (
+                            <button
+                              type="button"
+                              className="adm-actionbtn"
+                              disabled={busySlug === p.slug}
+                              title="Delete page"
+                              aria-label={`Delete ${p.title}`}
+                              onClick={() => setConfirmDelete(p)}
+                            >
+                              <Icon name="trash" />
+                            </button>
+                          )}
                         </span>
                       </td>
                     </tr>
@@ -236,6 +281,44 @@ export function PagesList() {
           </table>
         </div>
       )}
+
+      <NewPageModal
+        open={newPageOpen}
+        onClose={() => setNewPageOpen(false)}
+        onCreated={(created) => {
+          setNewPageOpen(false);
+          toast("success", `Created “${created.title}”. Publish it to put it on the site.`);
+          router.push(`/admin/pages/edit?slug=${encodeURIComponent(created.slug)}`);
+        }}
+      />
+
+      <Modal
+        open={confirmDelete !== null}
+        onClose={() => setConfirmDelete(null)}
+        title={`Delete “${confirmDelete?.title ?? ""}”?`}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmDelete(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              busy={busySlug !== null}
+              onClick={() => confirmDelete && void deletePage(confirmDelete)}
+            >
+              Delete page
+            </Button>
+          </>
+        }
+      >
+        <p>
+          This permanently deletes <strong>/{confirmDelete?.slug}</strong>, its draft and its whole
+          version history. It can&apos;t be undone.
+        </p>
+        <p className="adm-muted">
+          Links to it in the menus or footer stay until you remove them under Menus &amp; footer.
+        </p>
+      </Modal>
 
       <Modal
         open={confirmDiscard !== null}

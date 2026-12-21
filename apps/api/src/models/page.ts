@@ -19,6 +19,8 @@ const pageSchema = new Schema(
     draftUpdatedBy: { type: Types.ObjectId, ref: "User", default: null },
     /** Hidden from the site (404, not in the sitemap); the content is kept. Never the home page. */
     hidden: { type: Boolean, default: false },
+    /** Created in the admin and not published yet: kept hidden until the first publish. */
+    pendingFirstPublish: { type: Boolean, default: false },
   },
   { timestamps: true, minimize: false },
 );

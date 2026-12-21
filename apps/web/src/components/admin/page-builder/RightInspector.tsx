@@ -794,6 +794,7 @@ export function RightInspector({
   onChangeSection,
   onMoveSection,
   onDuplicateSection,
+  onSaveSectionAsComponent,
   onRemoveSection,
   onToggleSectionHidden,
   onUpdateComponentStyle,
@@ -820,6 +821,8 @@ export function RightInspector({
   onChangeSection: (next: SectionRecord, coalesce?: boolean) => void;
   onMoveSection: (delta: -1 | 1) => void;
   onDuplicateSection: () => void;
+  /** Save this section to the shared library of custom components. */
+  onSaveSectionAsComponent?: () => void;
   onRemoveSection: () => void;
   onToggleSectionHidden: () => void;
   onUpdateComponentStyle: (
@@ -1557,6 +1560,15 @@ export function RightInspector({
                   <button type="button" onClick={onDuplicateSection} title="Duplicate section">
                     Duplicate
                   </button>
+                  {onSaveSectionAsComponent && (
+                    <button
+                      type="button"
+                      onClick={onSaveSectionAsComponent}
+                      title="Save this section as a reusable component for any page"
+                    >
+                      Save as component
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="is-danger"
