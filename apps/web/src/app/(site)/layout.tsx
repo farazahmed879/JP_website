@@ -50,7 +50,9 @@ export const viewport: Viewport = {
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const navigation = await getNavigation();
   return (
-    <html lang="en" className={plex.variable}>
+    // AOS_READY_SCRIPT adds `aos-ready` to <html> before hydration on purpose (animations only
+    // hide content when JS runs), so React must not flag that class as a mismatch.
+    <html lang="en" className={plex.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: AOS_READY_SCRIPT }} />
       </head>
