@@ -6637,21 +6637,18 @@ fieldset.adm-lock:disabled {
   color: var(--adm-text);
 }
 
-/* Left Panel: Hover "+" inserter between sections + bottom Add Section button */
-.adm-lp__seccard {
-  position: relative;
+/* Left Panel: Hover "+" inserter in the grey gap between sections + bottom Add Section button */
+.adm-lp__cards {
+  gap: 0;
 }
 
 .adm-lp__between {
-  position: absolute;
-  left: 6px;
-  right: 6px;
-  bottom: -11px;
-  height: 16px;
+  position: relative;
+  height: 14px;
+  margin: 0 4px;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 6;
   opacity: 0;
   transition: opacity 0.14s ease;
 }
