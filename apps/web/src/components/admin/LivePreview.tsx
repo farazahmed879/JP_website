@@ -11,7 +11,7 @@ import {
   type DeviceClass,
   findPreset,
 } from "./devicePresets";
-import type { PreviewMessage } from "./LivePreviewBridge";
+import type { ComputedMetrics, PreviewMessage } from "./LivePreviewBridge";
 
 /** Wait this long after the last change before refreshing the SSR preview. */
 const DEBOUNCE_MS = 500;
@@ -106,6 +106,7 @@ export function LivePreview({
   onPick,
   onDropComponent,
   onDeviceChange,
+  onComputedMetrics,
   onClose,
 }: {
   slug: string;
@@ -129,6 +130,8 @@ export function LivePreview({
   }) => void;
   /** Tells the editor which device class is previewed (the inspector edits that class's values). */
   onDeviceChange?: (device: DeviceClass) => void;
+  /** Reports live computed CSS metrics of the selected element/group/section. */
+  onComputedMetrics?: (metrics: ComputedMetrics | null) => void;
   /** Optional close button handler (omitted when canvas is always-on in 3-pane layout). */
   onClose?: () => void;
 }) {
@@ -273,6 +276,8 @@ export function LivePreview({
         scrolledOnce.current = true;
       } else if (e.data?.type === "jp-pv-pick" && from === activeRef.current) {
         onPick(e.data.index, e.data.objectId);
+      } else if (e.data?.type === "jp-pv-computed" && from === activeRef.current) {
+        onComputedMetrics?.(e.data.index >= 0 ? e.data.metrics : null);
       } else if (e.data?.type === "jp-pv-drop-component" && from === activeRef.current) {
         onDropComponent?.({
           presetId: e.data.presetId,
@@ -285,7 +290,7 @@ export function LivePreview({
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onPick, onDropComponent]);
+  }, [onPick, onDropComponent, onComputedMetrics]);
 
   // Measure available canvas area so Auto fit computes an exact scale.
   useEffect(() => {

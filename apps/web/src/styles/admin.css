@@ -6585,6 +6585,28 @@ fieldset.adm-lock:disabled {
   padding: 4px;
 }
 
+/* Live computed value vs custom override indicator in Size & Position */
+.adm-ri__numrow.is-set > span:first-child::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 5px;
+  border-radius: 999px;
+  background: var(--adm-brand);
+  vertical-align: middle;
+}
+
+.adm-ri__numrow.is-set .adm-ri__numbox {
+  border-color: rgb(12 165 57 / 0.45);
+  background: rgb(12 165 57 / 0.03);
+}
+
+.adm-ri__numrow.is-set .adm-ri__numbox input {
+  font-weight: 600;
+  color: var(--adm-text);
+}
+
 .adm-lp__framehead {
   display: flex;
   align-items: center;

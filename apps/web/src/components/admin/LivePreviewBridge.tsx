@@ -22,6 +22,16 @@ import {
  *     (`index: -1`) is clicked; `{ type: "jp-pv-ready" }` once mounted.
  */
 
+export type ComputedMetrics = {
+  width?: number;
+  fontSize?: number;
+  marginTop?: number;
+  marginBottom?: number;
+  paddingX?: number;
+  paddingY?: number;
+  gap?: number;
+};
+
 export type PreviewMessage =
   | { type: "jp-pv-select"; index: number; objectId?: string | null; scroll: boolean }
   | { type: "jp-pv-pick"; index: number; objectId?: string }
@@ -30,6 +40,12 @@ export type PreviewMessage =
       index: number;
       objectId: string;
       style: ComponentStyleOverride;
+    }
+  | {
+      type: "jp-pv-computed";
+      index: number;
+      objectId: string | null;
+      metrics: ComputedMetrics;
     }
   | { type: "jp-pv-drag-over"; x: number; y: number; label: string }
   | { type: "jp-pv-drag-leave" }
@@ -233,6 +249,61 @@ function groupBox(marker: Element, groupObjectId: string): RectBox | null {
     height: Math.max(0, bottom - top + pad * 2),
     label,
     isObject: true,
+  };
+}
+
+function measureElement(marker: Element, objectId: string | null): ComputedMetrics | null {
+  let el: Element | null = null;
+  if (!objectId || objectId === "__section__") {
+    const wrap = marker.nextElementSibling;
+    el = wrap?.querySelector(":scope > section") ?? wrap;
+  } else if (isGroupObjectId(objectId)) {
+    const key = objectId.slice("__group__:".length);
+    const wrap = marker.nextElementSibling;
+    if (wrap) {
+      if (key === "row") {
+        el = wrap.querySelector(".row, .head, .inner, section > .container > :first-child");
+      } else if (key === "col") {
+        el = wrap.querySelector(
+          ".content, .col-lg-6, .col-lg-7, .col-md-6, .left, .copy, .jp-flex-col",
+        );
+      } else if (key === "txt") {
+        el =
+          findObjectInSection(marker, "heading") ??
+          findObjectInSection(marker, "text") ??
+          findObjectInSection(marker, "eyebrow");
+      } else {
+        el = wrap.querySelector(
+          `[data-pv-group="${safeKey(key)}"], .${safeKey(key)}, .list, .grid, .cards`,
+        );
+      }
+    }
+  } else {
+    el = findObjectInSection(marker, objectId);
+  }
+  if (!(el instanceof HTMLElement)) return null;
+
+  const cs = window.getComputedStyle(el);
+  const rect = el.getBoundingClientRect();
+  const px = (v: string) => {
+    const n = Number.parseFloat(v);
+    return Number.isFinite(n) ? Math.round(n) : undefined;
+  };
+  const pl = px(cs.paddingLeft);
+  const pr = px(cs.paddingRight);
+  const pt = px(cs.paddingTop);
+  const pb = px(cs.paddingBottom);
+  const rowGap = px(cs.rowGap);
+  const gapVal = rowGap && rowGap > 0 ? rowGap : px(cs.gap);
+
+  return {
+    width: rect.width > 0 ? Math.round(rect.width) : undefined,
+    fontSize: px(cs.fontSize),
+    marginTop: px(cs.marginTop),
+    marginBottom: px(cs.marginBottom),
+    paddingX: pl !== undefined && pr !== undefined ? Math.round((pl + pr) / 2) : (pl ?? pr),
+    paddingY: pt !== undefined && pb !== undefined ? Math.round((pt + pb) / 2) : (pt ?? pb),
+    gap: gapVal ?? 0,
   };
 }
 
@@ -474,6 +545,28 @@ export function LivePreviewBridge() {
 
     let hovered: HoverTarget | null = null;
     let rafId = 0;
+    let lastComputedSig = "";
+
+    const reportComputed = (sel: SelectedTarget | null, marker: Element | null) => {
+      if (!sel || !marker) {
+        if (lastComputedSig !== "none") {
+          lastComputedSig = "none";
+          send({ type: "jp-pv-computed", index: -1, objectId: null, metrics: {} });
+        }
+        return;
+      }
+      const metrics = measureElement(marker, sel.objectId);
+      if (!metrics) return;
+      const sig = `${sel.index}|${sel.objectId ?? ""}|${metrics.width}|${metrics.fontSize}|${metrics.marginTop}|${metrics.marginBottom}|${metrics.paddingX}|${metrics.paddingY}|${metrics.gap}`;
+      if (sig === lastComputedSig) return;
+      lastComputedSig = sig;
+      send({
+        type: "jp-pv-computed",
+        index: sel.index,
+        objectId: sel.objectId,
+        metrics,
+      });
+    };
 
     // Size & position edits show instantly: the same CSS the site uses, appended after the page's own.
     const liveStyle = document.createElement("style");
@@ -511,7 +604,10 @@ export function LivePreviewBridge() {
           } else {
             pickRect = sectionBox(marker);
           }
+          reportComputed(sel, marker);
         }
+      } else {
+        reportComputed(null, null);
       }
       pick.show(pickRect);
 

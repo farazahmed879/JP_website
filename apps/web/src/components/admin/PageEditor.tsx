@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cx } from "@/lib/cx";
 import { ApiError, api, ensureSession, errorMessage, useApi } from "./api";
 import { LivePreview, type LiveStylePatch } from "./LivePreview";
+import type { ComputedMetrics } from "./LivePreviewBridge";
 import type { DeviceClass } from "./devicePresets";
 import {
   BLUEPRINT_CATEGORIES,
@@ -458,6 +459,7 @@ export function PageEditor({
   const [draggingComponent, setDraggingComponent] = useState<{ id: string; label: string } | null>(
     null,
   );
+  const [computedMetrics, setComputedMetrics] = useState<ComputedMetrics | null>(null);
   const [busy, setBusy] = useState<null | "save" | "publish" | "discard" | "preview">(null);
 
   const barRef = useRef<HTMLElement>(null);
@@ -1716,6 +1718,7 @@ export function PageEditor({
               onDeviceChange={setDevice}
               draggingComponent={draggingComponent}
               onDropComponent={handleDropComponentOnCanvas}
+              onComputedMetrics={setComputedMetrics}
             />
           </div>
 
@@ -1733,6 +1736,7 @@ export function PageEditor({
               collection={current ? collections[current.type] : undefined}
               locked={busy === "save" || busy === "publish" || busy === "discard"}
               device={device}
+              computedMetrics={computedMetrics}
               onSelectPage={() => {
                 setSelectedSection(null);
                 setSelectedObjectId(null);

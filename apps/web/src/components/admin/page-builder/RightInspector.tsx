@@ -15,6 +15,7 @@ import { isGroupObjectId } from "@/components/sections/responsiveCss";
 import { cx } from "@/lib/cx";
 import { DEVICE_LABELS, type DeviceClass } from "../devicePresets";
 import { Icon } from "../icons";
+import type { ComputedMetrics } from "../LivePreviewBridge";
 import { ImageThumb } from "../ImageThumb";
 import { MediaPicker } from "../MediaPicker";
 import type { SectionCollection } from "../PageEditor";
@@ -558,6 +559,7 @@ const clampNum = (n: number, min: number, max: number) => Math.min(max, Math.max
 function NumberRow({
   label,
   value,
+  computed,
   min,
   max,
   unit = "px",
@@ -565,22 +567,44 @@ function NumberRow({
 }: {
   label: string;
   value: number | undefined;
+  computed?: number;
   min: number;
   max: number;
   unit?: string;
   onChange: (next: number | undefined) => void;
 }) {
+  const isSet = value !== undefined;
   return (
-    <label className="adm-ri__numrow">
+    <label
+      className={cx("adm-ri__numrow", isSet && "is-set")}
+      title={
+        isSet
+          ? `${label}: ${value}${unit} (custom override)`
+          : computed !== undefined
+            ? `${label}: ${computed}${unit} (live computed at current screen size)`
+            : `${label}: automatic`
+      }
+    >
       <span>{label}</span>
       <span className="adm-ri__numbox">
         <input
           type="number"
           inputMode="numeric"
           value={value ?? ""}
-          placeholder="auto"
+          placeholder={computed !== undefined ? String(computed) : "auto"}
           min={min}
           max={max}
+          onKeyDown={(e) => {
+            if (value === undefined && computed !== undefined) {
+              if (e.key === "ArrowUp") {
+                e.preventDefault();
+                onChange(clampNum(computed + 1, min, max));
+              } else if (e.key === "ArrowDown") {
+                e.preventDefault();
+                onChange(clampNum(computed - 1, min, max));
+              }
+            }
+          }}
           onChange={(e) => {
             const raw = e.target.value;
             if (raw === "") return onChange(undefined);
@@ -596,23 +620,35 @@ function NumberRow({
 
 function WidthRow({
   value,
+  computedPx,
   onChange,
 }: {
   value: string | undefined;
+  computedPx?: number;
   onChange: (next: string | undefined) => void;
 }) {
   const match = value ? WIDTH_RE.exec(value) : null;
-  const [unit, setUnit] = useState<string>(match?.[2] ?? "%");
+  const [unit, setUnit] = useState<string>(match?.[2] ?? (computedPx ? "px" : "%"));
   const amount = match?.[1] ?? "";
+  const isSet = Boolean(amount);
   return (
-    <label className="adm-ri__numrow">
+    <label
+      className={cx("adm-ri__numrow", isSet && "is-set")}
+      title={
+        isSet
+          ? `Width: ${value} (custom override)`
+          : computedPx !== undefined
+            ? `Width: ${computedPx}px (live computed at current screen size)`
+            : "Width: automatic"
+      }
+    >
       <span>Width</span>
       <span className="adm-ri__numbox">
         <input
           type="number"
           inputMode="decimal"
           value={amount}
-          placeholder="auto"
+          placeholder={computedPx !== undefined ? `${computedPx}px` : "auto"}
           min={0}
           max={9999}
           step={unit === "px" ? 1 : 0.5}
@@ -648,10 +684,12 @@ function WidthRow({
 function SizePositionPanel({
   device,
   value,
+  computed,
   onChange,
 }: {
   device: DeviceClass;
   value: ComponentStyleOverride;
+  computed?: ComputedMetrics | null;
   onChange: (next: ComponentStyleOverride, coalesce?: boolean) => void;
 }) {
   const key = LAYOUT_KEY[device];
@@ -689,10 +727,15 @@ function SizePositionPanel({
           ))}
         </div>
 
-        <WidthRow value={layout.width} onChange={(width) => patch({ width })} />
+        <WidthRow
+          value={layout.width}
+          computedPx={computed?.width}
+          onChange={(width) => patch({ width })}
+        />
         <NumberRow
           label="Font size"
           value={layout.fontSize}
+          computed={computed?.fontSize}
           min={8}
           max={200}
           onChange={(fontSize) => patch({ fontSize })}
@@ -702,6 +745,7 @@ function SizePositionPanel({
           <NumberRow
             label="Move X"
             value={layout.offsetX}
+            computed={0}
             min={-1200}
             max={1200}
             onChange={(offsetX) => patch({ offsetX })}
@@ -709,6 +753,7 @@ function SizePositionPanel({
           <NumberRow
             label="Move Y"
             value={layout.offsetY}
+            computed={0}
             min={-1200}
             max={1200}
             onChange={(offsetY) => patch({ offsetY })}
@@ -716,6 +761,7 @@ function SizePositionPanel({
           <NumberRow
             label="Margin top"
             value={layout.marginTop}
+            computed={computed?.marginTop}
             min={-400}
             max={400}
             onChange={(marginTop) => patch({ marginTop })}
@@ -723,6 +769,7 @@ function SizePositionPanel({
           <NumberRow
             label="Margin bottom"
             value={layout.marginBottom}
+            computed={computed?.marginBottom}
             min={-400}
             max={400}
             onChange={(marginBottom) => patch({ marginBottom })}
@@ -730,6 +777,7 @@ function SizePositionPanel({
           <NumberRow
             label="Padding X"
             value={layout.paddingX}
+            computed={computed?.paddingX}
             min={0}
             max={400}
             onChange={(paddingX) => patch({ paddingX })}
@@ -737,6 +785,7 @@ function SizePositionPanel({
           <NumberRow
             label="Padding Y"
             value={layout.paddingY}
+            computed={computed?.paddingY}
             min={0}
             max={400}
             onChange={(paddingY) => patch({ paddingY })}
@@ -744,6 +793,7 @@ function SizePositionPanel({
           <NumberRow
             label="Component gap"
             value={layout.gap}
+            computed={computed?.gap}
             min={0}
             max={200}
             onChange={(gap) => patch({ gap })}
@@ -787,6 +837,7 @@ export function RightInspector({
   collection,
   locked,
   device,
+  computedMetrics,
   onSelectPage,
   onSelectObject,
   onClearObject,
@@ -813,6 +864,8 @@ export function RightInspector({
   locked: boolean;
   /** Device class previewed in the canvas: size & position edits are saved for this device. */
   device: DeviceClass;
+  /** Live computed CSS metrics of the currently selected element/group/section at the active viewport. */
+  computedMetrics?: ComputedMetrics | null;
   onSelectPage: () => void;
   onSelectObject: (objectId: string) => void;
   onClearObject: () => void;
@@ -1549,6 +1602,7 @@ export function RightInspector({
               <SizePositionPanel
                 device={device}
                 value={getComponentStyle(section, focusedLayer.objectId)}
+                computed={computedMetrics}
                 onChange={(nextStyle, coalesce) =>
                   onUpdateComponentStyle(focusedLayer.objectId, nextStyle, coalesce)
                 }
@@ -1614,6 +1668,7 @@ export function RightInspector({
                 <SizePositionPanel
                   device={device}
                   value={getComponentStyle(section, "__section__")}
+                  computed={computedMetrics}
                   onChange={(nextStyle, coalesce) =>
                     onUpdateComponentStyle("__section__", nextStyle, coalesce)
                   }
