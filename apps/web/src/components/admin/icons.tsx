@@ -17,7 +17,8 @@ export type IconName =
   | "expand"
   | "edit"
   | "eye"
-  | "eyeOff";
+  | "eyeOff"
+  | "trash";
 
 /** Lucide-style outline icons (24px grid, drawn with currentColor). */
 const ICON_PATHS: Record<IconName, string> = {
@@ -42,6 +43,7 @@ const ICON_PATHS: Record<IconName, string> = {
   eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6",
   eyeOff:
     "M9.9 4.2A9.8 9.8 0 0 1 12 4c6.5 0 10 8 10 8a17 17 0 0 1-2.2 3.2M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M14.1 14.2a3 3 0 0 1-4.2-4.2M2 2l20 20",
+  trash: "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6",
 };
 
 export function Icon({ name }: { name: IconName }) {

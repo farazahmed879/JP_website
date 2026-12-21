@@ -10,6 +10,7 @@ import { pagesRouter } from "./pages";
 import { redirectsRouter } from "./redirects";
 import { summaryRouter } from "./summary";
 import { settingsRouter } from "./settings";
+import { templatesRouter } from "./templates";
 import { usersRouter } from "./users";
 
 /** Everything the admin panel uses. Signed-in users only; editors and admins unless noted. */
@@ -24,6 +25,7 @@ adminRouter.use((_req, res, next) => {
 adminRouter.use("/summary", summaryRouter);
 adminRouter.use("/pages/live-preview", livePreviewRouter);
 adminRouter.use("/pages", pagesRouter);
+adminRouter.use("/templates", templatesRouter);
 adminRouter.use("/redirects", redirectsRouter);
 adminRouter.use("/settings", settingsRouter);
 adminRouter.use("/case-studies", caseStudiesRouter);

@@ -70,7 +70,16 @@ async function assertBase(query: Record<string, unknown>, page: PageDocument) {
 pagesRouter.get("/", async (_req, res) => {
   const pages = await PageModel.find(
     {},
-    { slug: 1, title: 1, version: 1, publishedAt: 1, draftUpdatedAt: 1, draft: 1, hidden: 1 },
+    {
+      slug: 1,
+      title: 1,
+      version: 1,
+      publishedAt: 1,
+      draftUpdatedAt: 1,
+      draft: 1,
+      hidden: 1,
+      pendingFirstPublish: 1,
+    },
   )
     .sort({ slug: 1 })
     .lean();
@@ -83,11 +92,15 @@ pagesRouter.get("/", async (_req, res) => {
       hasDraft: p.draft !== null,
       draftUpdatedAt: p.draftUpdatedAt,
       hidden: p.hidden === true,
+      pendingFirstPublish: p.pendingFirstPublish === true,
     })),
   });
 });
 
-/** Create a new page in MongoDB, record version 1, audit log, and revalidate the page list. */
+/**
+ * Create a page from the admin. It starts hidden, with its starting content as both version 1 and
+ * the draft: the editor opens it ready to edit, and the first publish puts it on the site.
+ */
 pagesRouter.post("/", async (req, res) => {
   const { slug, title, content } = parseOr400(createPageSchema, req.body);
   const firstSegment = slug.split("/")[0];
@@ -103,13 +116,14 @@ pagesRouter.post("/", async (req, res) => {
       slug,
       title,
       published: content,
-      draft: null,
+      draft: content,
       version: 1,
       publishedAt: now,
       publishedBy: req.user!.id as never,
-      draftUpdatedAt: null,
-      draftUpdatedBy: null,
-      hidden: false,
+      draftUpdatedAt: now,
+      draftUpdatedBy: req.user!.id as never,
+      hidden: true,
+      pendingFirstPublish: true,
     });
   } catch (err) {
     if (typeof err === "object" && err && (err as { code?: number }).code === 11000) {
@@ -137,6 +151,7 @@ pagesRouter.post("/", async (req, res) => {
       hasDraft: page.draft !== null,
       draftUpdatedAt: page.draftUpdatedAt,
       hidden: page.hidden === true,
+      pendingFirstPublish: true,
     },
     revalidated,
   });
@@ -190,11 +205,16 @@ pagesRouter.post("/publish", async (req, res) => {
   page.publishedBy = req.user!.id as never;
   page.draft = null;
   page.draftUpdatedAt = null;
+  const firstPublish = page.pendingFirstPublish === true;
+  if (firstPublish) {
+    page.hidden = false; // a new page goes on the site with its first publish
+    page.pendingFirstPublish = false;
+  }
   await page.save();
-  await audit(req, "page.publish", `page:${slug}`, { meta: { version } });
+  await audit(req, "page.publish", `page:${slug}`, { meta: { version, firstPublish } });
 
   const revalidated = await revalidate(tags.page(slug), tags.pages);
-  res.json({ ok: true, version, revalidated, revision: revisionOf(page) });
+  res.json({ ok: true, version, revalidated, revision: revisionOf(page), firstPublish });
 });
 
 /** Hide a page from the site or show it again. Its content and history are kept. */
@@ -204,10 +224,27 @@ pagesRouter.post("/visibility", async (req, res) => {
   if (slug === "" && hidden) throw new HttpError(409, "The home page can't be hidden");
   const page = await findPage(slug);
   page.hidden = hidden;
+  page.pendingFirstPublish = false; // shown or hidden on purpose: publishing no longer changes it
   await page.save();
   await audit(req, hidden ? "page.hide" : "page.show", `page:${slug}`);
   const revalidated = await revalidate(tags.page(slug), tags.pages);
   res.json({ ok: true, hidden, revalidated });
+});
+
+/**
+ * Delete a page and its history. Only a hidden page (so a live page is never deleted by one click)
+ * and never the home page. Menu links to it are left for the admin to remove.
+ */
+pagesRouter.delete("/", async (req, res) => {
+  const slug = slugOf(req.query);
+  if (slug === "") throw new HttpError(409, "The home page can't be deleted");
+  const page = await findPage(slug);
+  if (!page.hidden) throw new HttpError(409, "Hide the page before deleting it");
+  await PageModel.deleteOne({ _id: page._id });
+  await PageVersion.deleteMany({ slug });
+  await audit(req, "page.delete", `page:${slug}`, { meta: { title: page.title } });
+  const revalidated = await revalidate(tags.page(slug), tags.pages);
+  res.json({ ok: true, revalidated });
 });
 
 pagesRouter.get("/versions", async (req, res) => {

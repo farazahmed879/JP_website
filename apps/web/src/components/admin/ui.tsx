@@ -296,6 +296,7 @@ export function Modal({
   children,
   footer,
   wide,
+  size,
 }: {
   open: boolean;
   title: string;
@@ -303,6 +304,8 @@ export function Modal({
   children: React.ReactNode;
   footer?: React.ReactNode;
   wide?: boolean;
+  /** "xl": nearly full screen, for galleries. `wide` is the same as size "wide". */
+  size?: "wide" | "xl";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -315,7 +318,11 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      className={cx("adm-modal", wide && "adm-modal--wide")}
+      className={cx(
+        "adm-modal",
+        (wide || size === "wide") && "adm-modal--wide",
+        size === "xl" && "adm-modal--xl",
+      )}
       // React passes a nested dialog's close event up the tree: react only to our own.
       onClose={(e) => e.target === ref.current && onClose()}
       onClick={(e) => e.target === ref.current && onClose()}
