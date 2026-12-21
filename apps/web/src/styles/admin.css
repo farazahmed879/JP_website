@@ -6377,3 +6377,63 @@ fieldset.adm-lock:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* Left Panel: Section Drag & Drop Reordering */
+.adm-lp__seccard {
+  position: relative;
+}
+
+.adm-lp__seccard.is-dragging {
+  opacity: 0.42;
+}
+
+.adm-lp__seccard.is-drop-before::before,
+.adm-lp__seccard.is-drop-after::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--adm-brand);
+  box-shadow: 0 0 0 2px rgb(12 165 57 / 0.2);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.adm-lp__seccard.is-drop-before::before {
+  top: -5px;
+}
+
+.adm-lp__seccard.is-drop-after::after {
+  bottom: -5px;
+}
+
+.adm-lp__sec[draggable="true"] {
+  cursor: grab;
+}
+
+.adm-lp__sec[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.adm-lp__grip {
+  flex: none;
+  width: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 2px;
+  color: var(--adm-muted);
+  font-size: 11px;
+  letter-spacing: -1.5px;
+  line-height: 1;
+  opacity: 0.5;
+  user-select: none;
+  cursor: grab;
+}
+
+.adm-lp__sec:hover .adm-lp__grip {
+  opacity: 1;
+  color: var(--adm-text);
+}

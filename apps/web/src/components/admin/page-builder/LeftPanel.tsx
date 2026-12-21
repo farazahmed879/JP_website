@@ -112,6 +112,7 @@ export function LeftPanel({
   onSelectSection,
   onSelectLayer,
   onMoveSection,
+  onReorderSection,
   onDuplicateSection,
   onRemoveSection,
   onToggleSectionHidden,
@@ -138,6 +139,7 @@ export function LeftPanel({
   onSelectSection: (index: number) => void;
   onSelectLayer: (sectionIndex: number, objectId: string) => void;
   onMoveSection: (index: number, delta: -1 | 1) => void;
+  onReorderSection: (fromIndex: number, toIndex: number) => void;
   onDuplicateSection: (index: number) => void;
   onRemoveSection: (index: number) => void;
   onToggleSectionHidden: (index: number) => void;
@@ -160,6 +162,11 @@ export function LeftPanel({
   const [closedCategories, setClosedCategories] = useState<Set<BlockCategory>>(() => new Set());
   const [closedCompCats, setClosedCompCats] = useState<Set<ComponentCategory>>(() => new Set());
   const [expandedItems, setExpandedItems] = useState<Set<string>>(() => new Set());
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dropTarget, setDropTarget] = useState<{
+    index: number;
+    position: "before" | "after";
+  } | null>(null);
 
   const structures = useMemo(() => sections.map((s) => extractSectionStructure(s)), [sections]);
 
@@ -532,6 +539,17 @@ export function LeftPanel({
               const isSectionActive = selectedSection === index && selectedObjectId === null;
               const isWithinSection = selectedSection === index;
               const errs = sectionErrorCount(index);
+              const isDragging = dragIndex === index;
+              const isDropBefore =
+                dragIndex !== null &&
+                dragIndex !== index &&
+                dropTarget?.index === index &&
+                dropTarget.position === "before";
+              const isDropAfter =
+                dragIndex !== null &&
+                dragIndex !== index &&
+                dropTarget?.index === index &&
+                dropTarget.position === "after";
 
               return (
                 <li
@@ -541,10 +559,56 @@ export function LeftPanel({
                     isWithinSection && "is-within",
                     isSectionActive && "is-active",
                     section.hidden && "is-hidden",
+                    isDragging && "is-dragging",
+                    isDropBefore && "is-drop-before",
+                    isDropAfter && "is-drop-after",
                   )}
+                  onDragOver={(e) => {
+                    if (dragIndex === null) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "move";
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const position = e.clientY < rect.top + rect.height / 2 ? "before" : "after";
+                    if (dropTarget?.index !== index || dropTarget.position !== position) {
+                      setDropTarget({ index, position });
+                    }
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (dragIndex === null || !dropTarget) return;
+                    let toIndex =
+                      dropTarget.position === "before" ? dropTarget.index : dropTarget.index + 1;
+                    if (dragIndex < toIndex) toIndex -= 1;
+                    if (toIndex !== dragIndex && toIndex >= 0 && toIndex < sections.length) {
+                      onReorderSection(dragIndex, toIndex);
+                    }
+                    setDragIndex(null);
+                    setDropTarget(null);
+                  }}
                 >
-                  {/* Section Header Row */}
-                  <div className="adm-lp__sec">
+                  {/* Section Header Row (draggable to reorder) */}
+                  <div
+                    className="adm-lp__sec"
+                    draggable={sections.length > 1}
+                    onDragStart={(e) => {
+                      setDragIndex(index);
+                      e.dataTransfer.effectAllowed = "move";
+                      e.dataTransfer.setData("text/plain", String(index));
+                    }}
+                    onDragEnd={() => {
+                      setDragIndex(null);
+                      setDropTarget(null);
+                    }}
+                  >
+                    {sections.length > 1 && (
+                      <span
+                        className="adm-lp__grip"
+                        aria-hidden="true"
+                        title="Drag to reorder section"
+                      >
+                        ⋮⋮
+                      </span>
+                    )}
                     <button
                       type="button"
                       className="adm-lp__chev"

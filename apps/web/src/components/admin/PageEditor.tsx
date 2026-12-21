@@ -890,6 +890,24 @@ export function PageEditor({
     setErrors({});
   };
 
+  const reorderSection = (from: number, to: number) => {
+    if (from === to || from < 0 || to < 0 || from >= sections.length || to >= sections.length)
+      return;
+    const next = [...sections];
+    const [moved] = next.splice(from, 1);
+    if (!moved) return;
+    next.splice(to, 0, moved);
+    setSections(next);
+    if (selectedSection === from) {
+      setSelectedSection(to);
+    } else if (selectedSection !== null) {
+      if (from < selectedSection && to >= selectedSection) setSelectedSection(selectedSection - 1);
+      else if (from > selectedSection && to <= selectedSection)
+        setSelectedSection(selectedSection + 1);
+    }
+    setErrors({});
+  };
+
   const addSection = (type: string) => {
     const fresh = createStarterSection(type, schemaFor(type)) as Section;
     const at = selectedSection !== null ? selectedSection + 1 : sections.length;
@@ -1528,6 +1546,7 @@ export function PageEditor({
                   setSelectedObjectId(objId);
                 }}
                 onMoveSection={moveSection}
+                onReorderSection={reorderSection}
                 onDuplicateSection={duplicateSection}
                 onRemoveSection={removeSection}
                 onToggleSectionHidden={toggleSectionHidden}
