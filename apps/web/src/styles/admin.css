@@ -7903,3 +7903,102 @@ fieldset.adm-lock:disabled {
   flex-direction: column;
   gap: 8px;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Pages list: a page's draft, under its row                                  */
+/* -------------------------------------------------------------------------- */
+
+/* Links that look like buttons keep the button's colours (".adm a" is green, underlined). */
+.adm a.adm-btn {
+  color: var(--adm-text);
+  text-decoration: none;
+}
+
+.adm a.adm-btn--primary {
+  color: #fff;
+}
+
+.adm-pages-titlecell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.adm-pages-accbtn,
+.adm-pages-accspacer {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.adm-pages-accbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--adm-muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.adm-pages-accbtn .adm-lp__chev-icon {
+  font-size: 20px;
+}
+
+.adm-pages-accbtn:hover {
+  background: rgb(0 0 0 / 0.06);
+  color: var(--adm-text);
+}
+
+/* The page and its draft read as one row. */
+.adm-table tr.adm-pages-hasdraft td {
+  border-bottom-color: transparent;
+}
+
+.adm-table .adm-pages-draftrow td {
+  padding-top: 0;
+}
+
+.adm-table--rows tbody tr.adm-pages-draftrow:hover {
+  background: none;
+}
+
+.adm-pages-draftbox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-left: 30px;
+  padding: 8px 10px 8px 14px;
+  border-left: 3px solid var(--adm-blue);
+  border-radius: 6px;
+  background: var(--adm-blue-soft);
+}
+
+.adm-pages-draftinfo,
+.adm-pages-draftacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.adm-pages-draftinfo {
+  font-size: 13.5px;
+}
+
+.adm-pages-draftinfo svg {
+  width: 16px;
+  height: 16px;
+  color: var(--adm-blue);
+}
+
+@media (max-width: 900px) {
+  .adm-pages-draftbox {
+    margin-left: 0;
+  }
+}

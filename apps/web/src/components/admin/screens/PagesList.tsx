@@ -7,7 +7,17 @@ import { cx } from "@/lib/cx";
 import { api, errorMessage, useApi } from "../api";
 import { Icon } from "../icons";
 import { DeletePageModal, NewPageModal } from "../page-builder/EditorModals";
-import { Badge, Button, Loading, Modal, Notice, PageHeader, formatDate, useToast } from "../ui";
+import {
+  Badge,
+  Button,
+  Empty,
+  Loading,
+  Modal,
+  Notice,
+  PageHeader,
+  formatDate,
+  useToast,
+} from "../ui";
 
 type PageRow = {
   slug: string;
@@ -20,8 +30,38 @@ type PageRow = {
   pendingFirstPublish?: boolean;
 };
 
+type Filter = "all" | "active" | "drafts" | "hidden";
+
+const FILTERS: {
+  id: Filter;
+  label: string;
+  empty: string;
+  match: (p: PageRow) => boolean;
+}[] = [
+  { id: "all", label: "All pages", empty: "No pages yet.", match: () => true },
+  {
+    id: "active",
+    label: "Active",
+    empty: "No pages are live on the site.",
+    match: (p) => !p.hidden && !p.pendingFirstPublish,
+  },
+  {
+    id: "drafts",
+    label: "Drafts",
+    empty: "No drafts: everything is published.",
+    match: (p) => p.hasDraft || p.pendingFirstPublish === true,
+  },
+  {
+    id: "hidden",
+    label: "Hidden",
+    empty: "No hidden pages.",
+    match: (p) => p.hidden && !p.pendingFirstPublish,
+  },
+];
+
 export function PagesList() {
   const router = useRouter();
+  const [filter, setFilter] = useState<Filter>("all");
   const [newPageOpen, setNewPageOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<PageRow | null>(null);
   const { data, error, setData, reload } = useApi<{ pages: PageRow[] }>("/admin/pages");
@@ -63,7 +103,14 @@ export function PagesList() {
         body: { hidden },
       });
       setData((d) =>
-        d ? { pages: d.pages.map((p) => (p.slug === page.slug ? { ...p, hidden } : p)) } : d,
+        d
+          ? {
+              pages: d.pages.map((p) =>
+                // Shown or hidden on purpose: no longer waiting for its first publish.
+                p.slug === page.slug ? { ...p, hidden, pendingFirstPublish: false } : p,
+              ),
+            }
+          : d,
       );
       toast(
         "success",
@@ -77,6 +124,9 @@ export function PagesList() {
     }
   }
 
+  const activeFilter = FILTERS.find((f) => f.id === filter)!;
+  const pages = data?.pages.filter(activeFilter.match) ?? [];
+
   return (
     <>
       <PageHeader
@@ -88,9 +138,26 @@ export function PagesList() {
           </Button>
         }
       />
+      {data && (
+        <div className="adm-tabs" role="tablist" aria-label="Show pages">
+          {FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              role="tab"
+              aria-selected={filter === f.id}
+              onClick={() => setFilter(f.id)}
+            >
+              {f.label} ({data.pages.filter(f.match).length})
+            </button>
+          ))}
+        </div>
+      )}
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? (
         <Loading shape="table" />
+      ) : pages.length === 0 ? (
+        <Empty>{activeFilter.empty}</Empty>
       ) : (
         <div className="adm-card adm-card--flush">
           <table className="adm-table adm-table--rows">
@@ -106,14 +173,14 @@ export function PagesList() {
               </tr>
             </thead>
             <tbody>
-              {data.pages.map((p) => {
+              {pages.map((p) => {
                 const editHref = `/admin/pages/edit?slug=${encodeURIComponent(p.slug)}`;
                 const previewHref = p.slug ? `/admin/preview/${p.slug}` : "/admin/preview";
                 const isHome = p.slug === "";
                 const draftOpen = p.hasDraft && !collapsedDrafts.has(p.slug);
                 return (
                   <Fragment key={p.slug}>
-                    <tr className={p.hidden ? "is-hidden" : undefined}>
+                    <tr className={cx(p.hidden && "is-hidden", draftOpen && "adm-pages-hasdraft")}>
                       <td>
                         <div className="adm-pages-titlecell">
                           {p.hasDraft ? (
@@ -142,30 +209,31 @@ export function PagesList() {
                         </div>
                       </td>
                       <td>
-                        <a href={`/${p.slug}`} target="_blank" rel="noopener" className="adm-muted">
-                          /{p.slug} ↗
-                        </a>
+                        {p.hidden ? (
+                          <span className="adm-muted" title="Not on the site">
+                            /{p.slug}
+                          </span>
+                        ) : (
+                          <a
+                            href={`/${p.slug}`}
+                            target="_blank"
+                            rel="noopener"
+                            className="adm-muted"
+                          >
+                            /{p.slug} ↗
+                          </a>
+                        )}
                       </td>
                       <td className="adm-status-col">
                         <span className="adm-badges">
                           {p.pendingFirstPublish ? (
                             <Badge tone="blue">Not published yet</Badge>
+                          ) : p.hidden ? (
+                            <Badge tone="amber">Hidden</Badge>
                           ) : (
-                            <>
-                              {p.hidden && <Badge tone="amber">Hidden</Badge>}
-                              <Badge tone="green">Live</Badge>
-                            </>
+                            <Badge tone="green">Live</Badge>
                           )}
-                          {p.hasDraft && (
-                            <button
-                              type="button"
-                              className="adm-pages-draftpill"
-                              onClick={() => toggleDraftRow(p.slug)}
-                              title="Toggle draft details"
-                            >
-                              1 Draft {draftOpen ? "▾" : "▸"}
-                            </button>
-                          )}
+                          {p.hasDraft && !p.pendingFirstPublish && <Badge tone="blue">Draft</Badge>}
                         </span>
                       </td>
                       <td className="adm-muted">
@@ -223,38 +291,40 @@ export function PagesList() {
                         <td colSpan={5}>
                           <div className="adm-pages-draftbox">
                             <div className="adm-pages-draftinfo">
-                              <span className="adm-pages-branch" aria-hidden="true">
-                                ↳
-                              </span>
-                              <Badge tone="blue">Draft</Badge>
-                              <strong>{p.title} (Unpublished Draft)</strong>
+                              <Icon name="edit" />
+                              <strong>
+                                {p.pendingFirstPublish ? "First draft" : "Unpublished changes"}
+                              </strong>
                               <span className="adm-muted">
-                                Updated {formatDate(p.draftUpdatedAt)}
+                                Saved {formatDate(p.draftUpdatedAt)}
                               </span>
                             </div>
                             <div className="adm-pages-draftacts">
-                              <Link
-                                href={editHref}
-                                className="adm-btn adm-btn--primary adm-btn--sm"
-                              >
-                                Continue Draft
-                              </Link>
+                              {/* A page never published is only its draft: delete the page instead. */}
+                              {!p.pendingFirstPublish && (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  disabled={busySlug === p.slug}
+                                  onClick={() => setConfirmDiscard(p)}
+                                >
+                                  Discard
+                                </Button>
+                              )}
                               <a
                                 href={previewHref}
                                 target="_blank"
                                 rel="noopener"
-                                className="adm-btn adm-btn--ghost adm-btn--sm"
+                                className="adm-btn adm-btn--sm"
                               >
                                 Preview ↗
                               </a>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                disabled={busySlug === p.slug}
-                                onClick={() => setConfirmDiscard(p)}
+                              <Link
+                                href={editHref}
+                                className="adm-btn adm-btn--primary adm-btn--sm"
                               >
-                                Discard Draft
-                              </Button>
+                                Continue editing
+                              </Link>
                             </div>
                           </div>
                         </td>
