@@ -42,6 +42,7 @@ import {
   updateComponentStyle,
 } from "./page-builder/layers";
 import { LeftPanel, type LeftPanelTab } from "./page-builder/LeftPanel";
+import { extractPageColors } from "./page-builder/FigmaColorControl";
 import { RightInspector } from "./page-builder/RightInspector";
 import { type JsonSchema, SchemaFormProvider } from "./SchemaForm";
 import {
@@ -1458,9 +1459,10 @@ export function PageEditor({
 
   const current = selectedSection !== null ? sections[selectedSection] : undefined;
   const currentSchema = current ? schemaFor(current.type) : undefined;
+  const pageColors = extractPageColors(content);
 
   return (
-    <SchemaFormProvider errors={errors}>
+    <SchemaFormProvider errors={errors} pageColors={pageColors}>
       <div className="adm-studio">
         <input
           ref={importInputRef}

@@ -1,11 +1,24 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import {
+  LUCIDE_CATALOG,
+  LUCIDE_CATEGORIES,
+  type LucideCategory,
+  lucideSrc,
+} from "@/components/ui/LucideIcon";
 import { cx } from "@/lib/cx";
 import { api, errorMessage, useApi } from "./api";
 import { Button, Empty, Loading, Modal, Notice, Pagination } from "./ui";
 
-export type PickedImage = { src: string; width: number; height: number; alt?: string };
+export type PickedImage = {
+  src: string;
+  width: number;
+  height: number;
+  alt?: string;
+  iconColor?: string;
+  iconBgColor?: string;
+};
 
 export type MediaItem = PickedImage & {
   id: string;
@@ -16,42 +29,121 @@ export type MediaItem = PickedImage & {
   createdAt: string;
 };
 
+export type MediaPickerKind = "image" | "icon";
+export type MediaPickerTab = "library" | "site" | "lucide";
+
 const LIMIT = 24;
 
-/** Choose an image: one you uploaded (or upload one now), or one that ships with the site. */
+/**
+ * Choose an image or icon: one you uploaded (or upload one now), one that ships with the site,
+ * or a vector icon from the Lucide React library.
+ */
 export function MediaPicker({
   open,
   onClose,
   onPick,
+  kind = "image",
+  replacing = false,
+  initialTab,
 }: {
   open: boolean;
   onClose: () => void;
   onPick: (img: PickedImage) => void;
+  /** Adapts titles, tabs, and upload labels between general images and icons. */
+  kind?: MediaPickerKind;
+  /** When true, icon modals read "Change icon" and image modals read "Change image". */
+  replacing?: boolean;
+  /** Optional starting tab when opened (e.g. `"lucide"` for "Add from library"). */
+  initialTab?: MediaPickerTab;
 }) {
-  const [tab, setTab] = useState<"library" | "site">("library");
+  const isIcon = kind === "icon";
+  const modalTitle = isIcon
+    ? replacing
+      ? "Change icon"
+      : "Choose an icon"
+    : replacing
+      ? "Change image"
+      : "Choose an image";
+
   return (
-    <Modal open={open} onClose={onClose} title="Choose an image" wide>
-      <div className="adm-tabs" role="tablist">
-        <button role="tab" aria-selected={tab === "library"} onClick={() => setTab("library")}>
-          Uploaded images
-        </button>
-        <button role="tab" aria-selected={tab === "site"} onClick={() => setTab("site")}>
-          Site images
-        </button>
-      </div>
-      {open && (tab === "library" ? <Library onPick={onPick} /> : <SiteImages onPick={onPick} />)}
+    <Modal open={open} onClose={onClose} title={modalTitle} wide>
+      {open && (
+        <MediaPickerBody
+          key={initialTab ?? "library"}
+          kind={kind}
+          initialTab={initialTab ?? "library"}
+          onPick={onPick}
+        />
+      )}
     </Modal>
   );
 }
 
-function Library({ onPick }: { onPick: (img: PickedImage) => void }) {
+function MediaPickerBody({
+  kind,
+  initialTab,
+  onPick,
+}: {
+  kind: MediaPickerKind;
+  initialTab: MediaPickerTab;
+  onPick: (img: PickedImage) => void;
+}) {
+  const [tab, setTab] = useState<MediaPickerTab>(initialTab);
+  const isIcon = kind === "icon";
+
+  return (
+    <>
+      <div
+        className="adm-tabs"
+        role="tablist"
+        aria-label={isIcon ? "Icon sources" : "Media sources"}
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "library"}
+          onClick={() => setTab("library")}
+        >
+          {isIcon ? "Uploaded icons" : "Uploaded images"}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "site"}
+          onClick={() => setTab("site")}
+        >
+          {isIcon ? "Site icons" : "Site images"}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "lucide"}
+          onClick={() => setTab("lucide")}
+        >
+          Add from library
+        </button>
+      </div>
+      {tab === "library" ? (
+        <Library kind={kind} onPick={onPick} />
+      ) : tab === "site" ? (
+        <SiteImages kind={kind} onPick={onPick} />
+      ) : (
+        <LucideLibrary onPick={onPick} />
+      )}
+    </>
+  );
+}
+
+function Library({ kind, onPick }: { kind: MediaPickerKind; onPick: (img: PickedImage) => void }) {
   const [page, setPage] = useState(1);
   const { data, error, loading, reload } = useApi<{ items: MediaItem[]; total: number }>(
     `/admin/media?page=${page}&limit=${LIMIT}`,
   );
+  const isIcon = kind === "icon";
   return (
     <>
       <UploadButton
+        kind={kind}
         onUploaded={(item) => {
           void reload();
           onPick(item);
@@ -61,7 +153,11 @@ function Library({ onPick }: { onPick: (img: PickedImage) => void }) {
       {loading && !data ? (
         <Loading shape="grid" rows={8} />
       ) : data && data.items.length === 0 ? (
-        <Empty>No uploaded images yet. Upload one above.</Empty>
+        <Empty>
+          {isIcon
+            ? "No uploaded icons yet. Upload one above or switch to Add from library."
+            : "No uploaded images yet. Upload one above."}
+        </Empty>
       ) : (
         <div className="adm-pickgrid">
           {data?.items.map((m) => (
@@ -80,14 +176,32 @@ function Library({ onPick }: { onPick: (img: PickedImage) => void }) {
   );
 }
 
-function SiteImages({ onPick }: { onPick: (img: PickedImage) => void }) {
+function SiteImages({
+  kind,
+  onPick,
+}: {
+  kind: MediaPickerKind;
+  onPick: (img: PickedImage) => void;
+}) {
   const { data, error } = useApi<{ items: PickedImage[] }>("/admin/media/site-images");
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(60);
+  const isIcon = kind === "icon";
+
   const items = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (data?.items ?? []).filter((i) => !q || i.src.toLowerCase().includes(q));
-  }, [data, query]);
+    const filtered = (data?.items ?? []).filter((i) => !q || i.src.toLowerCase().includes(q));
+    if (!isIcon) return filtered;
+    // Prioritize SVG & icon files first when picking an icon.
+    const score = (src: string) => {
+      const low = src.toLowerCase();
+      if (low.endsWith(".svg") && /icon|why-|step-|tab-icon|about\/image-/.test(low)) return 0;
+      if (low.endsWith(".svg")) return 1;
+      if (/icon/.test(low)) return 2;
+      return 3;
+    };
+    return [...filtered].sort((a, b) => score(a.src) - score(b.src));
+  }, [data, query, isIcon]);
 
   if (error) return <Notice tone="error">{error}</Notice>;
   if (!data) return <Loading shape="grid" rows={8} />;
@@ -96,13 +210,13 @@ function SiteImages({ onPick }: { onPick: (img: PickedImage) => void }) {
       <input
         className="adm-input"
         type="search"
-        placeholder="Filter by file name…"
+        placeholder={isIcon ? "Filter site icons by file name…" : "Filter by file name…"}
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
           setShown(60);
         }}
-        aria-label="Filter images"
+        aria-label={isIcon ? "Filter site icons" : "Filter images"}
       />
       <div className="adm-pickgrid adm-pickgrid--site">
         {items.slice(0, shown).map((m) => (
@@ -122,16 +236,112 @@ function SiteImages({ onPick }: { onPick: (img: PickedImage) => void }) {
   );
 }
 
+function LucideLibrary({ onPick }: { onPick: (img: PickedImage) => void }) {
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<LucideCategory>("All");
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return LUCIDE_CATALOG.filter((entry) => {
+      if (category !== "All" && entry.category !== category) return false;
+      if (!q) return true;
+      return (
+        entry.label.toLowerCase().includes(q) ||
+        entry.slug.toLowerCase().includes(q) ||
+        entry.keywords.toLowerCase().includes(q) ||
+        entry.category.toLowerCase().includes(q)
+      );
+    });
+  }, [query, category]);
+
+  return (
+    <div className="adm-lucide-lib">
+      <div className="adm-lucide-lib__bar">
+        <input
+          className="adm-input adm-lucide-lib__search"
+          type="search"
+          placeholder="Search Lucide React icons (e.g. shield, cloud, rocket, chart)…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-label="Search Lucide React icon library"
+          autoFocus
+        />
+        <span className="adm-lucide-lib__badge" title="Powered by lucide-react">
+          Lucide React · {filtered.length}
+        </span>
+      </div>
+
+      <div className="adm-lucide-lib__cats" role="tablist" aria-label="Icon categories">
+        {LUCIDE_CATEGORIES.map((cat) => {
+          const active = category === cat;
+          return (
+            <button
+              key={cat}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              className={cx("adm-lucide-lib__cat", active && "is-active")}
+              onClick={() => setCategory(cat)}
+            >
+              {cat}
+            </button>
+          );
+        })}
+      </div>
+
+      <p className="adm-lucide-lib__hint">
+        Click any icon to insert it. Once added, customize its <strong>Outline Color</strong> and{" "}
+        <strong>Background Color</strong> directly in the inspector.
+      </p>
+
+      {filtered.length === 0 ? (
+        <Empty>No Lucide icons match &ldquo;{query}&rdquo;. Try another keyword or category.</Empty>
+      ) : (
+        <div className="adm-lucide-grid" role="list" aria-label="Lucide React icons">
+          {filtered.map((entry) => {
+            const IconComp = entry.component;
+            return (
+              <button
+                key={entry.slug}
+                type="button"
+                className="adm-lucide-tile"
+                title={`${entry.label} (${entry.slug})`}
+                onClick={() =>
+                  onPick({
+                    src: lucideSrc(entry.slug),
+                    width: 40,
+                    height: 40,
+                    alt: `${entry.label} icon`,
+                    iconColor: "#1e1e1e",
+                  })
+                }
+              >
+                <span className="adm-lucide-tile__glyph" aria-hidden="true">
+                  <IconComp size={24} strokeWidth={1.75} />
+                </span>
+                <span className="adm-lucide-tile__name">{entry.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** File input that uploads straight to the media library. */
 export function UploadButton({
   onUploaded,
   className,
+  kind = "image",
 }: {
   onUploaded: (item: MediaItem) => void;
   className?: string;
+  kind?: MediaPickerKind;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isIcon = kind === "icon";
 
   async function upload(files: FileList | null) {
     const file = files?.[0];
@@ -160,7 +370,7 @@ export function UploadButton({
   return (
     <div className={cx("adm-upload", className)}>
       <label className={cx("adm-btn adm-btn--primary", busy && "is-busy")}>
-        {busy ? "Uploading…" : "Upload image"}
+        {busy ? "Uploading…" : isIcon ? "Upload icon" : "Upload image"}
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp,image/gif,image/avif"

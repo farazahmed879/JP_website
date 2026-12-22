@@ -178,10 +178,26 @@ export function extractPageColors(pageContent: Record<string, unknown> | undefin
     found.push(trimmed);
   };
 
+  const scanForIconColors = (node: unknown) => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      for (const item of node) scanForIconColors(item);
+      return;
+    }
+    const obj = node as Record<string, unknown>;
+    if ("iconColor" in obj) add(obj.iconColor);
+    if ("iconBgColor" in obj) add(obj.iconBgColor);
+    for (const [k, v] of Object.entries(obj)) {
+      if (k === "componentStyles") continue;
+      if (v && typeof v === "object") scanForIconColors(v);
+    }
+  };
+
   const sections = Array.isArray(pageContent?.sections) ? pageContent.sections : [];
   for (const sec of sections) {
     if (!sec || typeof sec !== "object") continue;
     const rec = sec as Record<string, unknown>;
+    scanForIconColors(rec);
     const compStyles =
       rec.componentStyles && typeof rec.componentStyles === "object"
         ? (rec.componentStyles as Record<string, Record<string, unknown> | undefined>)

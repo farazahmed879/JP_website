@@ -7903,3 +7903,239 @@ fieldset.adm-lock:disabled {
   flex-direction: column;
   gap: 8px;
 }
+
+/* ==========================================================================
+   Lucide React Icon Library Modal & Icon Color Controls
+   ========================================================================== */
+.jp-lucide-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #1e1e1e;
+  line-height: 1;
+  box-sizing: border-box;
+  vertical-align: middle;
+}
+
+.jp-lucide-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  flex: none;
+}
+
+.jp-lucide-icon--boxed {
+  padding: 20%;
+  border-radius: 8px;
+}
+
+.adm-thumbview__lucide {
+  width: 36px;
+  height: 36px;
+}
+
+.adm-lucide-lib {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.adm-lucide-lib__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.adm-lucide-lib__search {
+  flex: 1;
+  min-width: 0;
+}
+
+.adm-lucide-lib__badge {
+  flex: none;
+  padding: 5px 10px;
+  border: 1px solid rgb(12 165 57 / 0.25);
+  border-radius: 999px;
+  background: rgb(12 165 57 / 0.08);
+  color: var(--adm-brand-dark);
+  font: 600 11.5px/1 var(--adm-font);
+  white-space: nowrap;
+}
+
+.adm-lucide-lib__cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.adm-lucide-lib__cat {
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--adm-line);
+  border-radius: 999px;
+  background: #f8f9f7;
+  color: var(--adm-muted);
+  font: 500 12px/1 var(--adm-font);
+  cursor: pointer;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.adm-lucide-lib__cat:hover {
+  border-color: var(--adm-line-strong);
+  background: #ffffff;
+  color: var(--adm-text);
+}
+
+.adm-lucide-lib__cat.is-active {
+  border-color: var(--adm-brand);
+  background: var(--adm-brand);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.adm-lucide-lib__hint {
+  margin: 0;
+  color: var(--adm-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.adm-lucide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+  max-height: 400px;
+  overflow-y: auto;
+  padding: 4px 2px;
+}
+
+.adm-lucide-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 78px;
+  padding: 10px 6px 8px;
+  border: 1px solid var(--adm-line);
+  border-radius: 9px;
+  background: #ffffff;
+  color: #1e1e1e;
+  cursor: pointer;
+  transition:
+    border-color 0.14s ease,
+    background 0.14s ease,
+    box-shadow 0.14s ease,
+    transform 0.12s ease;
+}
+
+.adm-lucide-tile:hover {
+  border-color: var(--adm-brand);
+  background: rgb(12 165 57 / 0.06);
+  box-shadow: 0 2px 8px rgb(12 165 57 / 0.12);
+  transform: translateY(-1px);
+}
+
+.adm-lucide-tile__glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #f4f5f3;
+  color: #1e1e1e;
+}
+
+.adm-lucide-tile:hover .adm-lucide-tile__glyph {
+  background: #ffffff;
+  color: var(--adm-brand-dark);
+}
+
+.adm-lucide-tile__name {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font: 500 11px/1.2 var(--adm-font);
+  color: var(--adm-muted);
+}
+
+.adm-lucide-tile:hover .adm-lucide-tile__name {
+  color: var(--adm-text);
+}
+
+/* Inspector: Lucide icon outline + background color controls */
+.adm-lucide-colors {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid #e1e6df;
+  border-radius: 8px;
+  background: #f8faf7;
+}
+
+.adm-lucide-colors__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.adm-lucide-colors__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--adm-text);
+}
+
+.adm-lucide-colors__mini {
+  flex: none;
+}
+
+.adm-ri__iconacts {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.adm-ri__lucide-active {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid rgb(12 165 57 / 0.35);
+  border-radius: 8px;
+  background: rgb(12 165 57 / 0.06);
+}
+
+.adm-ri__lucide-active-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.adm-ri__lucide-active-meta strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--adm-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-ri__lucide-active-meta span {
+  font-size: 10.5px;
+  color: var(--adm-muted);
+}
