@@ -924,6 +924,9 @@ export function RightInspector({
       if (section?.type === "serviceWhyPillars" && key === "pillars") {
         continue;
       }
+      if (section?.type === "serviceExecutionModels" && key === "models") {
+        continue;
+      }
       if (
         (section?.type === "serviceCategoryGradient" || section?.type === "serviceCapabilities") &&
         (key === "gradientTheme" ||
@@ -1497,6 +1500,71 @@ export function RightInspector({
               })}
             </div>
           )}
+        </div>
+      </section>
+    );
+  };
+
+  const renderServiceExecutionModelsManager = () => {
+    if (!section || section.type !== "serviceExecutionModels") return null;
+    const rawModels = Array.isArray(section.models)
+      ? (section.models as Array<{ image?: ImageAsset; title?: string; subtitle?: string }>)
+      : [];
+
+    return (
+      <section className="adm-ri__card" aria-label="Execution Models cards">
+        <div className="adm-ri__cardhead">
+          <span className="adm-ri__cardtitle">
+            Execution Models <span className="adm-lp__pill">{rawModels.length}</span>
+          </span>
+        </div>
+        <div className="adm-ri__cardbody">
+          <div className="adm-ri__itemlist">
+            {rawModels.map((model, i) => {
+              const titleText = model.title?.replace(/\s+/g, " ").trim() || `Model ${i + 1}`;
+              const isActive =
+                selectedObjectId === `model-${i}` || selectedObjectId?.startsWith(`model-${i}-`);
+              return (
+                <div key={i} className={cx("adm-ri__itemrow", isActive && "is-active")}>
+                  <button
+                    type="button"
+                    className="adm-ri__modelthumb"
+                    onClick={() => onSelectObject(`model-${i}-image`)}
+                    title={`Change header image for ${titleText}`}
+                    aria-label={`Change header image for ${titleText}`}
+                  >
+                    {model.image?.src ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- model header photo preview
+                      <img src={model.image.src} alt="" />
+                    ) : (
+                      <span>+</span>
+                    )}
+                    <span className="adm-ri__modelthumb-scrim" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="adm-ri__itempick"
+                    onClick={() => onSelectObject(`model-${i}`)}
+                    title={`Edit ${titleText}`}
+                  >
+                    <span className="adm-ri__itemlabel">{titleText}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="adm-ri__crumb-btn"
+                    onClick={() => onSelectObject(`model-${i}-image`)}
+                    title={`Replace header photo for ${titleText}`}
+                  >
+                    Photo
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          <small className="adm-hint">
+            Click any model&apos;s photo thumbnail (or the photo on the canvas) to swap the header
+            image. The dark overlay is applied automatically in CSS for contrast.
+          </small>
         </div>
       </section>
     );
@@ -2123,6 +2191,11 @@ export function RightInspector({
                 section.type === "serviceWhyPillars" &&
                 renderServiceWhyPillarsManager()}
 
+              {isGroupFocused &&
+                selectedObjectId === "__group__:models" &&
+                section.type === "serviceExecutionModels" &&
+                renderServiceExecutionModelsManager()}
+
               {/* Image Box Fit, Shadow & Opacity controls for any native section IMG layer */}
               {focusedLayer.tag === "IMG" &&
                 !focusedLayer.isExtraItem &&
@@ -2388,6 +2461,8 @@ export function RightInspector({
               {(effectiveTab === "all" || effectiveTab === "content") && renderServiceFaqsManager()}
               {(effectiveTab === "all" || effectiveTab === "content") &&
                 renderServiceWhyPillarsManager()}
+              {(effectiveTab === "all" || effectiveTab === "content") &&
+                renderServiceExecutionModelsManager()}
 
               {/* Grouped Fields: Content | Layout | Style */}
               {GROUPS.map((group) => {
