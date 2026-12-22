@@ -9,6 +9,7 @@ import type {
   ComponentTypography,
   ComponentVariant,
   CustomBlockItem,
+  ImageAsset,
 } from "@jp/schemas";
 import { useMemo, useState } from "react";
 import { isGroupObjectId } from "@/components/sections/responsiveCss";
@@ -24,6 +25,7 @@ import { humanize, type JsonSchema, SchemaField } from "../SchemaForm";
 import { Button, Empty, formatDate } from "../ui";
 import { CustomItemInspector } from "./CustomItemInspector";
 import { extractPageColors, FigmaColorControl } from "./FigmaColorControl";
+import { ServiceIconPicker } from "./ServiceIconPicker";
 import {
   extractSectionStructure,
   getComponentStyle,
@@ -915,6 +917,9 @@ export function RightInspector({
       ) {
         continue;
       }
+      if (section?.type === "serviceWhyPillars" && key === "pillars") {
+        continue;
+      }
       buckets[classifyField(key)].push(key);
     }
     return buckets;
@@ -1212,6 +1217,148 @@ export function RightInspector({
     );
   };
 
+  const renderServiceWhyPillarsManager = () => {
+    if (!section || section.type !== "serviceWhyPillars") return null;
+    const rawPillars = Array.isArray(section.pillars)
+      ? (section.pillars as Array<{ icon?: ImageAsset; title?: string; text?: string }>)
+      : [];
+
+    const addPillar = () => {
+      const nextIdx = rawPillars.length;
+      const nextPillars = [
+        ...rawPillars,
+        {
+          icon: {
+            src: "/images/services/product-platform/why-1-architecture.svg",
+            width: 40,
+            height: 40,
+            alt: "Value pillar icon",
+          },
+          title: `Value Pillar ${nextIdx + 1}`,
+          text: "Describe how Jami Partners delivers measurable value in this area.",
+        },
+      ];
+      onChangeSection({ ...section, pillars: nextPillars });
+      onSelectObject(`pillar-${nextIdx}`);
+    };
+
+    const removePillar = (idx: number) => {
+      const nextPillars = rawPillars.filter((_, i) => i !== idx);
+      onChangeSection({ ...section, pillars: nextPillars });
+      if (selectedObjectId?.startsWith(`pillar-${idx}`)) {
+        if (nextPillars.length > 0) {
+          onSelectObject(`pillar-${Math.max(0, idx - 1)}`);
+        } else {
+          onClearObject();
+        }
+      }
+    };
+
+    const movePillar = (idx: number, delta: -1 | 1) => {
+      const target = idx + delta;
+      if (target < 0 || target >= rawPillars.length) return;
+      const nextPillars = [...rawPillars];
+      [nextPillars[idx], nextPillars[target]] = [nextPillars[target]!, nextPillars[idx]!];
+      onChangeSection({ ...section, pillars: nextPillars });
+    };
+
+    return (
+      <section className="adm-ri__card" aria-label="Why Jami Partners pillars">
+        <div className="adm-ri__cardhead">
+          <span className="adm-ri__cardtitle">
+            Why Jami Pillars <span className="adm-lp__pill">{rawPillars.length}</span>
+          </span>
+          <button
+            type="button"
+            className="adm-ri__addpill"
+            onClick={addPillar}
+            title="Add a new value pillar"
+          >
+            + Add Pillar
+          </button>
+        </div>
+        <div className="adm-ri__cardbody">
+          {rawPillars.length === 0 ? (
+            <p className="adm-hint">
+              No pillars added yet. Click <strong>+ Add Pillar</strong> above to create one.
+            </p>
+          ) : (
+            <div className="adm-ri__itemlist">
+              {rawPillars.map((pillar, i) => {
+                const isActive =
+                  selectedObjectId === `pillar-${i}` ||
+                  selectedObjectId?.startsWith(`pillar-${i}-`);
+                return (
+                  <div key={i} className={cx("adm-ri__itemrow", isActive && "is-active")}>
+                    <button
+                      type="button"
+                      className="adm-ri__itemthumb"
+                      onClick={() => onSelectObject(`pillar-${i}-icon`)}
+                      title={`Change icon for ${pillar.title || `Pillar ${i + 1}`}`}
+                      aria-label={`Change icon for pillar ${i + 1}`}
+                    >
+                      {pillar.icon?.src ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- local pillar icon thumbnail
+                        <img src={pillar.icon.src} alt="" />
+                      ) : (
+                        <span>+</span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      className="adm-ri__itempick"
+                      onClick={() => onSelectObject(`pillar-${i}`)}
+                      title={`Edit ${pillar.title || `Pillar ${i + 1}`}`}
+                    >
+                      <span className="adm-ri__itemlabel">
+                        {pillar.title?.trim() || `Pillar ${i + 1}`}
+                      </span>
+                    </button>
+                    <div className="adm-ri__itemacts">
+                      <button
+                        type="button"
+                        className="adm-lp__tool"
+                        disabled={i === 0}
+                        onClick={() => movePillar(i, -1)}
+                        title="Move up"
+                        aria-label={`Move pillar ${i + 1} up`}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-lp__tool"
+                        disabled={i === rawPillars.length - 1}
+                        onClick={() => movePillar(i, 1)}
+                        title="Move down"
+                        aria-label={`Move pillar ${i + 1} down`}
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-lp__tool adm-lp__tool--danger"
+                        onClick={() => removePillar(i)}
+                        title="Delete pillar"
+                        aria-label={`Delete pillar ${i + 1}`}
+                      >
+                        <Icon name="trash" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <small className="adm-hint">
+            Click any pillar&apos;s icon thumbnail to swap its icon from the library or upload a
+            custom one.
+          </small>
+        </div>
+      </section>
+    );
+  };
+
   const renderFocusedContent = () => {
     if (!section || !sectionSchema || !focusedLayer || sectionIndex === null) return null;
 
@@ -1368,6 +1515,17 @@ export function RightInspector({
       isFaqItem && Array.isArray(section.items)
         ? (section.items as Array<{ question?: string; answer?: string }>)
         : [];
+    const isWhyPillarItem =
+      section.type === "serviceWhyPillars" && binding?.arrayItem?.prop === "pillars";
+    const whyPillarIndex = isWhyPillarItem ? binding.arrayItem!.index : -1;
+    const whyPillarList =
+      isWhyPillarItem && Array.isArray(section.pillars)
+        ? (section.pillars as Array<{ icon?: ImageAsset; title?: string; text?: string }>)
+        : [];
+    const showWhyIconPicker =
+      isWhyPillarItem &&
+      whyPillarIndex >= 0 &&
+      (!binding?.arrayItem?.subKeys?.length || binding.arrayItem.subKeys.includes("icon"));
 
     if (nodes.length === 0 && !showCol) return null;
 
@@ -1377,6 +1535,18 @@ export function RightInspector({
           <span className="adm-ri__cardtitle">Content</span>
         </div>
         <div className="adm-ri__cardbody">
+          {showWhyIconPicker && whyPillarList[whyPillarIndex] && (
+            <ServiceIconPicker
+              value={whyPillarList[whyPillarIndex]?.icon}
+              disabled={locked}
+              onChange={(nextIcon) => {
+                const nextPillars = whyPillarList.map((entry, idx) =>
+                  idx === whyPillarIndex ? { ...entry, icon: nextIcon } : entry,
+                );
+                onChangeSection({ ...section, pillars: nextPillars });
+              }}
+            />
+          )}
           {nodes}
           {isCapItem && capIndex >= 0 && (
             <div className="adm-ri__footacts">
@@ -1744,6 +1914,11 @@ export function RightInspector({
                 section.type === "serviceFaqs" &&
                 renderServiceFaqsManager()}
 
+              {isGroupFocused &&
+                selectedObjectId === "__group__:pillars" &&
+                section.type === "serviceWhyPillars" &&
+                renderServiceWhyPillarsManager()}
+
               {/* Image Box Fit, Shadow & Opacity controls for any native section IMG layer */}
               {focusedLayer.tag === "IMG" &&
                 !focusedLayer.isExtraItem &&
@@ -1965,10 +2140,12 @@ export function RightInspector({
                 </section>
               )}
 
-              {/* Core Capabilities & FAQs Add / Reorder / Delete Managers */}
+              {/* Core Capabilities, FAQs & Why Jami Pillars Managers */}
               {(effectiveTab === "all" || effectiveTab === "content") &&
                 renderServiceCapabilitiesManager()}
               {(effectiveTab === "all" || effectiveTab === "content") && renderServiceFaqsManager()}
+              {(effectiveTab === "all" || effectiveTab === "content") &&
+                renderServiceWhyPillarsManager()}
 
               {/* Grouped Fields: Content | Layout | Style */}
               {GROUPS.map((group) => {
