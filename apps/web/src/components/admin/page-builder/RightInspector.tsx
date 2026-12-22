@@ -909,7 +909,12 @@ export function RightInspector({
     if (!sectionSchema?.properties) return buckets;
     for (const [key, propSchema] of Object.entries(sectionSchema.properties)) {
       if (SKIP_SECTION_KEYS.has(key) || propSchema.const !== undefined) continue;
-      if (section?.type === "serviceCapabilities" && key === "items") continue;
+      if (
+        (section?.type === "serviceCapabilities" || section?.type === "serviceFaqs") &&
+        key === "items"
+      ) {
+        continue;
+      }
       buckets[classifyField(key)].push(key);
     }
     return buckets;
@@ -1088,6 +1093,125 @@ export function RightInspector({
     );
   };
 
+  const renderServiceFaqsManager = () => {
+    if (!section || section.type !== "serviceFaqs") return null;
+    const rawItems = Array.isArray(section.items)
+      ? (section.items as Array<{ question?: string; answer?: string }>)
+      : [];
+
+    const addFaq = () => {
+      const nextIdx = rawItems.length;
+      const nextItems = [
+        ...rawItems,
+        {
+          question: `New Frequently Asked Question ${nextIdx + 1}?`,
+          answer: "Provide a clear, concise answer for prospective clients.",
+        },
+      ];
+      onChangeSection({ ...section, items: nextItems });
+      onSelectObject(`faq-${nextIdx}`);
+    };
+
+    const removeFaq = (idx: number) => {
+      const nextItems = rawItems.filter((_, i) => i !== idx);
+      onChangeSection({ ...section, items: nextItems });
+      if (selectedObjectId?.startsWith(`faq-${idx}`)) {
+        if (nextItems.length > 0) {
+          onSelectObject(`faq-${Math.max(0, idx - 1)}`);
+        } else {
+          onClearObject();
+        }
+      }
+    };
+
+    const moveFaq = (idx: number, delta: -1 | 1) => {
+      const target = idx + delta;
+      if (target < 0 || target >= rawItems.length) return;
+      const nextItems = [...rawItems];
+      [nextItems[idx], nextItems[target]] = [nextItems[target]!, nextItems[idx]!];
+      onChangeSection({ ...section, items: nextItems });
+    };
+
+    return (
+      <section className="adm-ri__card" aria-label="FAQ Accordion items">
+        <div className="adm-ri__cardhead">
+          <span className="adm-ri__cardtitle">
+            FAQs Accordion <span className="adm-lp__pill">{rawItems.length}</span>
+          </span>
+          <button
+            type="button"
+            className="adm-ri__addpill"
+            onClick={addFaq}
+            title="Add a new FAQ question and answer"
+          >
+            + Add FAQ
+          </button>
+        </div>
+        <div className="adm-ri__cardbody">
+          {rawItems.length === 0 ? (
+            <p className="adm-hint">
+              No FAQs added yet. Click <strong>+ Add FAQ</strong> above to create a question and
+              answer.
+            </p>
+          ) : (
+            <div className="adm-ri__itemlist">
+              {rawItems.map((item, i) => {
+                const isActive =
+                  selectedObjectId === `faq-${i}` || selectedObjectId?.startsWith(`faq-${i}-`);
+                return (
+                  <div key={i} className={cx("adm-ri__itemrow", isActive && "is-active")}>
+                    <button
+                      type="button"
+                      className="adm-ri__itempick"
+                      onClick={() => onSelectObject(`faq-${i}`)}
+                      title={`Edit ${item.question || `FAQ ${i + 1}`}`}
+                    >
+                      <span className="adm-ri__itemnum">{String(i + 1).padStart(2, "0")}</span>
+                      <span className="adm-ri__itemlabel">
+                        {item.question?.trim() || `FAQ ${i + 1}`}
+                      </span>
+                    </button>
+                    <div className="adm-ri__itemacts">
+                      <button
+                        type="button"
+                        className="adm-lp__tool"
+                        disabled={i === 0}
+                        onClick={() => moveFaq(i, -1)}
+                        title="Move up"
+                        aria-label={`Move FAQ ${i + 1} up`}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-lp__tool"
+                        disabled={i === rawItems.length - 1}
+                        onClick={() => moveFaq(i, 1)}
+                        title="Move down"
+                        aria-label={`Move FAQ ${i + 1} down`}
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-lp__tool adm-lp__tool--danger"
+                        onClick={() => removeFaq(i)}
+                        title="Delete FAQ"
+                        aria-label={`Delete FAQ ${i + 1}`}
+                      >
+                        <Icon name="trash" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  };
+
   const renderFocusedContent = () => {
     if (!section || !sectionSchema || !focusedLayer || sectionIndex === null) return null;
 
@@ -1238,6 +1362,12 @@ export function RightInspector({
       isCapItem && Array.isArray(section.items)
         ? (section.items as Array<{ title?: string; text?: string }>)
         : [];
+    const isFaqItem = section.type === "serviceFaqs" && binding?.arrayItem?.prop === "items";
+    const faqIndex = isFaqItem ? binding.arrayItem!.index : -1;
+    const faqList =
+      isFaqItem && Array.isArray(section.items)
+        ? (section.items as Array<{ question?: string; answer?: string }>)
+        : [];
 
     if (nodes.length === 0 && !showCol) return null;
 
@@ -1281,6 +1411,45 @@ export function RightInspector({
                   }
                 }}
                 title="Delete this capability from Core Capabilities"
+              >
+                <Icon name="trash" />
+                <span>Delete</span>
+              </button>
+            </div>
+          )}
+          {isFaqItem && faqIndex >= 0 && (
+            <div className="adm-ri__footacts">
+              <button
+                type="button"
+                className="adm-ri__addpill"
+                onClick={() => {
+                  const nextIdx = faqList.length;
+                  const nextItems = [
+                    ...faqList,
+                    {
+                      question: `New Frequently Asked Question ${nextIdx + 1}?`,
+                      answer: "Provide a clear, concise answer for prospective clients.",
+                    },
+                  ];
+                  onChangeSection({ ...section, items: nextItems });
+                  onSelectObject(`faq-${nextIdx}`);
+                }}
+              >
+                + Add FAQ
+              </button>
+              <button
+                type="button"
+                className="adm-ri__delbtn"
+                onClick={() => {
+                  const nextItems = faqList.filter((_, i) => i !== faqIndex);
+                  onChangeSection({ ...section, items: nextItems });
+                  if (nextItems.length > 0) {
+                    onSelectObject(`faq-${Math.max(0, faqIndex - 1)}`);
+                  } else {
+                    onClearObject();
+                  }
+                }}
+                title="Delete this FAQ item"
               >
                 <Icon name="trash" />
                 <span>Delete</span>
@@ -1570,6 +1739,11 @@ export function RightInspector({
                 section.type === "serviceCapabilities" &&
                 renderServiceCapabilitiesManager()}
 
+              {isGroupFocused &&
+                selectedObjectId === "__group__:items" &&
+                section.type === "serviceFaqs" &&
+                renderServiceFaqsManager()}
+
               {/* Image Box Fit, Shadow & Opacity controls for any native section IMG layer */}
               {focusedLayer.tag === "IMG" &&
                 !focusedLayer.isExtraItem &&
@@ -1791,9 +1965,10 @@ export function RightInspector({
                 </section>
               )}
 
-              {/* Core Capabilities Add / Reorder / Delete Manager */}
+              {/* Core Capabilities & FAQs Add / Reorder / Delete Managers */}
               {(effectiveTab === "all" || effectiveTab === "content") &&
                 renderServiceCapabilitiesManager()}
+              {(effectiveTab === "all" || effectiveTab === "content") && renderServiceFaqsManager()}
 
               {/* Grouped Fields: Content | Layout | Style */}
               {GROUPS.map((group) => {

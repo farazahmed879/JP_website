@@ -2,7 +2,7 @@
 
 import type { SectionOf } from "@jp/schemas";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Lines } from "@/components/ui/Lines";
 import { cx } from "@/lib/cx";
 import { inspectable } from "./componentStyle";
@@ -627,22 +627,45 @@ export function ServiceFaqs({
   preview?: boolean;
 }) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const listRef = useRef<HTMLDivElement>(null);
+  const baseId = useId();
   const heading = inspectable(section.componentStyles, "heading", "Heading", preview, {
     className: "jp-svc-h2 jp-svc-h2--center",
   });
+
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const onOpen = (e: Event) => {
+      const idx = (e as CustomEvent<number>).detail;
+      if (typeof idx === "number" && idx >= 0) setOpenIndex(idx);
+    };
+    el.addEventListener("jp-pv-open-faq", onOpen);
+    return () => el.removeEventListener("jp-pv-open-faq", onOpen);
+  }, []);
+
+  const activeIndex = openIndex !== null && openIndex < section.items.length ? openIndex : null;
 
   return (
     <section id={section.anchor} className="jp-svc-sec jp-svc-faqs">
       <div className="container">
         {!heading.omit && <h2 {...heading.props}>{section.heading}</h2>}
 
-        <div className="jp-svc-faqs__list" data-pv-group="items">
+        <div ref={listRef} className="jp-svc-faqs__list" data-pv-group="items">
+          {section.items.length === 0 && preview && (
+            <p className="jp-svc-faqs__empty">
+              No FAQs added yet. Click <strong>+ Add FAQ</strong> in the inspector or Layers panel
+              to add a question &amp; answer.
+            </p>
+          )}
           {section.items.map((item, i) => {
+            const isOpen = activeIndex === i;
+            const headId = `${baseId}-faq-head-${i}`;
+            const panelId = `${baseId}-faq-panel-${i}`;
             const card = inspectable(section.componentStyles, `faq-${i}`, `FAQ ${i + 1}`, preview, {
-              className: cx("jp-svc-faq", openIndex === i && "is-open"),
+              className: cx("jp-svc-faq", isOpen && "is-open"),
             });
             if (card.omit) return null;
-            const isOpen = openIndex === i;
             const qBind = inspectable(
               section.componentStyles,
               `faq-${i}-question`,
@@ -660,9 +683,11 @@ export function ServiceFaqs({
             return (
               <div key={i} {...card.props}>
                 <button
+                  id={headId}
                   type="button"
                   className="jp-svc-faq__head jp-cb-acc-head"
                   aria-expanded={isOpen}
+                  aria-controls={panelId}
                   onClick={() => setOpenIndex((cur) => (cur === i ? null : i))}
                 >
                   {!qBind.omit && <span {...qBind.props}>{item.question}</span>}
@@ -688,7 +713,12 @@ export function ServiceFaqs({
                   </span>
                 </button>
                 {isOpen && !aBind.omit && (
-                  <div className="jp-svc-faq__body">
+                  <div
+                    id={panelId}
+                    role="region"
+                    aria-labelledby={headId}
+                    className="jp-svc-faq__body"
+                  >
                     <p {...aBind.props}>
                       <Lines text={item.answer} />
                     </p>

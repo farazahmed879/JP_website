@@ -408,6 +408,17 @@ function revealTargetContext(marker: Element, objectId: string | null) {
         acc.dispatchEvent(new CustomEvent("jp-pv-open-acc", { detail: accIdx }));
       }
     }
+    return;
+  }
+  const faqMatch = /^faq-(\d+)/.exec(objectId);
+  if (faqMatch) {
+    const faqIdx = Number(faqMatch[1]);
+    for (const root of sectionElements(marker)) {
+      const list = root.querySelector(".jp-svc-faqs__list");
+      if (list) {
+        list.dispatchEvent(new CustomEvent("jp-pv-open-faq", { detail: faqIdx }));
+      }
+    }
   }
 }
 
