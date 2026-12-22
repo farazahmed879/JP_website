@@ -722,7 +722,7 @@ export function ServiceFaqs({
                 >
                   {!qBind.omit && <span {...qBind.props}>{item.question}</span>}
                   <span className="jp-svc-faq__chev" aria-hidden="true">
-                    <svg viewBox="0 0 20 20" width="18" height="18" fill="none">
+                    <svg viewBox="0 0 20 20" width="20" height="20" fill="none">
                       <rect
                         x="1.5"
                         y="1.5"
@@ -733,7 +733,7 @@ export function ServiceFaqs({
                         strokeWidth="1.5"
                       />
                       <path
-                        d="M6.5 11.5L10 8l3.5 3.5"
+                        d="M10 13.75V6.25M6.75 9.5L10 6.25l3.25 3.25"
                         stroke="currentColor"
                         strokeWidth="1.6"
                         strokeLinecap="round"
