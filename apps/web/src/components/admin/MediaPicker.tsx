@@ -1,14 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import {
-  LUCIDE_CATALOG,
-  LUCIDE_CATEGORIES,
-  type LucideCategory,
-  lucideSrc,
-} from "@/components/ui/LucideIcon";
+import { createElement, useEffect, useMemo, useState } from "react";
+import { LUCIDE_CATEGORIES, type LucideCategory, lucideSrc } from "@/components/ui/LucideIcon";
 import { cx } from "@/lib/cx";
 import { api, errorMessage, useApi } from "./api";
+import type { LibraryIcon } from "./lucide-library";
 import { Button, Empty, Loading, Modal, Notice, Pagination } from "./ui";
 
 export type PickedImage = {
@@ -236,23 +232,39 @@ function SiteImages({
   );
 }
 
+/** Icons shown at first, and added by each "Show more". */
+const ICONS_STEP = 240;
+
 function LucideLibrary({ onPick }: { onPick: (img: PickedImage) => void }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<LucideCategory>("All");
+  const [shown, setShown] = useState(ICONS_STEP);
+  const [library, setLibrary] = useState<LibraryIcon[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // The whole library is large, so it is only downloaded when this tab opens.
+  useEffect(() => {
+    let live = true;
+    import("./lucide-library").then(
+      (m) => live && setLibrary(m.LUCIDE_LIBRARY),
+      () => live && setError("The icon library could not be loaded. Reload the page to try again."),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return LUCIDE_CATALOG.filter((entry) => {
-      if (category !== "All" && entry.category !== category) return false;
-      if (!q) return true;
-      return (
-        entry.label.toLowerCase().includes(q) ||
-        entry.slug.toLowerCase().includes(q) ||
-        entry.keywords.toLowerCase().includes(q) ||
-        entry.category.toLowerCase().includes(q)
-      );
-    });
-  }, [query, category]);
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    return (library ?? []).filter(
+      (icon) =>
+        (category === "All" || icon.category === category) &&
+        words.every((word) => icon.search.includes(word)),
+    );
+  }, [library, query, category]);
+
+  if (error) return <Notice tone="error">{error}</Notice>;
+  if (!library) return <Loading shape="grid" rows={8} />;
 
   return (
     <div className="adm-lucide-lib">
@@ -262,12 +274,15 @@ function LucideLibrary({ onPick }: { onPick: (img: PickedImage) => void }) {
           type="search"
           placeholder="Search Lucide React icons (e.g. shield, cloud, rocket, chart)…"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setShown(ICONS_STEP);
+          }}
           aria-label="Search Lucide React icon library"
           autoFocus
         />
         <span className="adm-lucide-lib__badge" title="Powered by lucide-react">
-          Lucide React · {filtered.length}
+          Lucide React · {filtered.length.toLocaleString("en")}
         </span>
       </div>
 
@@ -281,7 +296,10 @@ function LucideLibrary({ onPick }: { onPick: (img: PickedImage) => void }) {
               role="tab"
               aria-selected={active}
               className={cx("adm-lucide-lib__cat", active && "is-active")}
-              onClick={() => setCategory(cat)}
+              onClick={() => {
+                setCategory(cat);
+                setShown(ICONS_STEP);
+              }}
             >
               {cat}
             </button>
@@ -298,8 +316,7 @@ function LucideLibrary({ onPick }: { onPick: (img: PickedImage) => void }) {
         <Empty>No Lucide icons match &ldquo;{query}&rdquo;. Try another keyword or category.</Empty>
       ) : (
         <div className="adm-lucide-grid" role="list" aria-label="Lucide React icons">
-          {filtered.map((entry) => {
-            const IconComp = entry.component;
+          {filtered.slice(0, shown).map((entry) => {
             return (
               <button
                 key={entry.slug}
@@ -317,13 +334,31 @@ function LucideLibrary({ onPick }: { onPick: (img: PickedImage) => void }) {
                 }
               >
                 <span className="adm-lucide-tile__glyph" aria-hidden="true">
-                  <IconComp size={24} strokeWidth={1.75} />
+                  <svg
+                    width={24}
+                    height={24}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.75}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    {entry.shapes.map(([tag, attrs], i) =>
+                      createElement(tag, { key: i, ...attrs }),
+                    )}
+                  </svg>
                 </span>
                 <span className="adm-lucide-tile__name">{entry.label}</span>
               </button>
             );
           })}
         </div>
+      )}
+      {filtered.length > shown && (
+        <Button size="sm" onClick={() => setShown((n) => n + ICONS_STEP)}>
+          Show more ({(filtered.length - shown).toLocaleString("en")} left)
+        </Button>
       )}
     </div>
   );

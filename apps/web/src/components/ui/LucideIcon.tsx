@@ -171,6 +171,7 @@ export const LUCIDE_CATEGORIES = [
   "People",
   "Design & Media",
   "UI & Actions",
+  "Other",
 ] as const;
 
 export type LucideCategory = (typeof LUCIDE_CATEGORIES)[number];
@@ -184,6 +185,10 @@ export type LucideCatalogEntry = {
   component: LucideIcon;
 };
 
+/**
+ * The hand-picked icons, built into the site's code. The admin offers the whole Lucide library
+ * (admin/lucide-library.ts); any icon that isn't listed here is loaded from /lucide/<slug>.svg.
+ */
 export const LUCIDE_CATALOG: readonly LucideCatalogEntry[] = [
   // Business & Strategy
   {
@@ -1339,9 +1344,21 @@ export function lucideSrc(slug: string): string {
   return `${LUCIDE_PREFIX}${slug}.svg`;
 }
 
-export function lucideEntryFromSrc(src: string): LucideCatalogEntry | undefined {
+/** "chart-no-axes-column" -> "Chart No Axes Column". */
+export function lucideLabel(slug: string): string {
+  return slug
+    .split("-")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+/** The name of a library icon; `component` only for the hand-picked ones. */
+export function lucideEntryFromSrc(
+  src: string,
+): (Pick<LucideCatalogEntry, "slug" | "label"> & { component?: LucideIcon }) | undefined {
   const slug = lucideSlugFromSrc(src);
-  return slug ? BY_SLUG.get(slug) : undefined;
+  if (!slug) return undefined;
+  return BY_SLUG.get(slug) ?? { slug, label: lucideLabel(slug) };
 }
 
 export type LucideIconViewProps = Omit<HTMLAttributes<HTMLSpanElement>, "color"> & {
@@ -1359,7 +1376,7 @@ export type LucideIconViewProps = Omit<HTMLAttributes<HTMLSpanElement>, "color">
 /**
  * Renders a Lucide React library icon referenced via `/lucide/<slug>.svg` with full support for
  * custom outline (stroke) color and optional background fill color. Works identically in SSR,
- * live preview, and admin thumbnails without extra network requests or CSP issues.
+ * live preview, and admin thumbnails. Hand-picked icons are inline; others load their own small file.
  */
 export function LucideIconView({
   src,
@@ -1372,8 +1389,7 @@ export function LucideIconView({
   style,
   ...rest
 }: LucideIconViewProps) {
-  const entry = lucideEntryFromSrc(src);
-  const IconComp = entry?.component ?? Sparkles;
+  const IconComp = lucideEntryFromSrc(src)?.component;
 
   const trimmedBg = bgColor?.trim() ?? "";
   const hasBg = Boolean(trimmedBg && trimmedBg.toLowerCase() !== "transparent");
@@ -1403,7 +1419,23 @@ export function LucideIconView({
       aria-label={ariaLabel ?? rest["aria-label"]}
       aria-hidden={ariaLabel ? undefined : (rest["aria-hidden"] ?? true)}
     >
-      <IconComp strokeWidth={strokeWidth} aria-hidden="true" />
+      {IconComp ? (
+        <IconComp strokeWidth={strokeWidth} aria-hidden="true" />
+      ) : (
+        <svg
+          width={24}
+          height={24}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={strokeWidth}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <use href={`${src}#i`} />
+        </svg>
+      )}
     </span>
   );
 }

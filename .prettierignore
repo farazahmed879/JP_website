@@ -7,3 +7,4 @@ apps/web/public
 apps/web/src/styles/legacy
 apps/web/src/styles/vendor
 packages/content/src/generated
+apps/web/src/components/ui/lucide-data.json
