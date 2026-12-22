@@ -951,7 +951,7 @@
   width: 100%;
   max-width: 1920px;
   margin: 0 auto;
-  padding-inline: 224px;
+  padding-inline: clamp(0px, calc((100% - 1472px) / 2), 224px);
 }
 
 .jp-svc-nav nav {
@@ -1019,21 +1019,9 @@
   font-weight: 700;
 }
 
-@media (max-width: 1680px) {
+@media (max-width: 1280px) {
   .jp-svc-nav__inner {
-    padding-inline: 140px;
-  }
-}
-
-@media (max-width: 1440px) {
-  .jp-svc-nav__inner {
-    padding-inline: 80px;
-  }
-}
-
-@media (max-width: 1200px) {
-  .jp-svc-nav__inner {
-    padding-inline: 40px;
+    padding-inline: 0;
   }
   .jp-svc-nav__item {
     padding: 14px 14px;
@@ -1041,15 +1029,9 @@
   }
 }
 
-@media (max-width: 1024px) {
-  .jp-svc-nav__inner {
-    padding-inline: 24px;
-  }
-}
-
 @media (max-width: 767px) {
   .jp-svc-nav__inner {
-    padding-inline: 16px;
+    padding-inline: 0;
   }
   .jp-svc-nav__item {
     flex: 0 0 auto;
