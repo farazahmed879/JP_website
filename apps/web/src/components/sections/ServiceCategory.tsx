@@ -393,12 +393,52 @@ export function ServiceCategoryGradient({
                     `challenge-${i}`,
                     `Challenge ${i + 1}`,
                     preview,
+                    { className: "jp-svc-chal__item" },
                   );
                   if (row.omit) return null;
+                  const bullet = inspectable(
+                    section.componentStyles,
+                    `challenge-${i}-icon`,
+                    `Challenge ${i + 1} Bullet Icon`,
+                    preview,
+                    { className: "jp-svc-chal__bullet" },
+                  );
+                  const titleBind = inspectable(
+                    section.componentStyles,
+                    `challenge-${i}-title`,
+                    `Challenge ${i + 1} Title`,
+                    preview,
+                  );
+                  const textBind = inspectable(
+                    section.componentStyles,
+                    `challenge-${i}-text`,
+                    `Challenge ${i + 1} Description`,
+                    preview,
+                  );
                   return (
                     <li key={i} {...row.props}>
-                      <strong>{c.title}</strong>
-                      <p>{c.text}</p>
+                      {!bullet.omit &&
+                        (c.icon?.src ? (
+                          <span className="jp-svc-chal__bullet">
+                            <InspectableImg
+                              image={c.icon}
+                              alt={c.icon.alt || ""}
+                              componentStyles={section.componentStyles}
+                              objectId={`challenge-${i}-icon`}
+                              label={`Challenge ${i + 1} Bullet Icon`}
+                              preview={preview}
+                              className="jp-svc-chal__bulletimg"
+                            />
+                          </span>
+                        ) : (
+                          <span {...bullet.props} aria-hidden="true">
+                            <span className="jp-svc-chal__dot" />
+                          </span>
+                        ))}
+                      <div className="jp-svc-chal__copy">
+                        {!titleBind.omit && <strong {...titleBind.props}>{c.title}</strong>}
+                        {!textBind.omit && <p {...textBind.props}>{c.text}</p>}
+                      </div>
                     </li>
                   );
                 })}
@@ -414,12 +454,52 @@ export function ServiceCategoryGradient({
                     `solution-${i}`,
                     `Solution ${i + 1}`,
                     preview,
+                    { className: "jp-svc-chal__item" },
                   );
                   if (row.omit) return null;
+                  const bullet = inspectable(
+                    section.componentStyles,
+                    `solution-${i}-icon`,
+                    `Solution ${i + 1} Bullet Icon`,
+                    preview,
+                    { className: "jp-svc-chal__bullet" },
+                  );
+                  const titleBind = inspectable(
+                    section.componentStyles,
+                    `solution-${i}-title`,
+                    `Solution ${i + 1} Title`,
+                    preview,
+                  );
+                  const textBind = inspectable(
+                    section.componentStyles,
+                    `solution-${i}-text`,
+                    `Solution ${i + 1} Description`,
+                    preview,
+                  );
                   return (
                     <li key={i} {...row.props}>
-                      <strong>{s.title}</strong>
-                      <p>{s.text}</p>
+                      {!bullet.omit &&
+                        (s.icon?.src ? (
+                          <span className="jp-svc-chal__bullet">
+                            <InspectableImg
+                              image={s.icon}
+                              alt={s.icon.alt || ""}
+                              componentStyles={section.componentStyles}
+                              objectId={`solution-${i}-icon`}
+                              label={`Solution ${i + 1} Bullet Icon`}
+                              preview={preview}
+                              className="jp-svc-chal__bulletimg"
+                            />
+                          </span>
+                        ) : (
+                          <span {...bullet.props} aria-hidden="true">
+                            <span className="jp-svc-chal__dot" />
+                          </span>
+                        ))}
+                      <div className="jp-svc-chal__copy">
+                        {!titleBind.omit && <strong {...titleBind.props}>{s.title}</strong>}
+                        {!textBind.omit && <p {...textBind.props}>{s.text}</p>}
+                      </div>
                     </li>
                   );
                 })}

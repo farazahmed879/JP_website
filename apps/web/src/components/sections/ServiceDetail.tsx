@@ -282,12 +282,52 @@ export function ServiceChallenges({
                     `challenge-${i}`,
                     `Challenge ${i + 1}`,
                     preview,
+                    { className: "jp-svc-chal__item" },
                   );
                   if (row.omit) return null;
+                  const bullet = inspectable(
+                    section.componentStyles,
+                    `challenge-${i}-icon`,
+                    `Challenge ${i + 1} Bullet Icon`,
+                    preview,
+                    { className: "jp-svc-chal__bullet" },
+                  );
+                  const titleBind = inspectable(
+                    section.componentStyles,
+                    `challenge-${i}-title`,
+                    `Challenge ${i + 1} Title`,
+                    preview,
+                  );
+                  const textBind = inspectable(
+                    section.componentStyles,
+                    `challenge-${i}-text`,
+                    `Challenge ${i + 1} Description`,
+                    preview,
+                  );
                   return (
                     <li key={i} {...row.props}>
-                      <strong>{item.title}</strong>
-                      <p>{item.text}</p>
+                      {!bullet.omit &&
+                        (item.icon?.src ? (
+                          <span className="jp-svc-chal__bullet">
+                            <InspectableImg
+                              image={item.icon}
+                              alt={item.icon.alt || ""}
+                              componentStyles={section.componentStyles}
+                              objectId={`challenge-${i}-icon`}
+                              label={`Challenge ${i + 1} Bullet Icon`}
+                              preview={preview}
+                              className="jp-svc-chal__bulletimg"
+                            />
+                          </span>
+                        ) : (
+                          <span {...bullet.props} aria-hidden="true">
+                            <span className="jp-svc-chal__dot" />
+                          </span>
+                        ))}
+                      <div className="jp-svc-chal__copy">
+                        {!titleBind.omit && <strong {...titleBind.props}>{item.title}</strong>}
+                        {!textBind.omit && <p {...textBind.props}>{item.text}</p>}
+                      </div>
                     </li>
                   );
                 })}
@@ -303,12 +343,52 @@ export function ServiceChallenges({
                     `solution-${i}`,
                     `Solution ${i + 1}`,
                     preview,
+                    { className: "jp-svc-chal__item" },
                   );
                   if (row.omit) return null;
+                  const bullet = inspectable(
+                    section.componentStyles,
+                    `solution-${i}-icon`,
+                    `Solution ${i + 1} Bullet Icon`,
+                    preview,
+                    { className: "jp-svc-chal__bullet" },
+                  );
+                  const titleBind = inspectable(
+                    section.componentStyles,
+                    `solution-${i}-title`,
+                    `Solution ${i + 1} Title`,
+                    preview,
+                  );
+                  const textBind = inspectable(
+                    section.componentStyles,
+                    `solution-${i}-text`,
+                    `Solution ${i + 1} Description`,
+                    preview,
+                  );
                   return (
                     <li key={i} {...row.props}>
-                      <strong>{item.title}</strong>
-                      <p>{item.text}</p>
+                      {!bullet.omit &&
+                        (item.icon?.src ? (
+                          <span className="jp-svc-chal__bullet">
+                            <InspectableImg
+                              image={item.icon}
+                              alt={item.icon.alt || ""}
+                              componentStyles={section.componentStyles}
+                              objectId={`solution-${i}-icon`}
+                              label={`Solution ${i + 1} Bullet Icon`}
+                              preview={preview}
+                              className="jp-svc-chal__bulletimg"
+                            />
+                          </span>
+                        ) : (
+                          <span {...bullet.props} aria-hidden="true">
+                            <span className="jp-svc-chal__dot" />
+                          </span>
+                        ))}
+                      <div className="jp-svc-chal__copy">
+                        {!titleBind.omit && <strong {...titleBind.props}>{item.title}</strong>}
+                        {!textBind.omit && <p {...textBind.props}>{item.text}</p>}
+                      </div>
                     </li>
                   );
                 })}
@@ -591,44 +671,51 @@ export function ServiceProcess({
               )}
             </div>
 
-            <ol className="jp-svc-proc__steps" data-pv-group="steps">
-              {section.steps.map((step, i) => {
-                const row = inspectable(
-                  section.componentStyles,
-                  `step-${i}`,
-                  `Step ${i + 1}`,
-                  preview,
-                  { className: "jp-svc-proc__step" },
-                );
-                if (row.omit) return null;
-                return (
-                  <li key={i} {...row.props}>
-                    <div className="jp-svc-proc__stepicon">
-                      <InspectableImg
-                        image={step.icon}
-                        alt={step.icon.alt || ""}
-                        componentStyles={section.componentStyles}
-                        objectId={`step-${i}-icon`}
-                        label={`Step ${i + 1} Icon`}
-                        preview={preview}
-                      />
-                    </div>
-                    <div className="jp-svc-proc__stepcopy">
-                      <h3>{step.title}</h3>
-                      <p>{step.text}</p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
+            <div
+              className={cx(
+                "jp-svc-proc__timeline",
+                !button.omit && "jp-svc-proc__timeline--has-cta",
+              )}
+            >
+              <ol className="jp-svc-proc__steps" data-pv-group="steps">
+                {section.steps.map((step, i) => {
+                  const row = inspectable(
+                    section.componentStyles,
+                    `step-${i}`,
+                    `Step ${i + 1}`,
+                    preview,
+                    { className: "jp-svc-proc__step" },
+                  );
+                  if (row.omit) return null;
+                  return (
+                    <li key={i} {...row.props}>
+                      <div className="jp-svc-proc__stepicon">
+                        <InspectableImg
+                          image={step.icon}
+                          alt={step.icon.alt || ""}
+                          componentStyles={section.componentStyles}
+                          objectId={`step-${i}-icon`}
+                          label={`Step ${i + 1} Icon`}
+                          preview={preview}
+                        />
+                      </div>
+                      <div className="jp-svc-proc__stepcopy">
+                        <h3>{step.title}</h3>
+                        <p>{step.text}</p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
 
-            {!button.omit && (
-              <div className="jp-svc-proc__cta">
-                <a href="#" {...button.props}>
-                  {section.buttonLabel}
-                </a>
-              </div>
-            )}
+              {!button.omit && (
+                <div className="jp-svc-proc__cta">
+                  <a href="#" {...button.props}>
+                    {section.buttonLabel}
+                  </a>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="jp-svc-proc__right">
@@ -722,7 +809,7 @@ export function ServiceFaqs({
                 >
                   {!qBind.omit && <span {...qBind.props}>{item.question}</span>}
                   <span className="jp-svc-faq__chev" aria-hidden="true">
-                    <svg viewBox="0 0 20 20" width="18" height="18" fill="none">
+                    <svg viewBox="0 0 20 20" width="20" height="20" fill="none">
                       <rect
                         x="1.5"
                         y="1.5"
@@ -733,7 +820,7 @@ export function ServiceFaqs({
                         strokeWidth="1.5"
                       />
                       <path
-                        d="M6.5 11.5L10 8l3.5 3.5"
+                        d="M10 13.75V6.25M6.75 9.5L10 6.25l3.25 3.25"
                         stroke="currentColor"
                         strokeWidth="1.6"
                         strokeLinecap="round"

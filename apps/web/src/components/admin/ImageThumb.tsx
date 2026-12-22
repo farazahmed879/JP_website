@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isLucideSrc, lucideEntryFromSrc, LucideIconView } from "@/components/ui/LucideIcon";
 import { cx } from "@/lib/cx";
 import { Icon } from "./icons";
 import { Modal } from "./ui";
@@ -18,6 +19,8 @@ export function ImageThumb({
   title,
   width,
   height,
+  iconColor,
+  iconBgColor,
   className,
 }: {
   src: string;
@@ -25,14 +28,18 @@ export function ImageThumb({
   title?: string;
   width?: number;
   height?: number;
+  iconColor?: string;
+  iconBgColor?: string;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
   /** Small pictures are enlarged (up to MAX_ZOOM) so a 60px logo can still be checked. */
   const [view, setView] = useState({ zoom: 1, height: 0 });
   const zoom = view.zoom;
-  const file = src.split("/").pop() ?? src;
-  const name = title || file;
+  const isLucide = isLucideSrc(src);
+  const lucideEntry = isLucide ? lucideEntryFromSrc(src) : undefined;
+  const file = lucideEntry ? `lucide / ${lucideEntry.slug}` : (src.split("/").pop() ?? src);
+  const name = title || lucideEntry?.label || file;
   const known = width && height && width > 1 && height > 1;
 
   return (
@@ -44,27 +51,46 @@ export function ImageThumb({
         title="View full size"
         aria-label={`View ${name} full size`}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element -- admin preview of any size/type */}
-        <img src={src} alt="" loading="lazy" />
+        {isLucide ? (
+          <LucideIconView
+            src={src}
+            color={iconColor || "#1e1e1e"}
+            bgColor={iconBgColor}
+            size={36}
+            className="adm-thumbview__lucide"
+          />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element -- admin preview of any size/type
+          <img src={src} alt="" loading="lazy" />
+        )}
         <span className="adm-thumbview__eye" aria-hidden="true">
           <Icon name="eye" />
         </span>
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title={name} wide>
         <div className="adm-viewer">
-          {/* eslint-disable-next-line @next/next/no-img-element -- admin preview of any size/type */}
-          <img
-            src={src}
-            alt={name}
-            style={zoom > 1 ? { height: `${Math.round(view.height * zoom)}px` } : undefined}
-            onLoad={(e) => {
-              const h = e.currentTarget.naturalHeight;
-              setView({
-                zoom: h > 0 ? Math.min(MAX_ZOOM, Math.max(1, VIEW_HEIGHT / h)) : 1,
-                height: h,
-              });
-            }}
-          />
+          {isLucide ? (
+            <LucideIconView
+              src={src}
+              color={iconColor || "#1e1e1e"}
+              bgColor={iconBgColor}
+              size={120}
+            />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- admin preview of any size/type
+            <img
+              src={src}
+              alt={name}
+              style={zoom > 1 ? { height: `${Math.round(view.height * zoom)}px` } : undefined}
+              onLoad={(e) => {
+                const h = e.currentTarget.naturalHeight;
+                setView({
+                  zoom: h > 0 ? Math.min(MAX_ZOOM, Math.max(1, VIEW_HEIGHT / h)) : 1,
+                  height: h,
+                });
+              }}
+            />
+          )}
         </div>
         <p className="adm-viewer__meta">
           <code>{file}</code>
@@ -73,10 +99,12 @@ export function ImageThumb({
               {width} × {height} px
             </span>
           )}
-          {zoom > 1 && <span>Shown {Math.round(zoom * 10) / 10}× larger</span>}
-          <a href={src} target="_blank" rel="noopener">
-            Open in new tab ↗
-          </a>
+          {!isLucide && zoom > 1 && <span>Shown {Math.round(zoom * 10) / 10}× larger</span>}
+          {!isLucide && (
+            <a href={src} target="_blank" rel="noopener">
+              Open in new tab ↗
+            </a>
+          )}
         </p>
       </Modal>
     </>

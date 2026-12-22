@@ -1,9 +1,16 @@
 "use client";
 
 import { createContext, useContext, useId, useState } from "react";
+import { isLucideSrc, lucideEntryFromSrc } from "@/components/ui/LucideIcon";
 import { cx } from "@/lib/cx";
 import { ImageThumb } from "./ImageThumb";
-import { MediaPicker, type PickedImage } from "./MediaPicker";
+import {
+  MediaPicker,
+  type MediaPickerKind,
+  type MediaPickerTab,
+  type PickedImage,
+} from "./MediaPicker";
+import { LucideIconColors } from "./page-builder/LucideIconColors";
 import { Button, confirmDialog } from "./ui";
 
 /**
@@ -42,29 +49,60 @@ type Obj = Record<string, Value>;
 
 // ---------- context: errors + image picker ----------
 
+type PickImageOptions = {
+  kind?: MediaPickerKind;
+  replacing?: boolean;
+  initialTab?: MediaPickerTab;
+};
+
+type PickerRequest = {
+  done: (img: PickedImage) => void;
+  kind: MediaPickerKind;
+  replacing: boolean;
+  initialTab?: MediaPickerTab;
+};
+
 type FormContext = {
   errors: Record<string, string>;
-  pickImage: (done: (img: PickedImage) => void) => void;
+  pageColors: readonly string[];
+  pickImage: (done: (img: PickedImage) => void, opts?: PickImageOptions) => void;
 };
-const Ctx = createContext<FormContext>({ errors: {}, pickImage: () => {} });
+const Ctx = createContext<FormContext>({ errors: {}, pageColors: [], pickImage: () => {} });
 
 export function SchemaFormProvider({
   errors,
+  pageColors = [],
   children,
 }: {
   errors: Record<string, string>;
+  pageColors?: readonly string[];
   children: React.ReactNode;
 }) {
-  const [onPick, setOnPick] = useState<((img: PickedImage) => void) | null>(null);
+  const [req, setReq] = useState<PickerRequest | null>(null);
   return (
-    <Ctx.Provider value={{ errors, pickImage: (done) => setOnPick(() => done) }}>
+    <Ctx.Provider
+      value={{
+        errors,
+        pageColors,
+        pickImage: (done, opts) =>
+          setReq({
+            done,
+            kind: opts?.kind ?? "image",
+            replacing: opts?.replacing ?? false,
+            initialTab: opts?.initialTab,
+          }),
+      }}
+    >
       {children}
       <MediaPicker
-        open={onPick !== null}
-        onClose={() => setOnPick(null)}
+        open={req !== null}
+        kind={req?.kind ?? "image"}
+        replacing={req?.replacing ?? false}
+        initialTab={req?.initialTab}
+        onClose={() => setReq(null)}
         onPick={(img) => {
-          onPick?.(img);
-          setOnPick(null);
+          req?.done(img);
+          setReq(null);
         }}
       />
     </Ctx.Provider>
@@ -475,6 +513,7 @@ function StringField({ schema, value, onChange, path, name, label, optional }: F
   const multiline = !!schema.multiline;
   const long = multiline || LONG_TEXT.has(name) || str.length > 90;
   const isImagePath = /image|background|icon|logo/i.test(name) && !!schema.pattern;
+  const isIconPath = /icon/i.test(name);
   const error = errors[path];
   const set = (v: string) => {
     const clean = multiline ? v : v.replace(/\r?\n/g, " ");
@@ -519,8 +558,16 @@ function StringField({ schema, value, onChange, path, name, label, optional }: F
           />
         )}
         {isImagePath && (
-          <Button size="sm" onClick={() => pickImage((img) => set(img.src))}>
-            Choose…
+          <Button
+            size="sm"
+            onClick={() =>
+              pickImage((img) => set(img.src), {
+                kind: isIconPath ? "icon" : "image",
+                replacing: Boolean(str),
+              })
+            }
+          >
+            {isIconPath ? (str ? "Change icon…" : "Choose icon…") : "Choose…"}
           </Button>
         )}
       </div>
@@ -630,16 +677,36 @@ function themePicture(schema: JsonSchema, parent: Obj | undefined, path: string)
 }
 
 function ImageField({ schema, value, onChange, path, name, label, optional, parent }: FieldProps) {
-  const { errors, pickImage } = useContext(Ctx);
+  const { errors, pageColors, pickImage } = useContext(Ctx);
   const id = useId();
   const img = (value && typeof value === "object" ? value : null) as {
     src: string;
     width: number;
     height: number;
     alt?: string;
+    iconColor?: string;
+    iconBgColor?: string;
   } | null;
   const hasError = errorsUnder(errors, path) > 0;
   const theme = themePicture(schema, parent, path);
+  const isLucide = isLucideSrc(img?.src);
+  const lucideEntry = isLucide && img?.src ? lucideEntryFromSrc(img.src) : undefined;
+  const isIcon = /icon/i.test(name) || isLucide;
+
+  const applyPicked = (p: PickedImage) => {
+    const pickedIsLucide = isLucideSrc(p.src);
+    const nextColor = pickedIsLucide ? (img?.iconColor ?? p.iconColor ?? "#1e1e1e") : undefined;
+    const nextBg = pickedIsLucide ? (img?.iconBgColor ?? p.iconBgColor) : undefined;
+    onChange({
+      src: p.src,
+      width: p.width,
+      height: p.height,
+      ...(img?.alt || p.alt ? { alt: img?.alt || p.alt } : {}),
+      ...(nextColor ? { iconColor: nextColor } : {}),
+      ...(nextBg ? { iconBgColor: nextBg } : {}),
+    });
+  };
+
   return (
     <div className={cx("adm-field adm-image", hasError && "adm-field--error")}>
       <span className="adm-label">
@@ -651,20 +718,24 @@ function ImageField({ schema, value, onChange, path, name, label, optional, pare
           {img?.src ? (
             <ImageThumb
               src={img.src}
-              title={img.alt || undefined}
+              title={img.alt || lucideEntry?.label || undefined}
               width={img.width}
               height={img.height}
+              iconColor={img.iconColor}
+              iconBgColor={img.iconBgColor}
             />
           ) : theme ? (
             <ImageThumb src={theme} title={`${label ?? humanize(name)} (theme picture)`} />
           ) : (
-            <span>No image</span>
+            <span>{isIcon ? "No icon" : "No image"}</span>
           )}
         </div>
         <div className="adm-image__info">
           {img?.src ? (
             <code title={img.src}>
-              {img.src.split("/").pop()} · {img.width}×{img.height}
+              {isLucide
+                ? `Lucide · ${lucideEntry?.label ?? img.src.split("/").pop()}`
+                : `${img.src.split("/").pop()} · ${img.width}×${img.height}`}
             </code>
           ) : (
             theme && (
@@ -677,17 +748,23 @@ function ImageField({ schema, value, onChange, path, name, label, optional, pare
             <Button
               size="sm"
               onClick={() =>
-                pickImage((p) =>
-                  onChange({
-                    src: p.src,
-                    width: p.width,
-                    height: p.height,
-                    ...(img?.alt || p.alt ? { alt: img?.alt || p.alt } : {}),
-                  }),
-                )
+                pickImage(applyPicked, {
+                  kind: isIcon ? "icon" : "image",
+                  replacing: Boolean(img?.src || theme),
+                })
               }
             >
-              {img?.src ? "Change image…" : theme ? "Replace image…" : "Choose image…"}
+              {isIcon
+                ? img?.src
+                  ? "Change icon…"
+                  : theme
+                    ? "Replace icon…"
+                    : "Choose icon…"
+                : img?.src
+                  ? "Change image…"
+                  : theme
+                    ? "Replace image…"
+                    : "Choose image…"}
             </Button>
             {optional && img && (
               <Button size="sm" variant="ghost" onClick={() => onChange(undefined)}>
@@ -705,7 +782,8 @@ function ImageField({ schema, value, onChange, path, name, label, optional, pare
           {img && !theme && (
             <>
               <label htmlFor={id} className="adm-sublabel">
-                Alt text (describes the image for screen readers and search engines)
+                Alt text (describes the {isIcon ? "icon" : "image"} for screen readers and search
+                engines)
               </label>
               <input
                 id={id}
@@ -720,11 +798,29 @@ function ImageField({ schema, value, onChange, path, name, label, optional, pare
           )}
         </div>
       </div>
+      {img && isLucide && (
+        <LucideIconColors
+          src={img.src}
+          iconColor={img.iconColor}
+          iconBgColor={img.iconBgColor}
+          pageColors={pageColors}
+          onChange={({ iconColor, iconBgColor }) => {
+            const { iconColor: _c, iconBgColor: _b, ...rest } = img;
+            onChange({
+              ...rest,
+              ...(iconColor ? { iconColor } : {}),
+              ...(iconBgColor ? { iconBgColor } : {}),
+            });
+          }}
+        />
+      )}
       {hasError && (
         <small className="adm-error">
           {img?.src
             ? Object.entries(errors).find(([k]) => k.startsWith(path))?.[1]
-            : "Choose an image"}
+            : isIcon
+              ? "Choose an icon"
+              : "Choose an image"}
         </small>
       )}
     </div>

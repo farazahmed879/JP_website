@@ -414,9 +414,13 @@ export const serviceChallengesSection = z.object({
   eyebrow: z.string(),
   heading: multiline,
   challengesTitle: z.string(),
-  challenges: z.array(z.object({ title: z.string(), text: z.string() })),
+  challenges: z.array(
+    z.object({ icon: imageSchema.optional(), title: z.string(), text: z.string() }),
+  ),
   solutionsTitle: z.string(),
-  solutions: z.array(z.object({ title: z.string(), text: z.string() })),
+  solutions: z.array(
+    z.object({ icon: imageSchema.optional(), title: z.string(), text: z.string() }),
+  ),
   benefitIcon: imageSchema.optional(),
   benefits: z.array(z.object({ title: z.string(), text: z.string() })),
 });
@@ -525,9 +529,13 @@ export const serviceCategoryGradientSection = z.object({
   highlightIcon: imageSchema.optional(),
   highlights: z.array(z.string()),
   challengesTitle: z.string(),
-  challenges: z.array(z.object({ title: z.string(), text: z.string() })),
+  challenges: z.array(
+    z.object({ icon: imageSchema.optional(), title: z.string(), text: z.string() }),
+  ),
   solutionsTitle: z.string(),
-  solutions: z.array(z.object({ title: z.string(), text: z.string() })),
+  solutions: z.array(
+    z.object({ icon: imageSchema.optional(), title: z.string(), text: z.string() }),
+  ),
 });
 
 export const serviceSplitCtaSection = z.object({

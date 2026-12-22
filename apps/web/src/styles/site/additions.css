@@ -596,52 +596,66 @@
   color: var(--jp-cb-accent, #0ca539);
 }
 
-/* Accordion component */
+/* Accordion / FAQ component (single-open, grey background only when open, zero gap) */
 .jp-cb-acc {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0;
   text-align: left;
 }
 .jp-cb-acc-item {
-  border: 1px solid #e2e5e0;
+  border: 1px dashed rgba(30, 30, 30, 0.11);
   border-radius: 12px;
   background: #ffffff;
+  margin: 0;
   overflow: hidden;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
 }
 .jp-cb-acc-item.is-open {
-  border-color: #0ca539;
+  background: #f3f3f3;
+  border-color: transparent;
 }
 .jp-cb-acc-head {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 16px 20px;
+  gap: 16px;
+  padding: 20px 24px;
   border: 0;
   background: transparent;
-  color: #161816;
+  color: #1e1e1e;
   font:
-    600 17px/1.35 var(--font-plex),
+    700 18px/1.35 var(--font-plex),
     sans-serif;
   text-align: left;
   cursor: pointer;
 }
+.jp-cb-acc-item.is-open .jp-cb-acc-head {
+  padding-bottom: 12px;
+}
 .jp-cb-acc-icon {
-  font-size: 20px;
-  color: #0ca539;
+  flex: none;
+  display: inline-flex;
+  color: #1e1e1e;
   line-height: 1;
+  transition: transform 0.2s ease;
+  transform: rotate(180deg);
+}
+.jp-cb-acc-item.is-open .jp-cb-acc-icon {
+  transform: rotate(0deg);
 }
 .jp-cb-acc-body {
-  padding: 0 20px 18px;
+  padding: 0 24px 22px;
 }
 .jp-cb-acc-body p {
   margin: 0;
-  font-size: 15.5px;
-  line-height: 1.6;
-  color: #494949;
+  font-size: 16.5px;
+  line-height: 1.5;
+  color: rgba(30, 30, 30, 0.72);
 }
 
 /* Card, Callout, Badge, Stats, Divider, Spacer */
@@ -927,47 +941,91 @@
   color: #2b2b2b;
 }
 
-/* Service variant of ProductNav (Figma rounded light sticky anchor tabs) */
-.jp-svc-nav {
-  background: #f5f5f5;
-  border-radius: 0 0 24px 24px;
-  box-shadow: 0 8px 18px rgba(30, 30, 30, 0.08);
+/* Service variant of ProductNav (1920px grid with 224px side padding, sticky, flush, single-line tabs) */
+.jp-sec-wrap:has(> .jp-svc-nav) {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: 0;
   padding: 0;
-  position: relative;
-  z-index: 4;
 }
 
-.jp-svc-nav nav ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+.jp-svc-nav {
+  width: 100%;
+  background: #f5f5f5;
+  border-radius: 0;
+  box-shadow: 0 6px 18px rgba(30, 30, 30, 0.08);
+  margin: 0;
+  padding: 0;
+  position: relative;
+  font-family: "IBM Plex Sans", sans-serif;
+}
+
+.jp-svc-nav__inner {
+  width: 100%;
+  max-width: 1920px;
+  margin: 0 auto;
+  padding-inline: clamp(0px, calc((100% - 1472px) / 2), 224px);
+}
+
+.jp-svc-nav nav {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.jp-svc-nav__list {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: space-between;
+  width: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.jp-svc-nav nav ul li {
+.jp-svc-nav__list::-webkit-scrollbar {
+  display: none;
+}
+
+.jp-svc-nav__item {
+  flex: 1 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px 12px;
+  min-height: 56px;
+  padding: 16px 20px;
   margin: 0;
+  background: transparent;
   text-align: center;
   font-size: 16px;
   font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
   color: #1e1e1e;
   cursor: pointer;
   transition: background 0.18s ease;
 }
 
-.jp-svc-nav nav ul li:hover {
+.jp-svc-nav__item span {
+  display: inline-block;
+  white-space: nowrap;
+  background: transparent;
+  color: inherit;
+}
+
+.jp-svc-nav__item:hover {
   background: rgba(30, 30, 30, 0.05);
 }
 
-.jp-svc-nav nav ul li.active {
+.jp-svc-nav__item.active {
   background: #1e1e1e;
 }
 
-.jp-svc-nav nav ul li.active span {
+.jp-svc-nav__item.active span {
   background: linear-gradient(90deg, #7eba28 0%, #0ca539 80%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -975,9 +1033,32 @@
   font-weight: 700;
 }
 
+@media (max-width: 1280px) {
+  .jp-svc-nav__inner {
+    padding-inline: 0;
+  }
+  .jp-svc-nav__item {
+    padding: 14px 14px;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 767px) {
+  .jp-svc-nav__inner {
+    padding-inline: 0;
+  }
+  .jp-svc-nav__item {
+    flex: 0 0 auto;
+    min-height: 48px;
+    padding: 12px 14px;
+    font-size: 14px;
+  }
+}
+
 /* Shared section typography for Individual Service Page */
 .jp-svc-sec {
   padding: 72px 0;
+  scroll-margin-top: 64px;
   font-family: "IBM Plex Sans", sans-serif;
   color: #1e1e1e;
 }
@@ -1177,12 +1258,54 @@
 }
 
 .jp-svc-chal__list {
-  list-style: disc;
+  list-style: none !important;
   margin: 0;
-  padding-left: 18px;
+  padding-left: 0;
   display: flex;
   flex-direction: column;
   gap: 18px;
+}
+
+.jp-svc-chal__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  list-style: none !important;
+}
+
+.jp-svc-chal__bullet {
+  flex: none;
+  min-width: 12px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #1e1e1e;
+}
+
+.jp-svc-chal__dot {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.jp-svc-chal__bulletimg {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  display: block;
+}
+
+.jp-svc-chal__bulletimg.jp-lucide-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.jp-svc-chal__copy {
+  flex: 1;
+  min-width: 0;
 }
 
 .jp-svc-chal__list li strong {
@@ -1250,6 +1373,7 @@
 /* Core Capabilities Blue Gradient Section */
 .jp-svc-cap-wrap {
   padding: 16px 0;
+  scroll-margin-top: 64px;
   font-family: "IBM Plex Sans", sans-serif;
 }
 
@@ -1446,6 +1570,12 @@
   color: #1e1e1e;
 }
 
+.jp-svc-proc__timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
 .jp-svc-proc__steps {
   position: relative;
   list-style: none;
@@ -1462,7 +1592,12 @@
   left: 27px;
   top: 28px;
   bottom: 28px;
-  border-left: 2px dashed rgba(30, 30, 30, 0.28);
+  border-left: 2px dashed rgba(30, 30, 30, 0.34);
+  pointer-events: none;
+}
+
+.jp-svc-proc__timeline--has-cta .jp-svc-proc__steps::before {
+  bottom: 0;
 }
 
 .jp-svc-proc__step {
@@ -1486,7 +1621,8 @@
   justify-content: center;
 }
 
-.jp-svc-proc__stepicon img {
+.jp-svc-proc__stepicon img,
+.jp-svc-proc__stepicon .jp-lucide-icon {
   width: 28px;
   height: 28px;
   object-fit: contain;
@@ -1508,7 +1644,36 @@
 }
 
 .jp-svc-proc__cta {
+  position: relative;
+  display: flex;
+  align-items: center;
   padding-left: 80px;
+}
+
+.jp-svc-proc__timeline--has-cta .jp-svc-proc__cta::before {
+  content: "";
+  position: absolute;
+  left: 27px;
+  top: -32px;
+  bottom: calc(50% - 1px);
+  width: 31px;
+  border-left: 2px dashed rgba(30, 30, 30, 0.34);
+  border-bottom: 2px dashed rgba(30, 30, 30, 0.34);
+  border-bottom-left-radius: 14px;
+  pointer-events: none;
+}
+
+.jp-svc-proc__timeline--has-cta .jp-svc-proc__cta::after {
+  content: "";
+  position: absolute;
+  left: 55px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #5e5e5e;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
 .jp-svc-proc__btn {
@@ -1544,19 +1709,28 @@
   display: block;
 }
 
-/* FAQs Accordion */
+/* FAQs Accordion (single-open, grey background only on opened FAQ, zero gap between items) */
 .jp-svc-faqs__list {
   margin-top: 36px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0;
 }
 
 .jp-svc-faq {
-  background: #f5f5f5;
+  background: #ffffff;
+  border: 1px dashed rgba(30, 30, 30, 0.11);
   border-radius: 12px;
+  margin: 0;
   overflow: hidden;
-  transition: background 0.15s ease;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.jp-svc-faq.is-open {
+  background: #f3f3f3;
+  border-color: transparent;
 }
 
 .jp-svc-faq__head {
@@ -1571,6 +1745,10 @@
   text-align: left;
   cursor: pointer;
   color: #1e1e1e;
+}
+
+.jp-svc-faq.is-open .jp-svc-faq__head {
+  padding-bottom: 14px;
 }
 
 .jp-svc-faq__q {
@@ -1593,14 +1771,14 @@
 }
 
 .jp-svc-faq__body {
-  padding: 0 26px 24px;
+  padding: 0 26px 26px;
 }
 
 .jp-svc-faq__a {
   margin: 0;
   font-size: 18px;
   line-height: 1.48;
-  color: rgba(30, 30, 30, 0.8);
+  color: rgba(30, 30, 30, 0.72);
 }
 
 .jp-svc-faqs__empty {
@@ -1667,9 +1845,6 @@
   }
   .jp-svc-proc__left {
     padding: 32px 24px;
-  }
-  .jp-svc-proc__cta {
-    padding-left: 0;
   }
 }
 
@@ -2044,12 +2219,16 @@
 }
 
 .jp-cat-grad__list {
-  list-style: disc;
+  list-style: none !important;
   margin: 0;
-  padding-left: 20px;
+  padding-left: 0;
   display: flex;
   flex-direction: column;
   gap: 18px;
+}
+
+.jp-cat-grad__list .jp-svc-chal__bullet {
+  height: 25px;
 }
 
 .jp-cat-grad__list li strong {
@@ -2524,4 +2703,39 @@
   .jp-cat-strat__form {
     flex-direction: column;
   }
+}
+
+/* ==========================================================================
+   Lucide React Library Icons (editable outline/stroke & background colors)
+   ========================================================================== */
+.jp-lucide-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  color: #1e1e1e;
+  line-height: 1;
+  box-sizing: border-box;
+  vertical-align: middle;
+}
+
+.jp-lucide-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  flex: none;
+}
+
+.jp-lucide-icon--boxed {
+  padding: 20%;
+  border-radius: 10px;
+}
+
+.jp-svc-why__icon.jp-lucide-icon {
+  width: 40px;
+  height: 40px;
+  max-width: none;
+  max-height: none;
 }

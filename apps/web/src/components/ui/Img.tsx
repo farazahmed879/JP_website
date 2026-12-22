@@ -1,6 +1,7 @@
 import type { ImageAsset } from "@jp/schemas";
 import { getImageProps } from "next/image";
-import type { ImgHTMLAttributes } from "react";
+import type { HTMLAttributes, ImgHTMLAttributes } from "react";
+import { isLucideSrc, LucideIconView } from "./LucideIcon";
 
 type ImgProps = Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "width" | "height"> & {
   image: ImageAsset;
@@ -17,11 +18,58 @@ type ImgProps = Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "width" | "hei
 /**
  * <img> with Next.js image optimisation (AVIF/WebP, 1x/2x srcset, lazy loading) but without the
  * extra inline styles of next/image, so the theme CSS sees exactly the element the live site had.
- * SVGs are served as-is.
+ * SVGs are served as-is, and Lucide React library icons (`/lucide/*.svg`) render natively as inline
+ * vector components with editable outline and background colors.
  */
 export function Img({ image, size = false, eager = false, alt, ...rest }: ImgProps) {
   const altText = alt ?? image.alt ?? "";
   const dims = size === true ? { width: image.width, height: image.height } : size || {};
+
+  if (isLucideSrc(image.src)) {
+    const {
+      className,
+      style,
+      id,
+      title,
+      role,
+      tabIndex,
+      // Omit <img>-only props so React DOM never warns on <span>.
+      crossOrigin: _co,
+      decoding: _dec,
+      fetchPriority: _fp,
+      loading: _ld,
+      referrerPolicy: _rp,
+      sizes: _sz,
+      srcSet: _ss,
+      useMap: _um,
+      onLoad: _ol,
+      onError: _oe,
+      ...extraAttrs
+    } = rest;
+    const explicitSize =
+      typeof dims.width === "number"
+        ? dims.width
+        : typeof dims.height === "number"
+          ? dims.height
+          : undefined;
+
+    return (
+      <LucideIconView
+        {...(extraAttrs as HTMLAttributes<HTMLSpanElement>)}
+        id={id}
+        title={title}
+        role={role}
+        tabIndex={tabIndex}
+        src={image.src}
+        alt={altText}
+        color={image.iconColor}
+        bgColor={image.iconBgColor}
+        size={explicitSize}
+        className={className}
+        style={style}
+      />
+    );
+  }
 
   if (image.src.endsWith(".svg")) {
     // eslint-disable-next-line @next/next/no-img-element -- SVGs need no optimisation

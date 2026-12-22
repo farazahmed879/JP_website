@@ -13,6 +13,7 @@ import type {
 } from "@jp/schemas";
 import { useMemo, useState } from "react";
 import { isGroupObjectId } from "@/components/sections/responsiveCss";
+import { isLucideSrc, LucideIconView } from "@/components/ui/LucideIcon";
 import { cx } from "@/lib/cx";
 import { BREAKPOINT_LABELS, type ResponsiveBreakpoint } from "../devicePresets";
 import { Icon } from "../icons";
@@ -1334,8 +1335,17 @@ export function RightInspector({
                       aria-label={`Change icon for pillar ${i + 1}`}
                     >
                       {pillar.icon?.src ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- local pillar icon thumbnail
-                        <img src={pillar.icon.src} alt="" />
+                        isLucideSrc(pillar.icon.src) ? (
+                          <LucideIconView
+                            src={pillar.icon.src}
+                            color={pillar.icon.iconColor || "#1e1e1e"}
+                            bgColor={pillar.icon.iconBgColor}
+                            size={20}
+                          />
+                        ) : (
+                          // eslint-disable-next-line @next/next/no-img-element -- local pillar icon thumbnail
+                          <img src={pillar.icon.src} alt="" />
+                        )
                       ) : (
                         <span>+</span>
                       )}
@@ -2593,6 +2603,7 @@ export function RightInspector({
 
       <MediaPicker
         open={ogPickerOpen}
+        replacing={Boolean(seoOg)}
         onClose={() => setOgPickerOpen(false)}
         onPick={(img) => {
           updateSeoField("ogImage", img.src);

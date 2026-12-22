@@ -276,7 +276,24 @@ function CustomAccordionView({
             >
               <span>{row.title}</span>
               <span className="jp-cb-acc-icon" aria-hidden="true">
-                {isOpen ? "−" : "+"}
+                <svg viewBox="0 0 20 20" width="20" height="20" fill="none">
+                  <rect
+                    x="1.5"
+                    y="1.5"
+                    width="17"
+                    height="17"
+                    rx="4"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                  <path
+                    d="M10 13.75V6.25M6.75 9.5L10 6.25l3.25 3.25"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </span>
             </button>
             {isOpen && (

@@ -14,6 +14,7 @@ import type {
   CustomTextLevel,
 } from "@jp/schemas";
 import { useState } from "react";
+import { isLucideSrc } from "@/components/ui/LucideIcon";
 import { cx } from "@/lib/cx";
 import { ImageThumb } from "../ImageThumb";
 import { MediaPicker } from "../MediaPicker";
@@ -21,6 +22,7 @@ import { Button } from "../ui";
 import { makeComponentId } from "./componentCatalog";
 import { FigmaColorControl } from "./FigmaColorControl";
 import { ImageFrameControl } from "./ImageFrameControl";
+import { LucideIconColors } from "./LucideIconColors";
 
 const SHADOW_OPTIONS: readonly { value: CustomShadow; label: string }[] = [
   { value: "none", label: "None" },
@@ -220,12 +222,45 @@ export function CustomItemInspector({
             <div className="adm-ri__cardbody">
               <div className="adm-ri__ogbox">
                 <div className="adm-ri__ogthumb">
-                  <ImageThumb src={item.image.src} title={item.alt || "Image"} />
+                  <ImageThumb
+                    src={item.image.src}
+                    title={item.alt || "Image"}
+                    iconColor={item.image.iconColor}
+                    iconBgColor={item.image.iconBgColor}
+                  />
                 </div>
                 <Button size="sm" onClick={() => setMediaOpen(true)}>
-                  Choose image…
+                  {isLucideSrc(item.image.src)
+                    ? "Change icon…"
+                    : item.image.src
+                      ? "Change image…"
+                      : "Choose image…"}
                 </Button>
               </div>
+
+              {isLucideSrc(item.image.src) && (
+                <LucideIconColors
+                  src={item.image.src}
+                  iconColor={item.image.iconColor}
+                  iconBgColor={item.image.iconBgColor}
+                  pageColors={pageColors}
+                  disabled={disabled}
+                  onChange={({ iconColor, iconBgColor }, coalesce) => {
+                    const { iconColor: _c, iconBgColor: _b, ...rest } = item.image;
+                    onChange(
+                      {
+                        ...item,
+                        image: {
+                          ...rest,
+                          ...(iconColor ? { iconColor } : {}),
+                          ...(iconBgColor ? { iconBgColor } : {}),
+                        },
+                      },
+                      coalesce,
+                    );
+                  }}
+                />
+              )}
 
               <div className="adm-field">
                 <label>Alt Text</label>
@@ -473,11 +508,27 @@ export function CustomItemInspector({
 
           <MediaPicker
             open={mediaOpen}
+            kind={isLucideSrc(item.image.src) ? "icon" : "image"}
+            replacing={Boolean(item.image.src)}
             onClose={() => setMediaOpen(false)}
             onPick={(img) => {
+              const pickedIsLucide = isLucideSrc(img.src);
+              const nextColor = pickedIsLucide
+                ? (item.image.iconColor ?? img.iconColor ?? "#1e1e1e")
+                : undefined;
+              const nextBg = pickedIsLucide
+                ? (item.image.iconBgColor ?? img.iconBgColor)
+                : undefined;
               onChange({
                 ...item,
-                image: { src: img.src, width: img.width, height: img.height, alt: img.alt },
+                image: {
+                  src: img.src,
+                  width: img.width,
+                  height: img.height,
+                  ...(img.alt ? { alt: img.alt } : {}),
+                  ...(nextColor ? { iconColor: nextColor } : {}),
+                  ...(nextBg ? { iconBgColor: nextBg } : {}),
+                },
                 alt: item.alt || img.alt || "",
               });
               setMediaOpen(false);
@@ -1039,12 +1090,21 @@ export function CustomItemInspector({
               <div className="adm-ri__ogbox">
                 {item.image && (
                   <div className="adm-ri__ogthumb">
-                    <ImageThumb src={item.image.src} title={item.title} />
+                    <ImageThumb
+                      src={item.image.src}
+                      title={item.title}
+                      iconColor={item.image.iconColor}
+                      iconBgColor={item.image.iconBgColor}
+                    />
                   </div>
                 )}
                 <div className="adm-inline">
                   <Button size="sm" onClick={() => setMediaOpen(true)}>
-                    {item.image ? "Change image…" : "Add image…"}
+                    {item.image
+                      ? isLucideSrc(item.image.src)
+                        ? "Change icon…"
+                        : "Change image…"
+                      : "Add image…"}
                   </Button>
                   {item.image && (
                     <Button
@@ -1057,6 +1117,30 @@ export function CustomItemInspector({
                   )}
                 </div>
               </div>
+              {item.image && isLucideSrc(item.image.src) && (
+                <LucideIconColors
+                  src={item.image.src}
+                  iconColor={item.image.iconColor}
+                  iconBgColor={item.image.iconBgColor}
+                  pageColors={pageColors}
+                  disabled={disabled}
+                  onChange={({ iconColor, iconBgColor }, coalesce) => {
+                    if (!item.image) return;
+                    const { iconColor: _c, iconBgColor: _b, ...rest } = item.image;
+                    onChange(
+                      {
+                        ...item,
+                        image: {
+                          ...rest,
+                          ...(iconColor ? { iconColor } : {}),
+                          ...(iconBgColor ? { iconBgColor } : {}),
+                        },
+                      },
+                      coalesce,
+                    );
+                  }}
+                />
+              )}
               {item.image && (
                 <ImageFrameControl
                   value={{
@@ -1111,11 +1195,27 @@ export function CustomItemInspector({
 
           <MediaPicker
             open={mediaOpen}
+            kind={item.image && isLucideSrc(item.image.src) ? "icon" : "image"}
+            replacing={Boolean(item.image?.src)}
             onClose={() => setMediaOpen(false)}
             onPick={(img) => {
+              const pickedIsLucide = isLucideSrc(img.src);
+              const nextColor = pickedIsLucide
+                ? (item.image?.iconColor ?? img.iconColor ?? "#1e1e1e")
+                : undefined;
+              const nextBg = pickedIsLucide
+                ? (item.image?.iconBgColor ?? img.iconBgColor)
+                : undefined;
               onChange({
                 ...item,
-                image: { src: img.src, width: img.width, height: img.height, alt: img.alt },
+                image: {
+                  src: img.src,
+                  width: img.width,
+                  height: img.height,
+                  ...(img.alt ? { alt: img.alt } : {}),
+                  ...(nextColor ? { iconColor: nextColor } : {}),
+                  ...(nextBg ? { iconBgColor: nextBg } : {}),
+                },
               });
               setMediaOpen(false);
             }}

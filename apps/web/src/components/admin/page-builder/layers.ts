@@ -2196,13 +2196,45 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
         fieldKeys: ["benefitIcon"],
       });
       asArray(section.challenges).forEach((c, i) => {
-        push(`challenge-${i}`, "CARD", `Challenge ${i + 1}`, cleanText(c.title), {
-          arrayItem: { prop: "challenges", index: i, subKeys: ["title", "text"] },
+        const n = i + 1;
+        push(`challenge-${i}`, "CARD", `Challenge ${n}`, cleanText(c.title), {
+          arrayItem: { prop: "challenges", index: i, subKeys: ["icon", "title", "text"] },
+        });
+        push(
+          `challenge-${i}-icon`,
+          "IMG",
+          `Challenge ${n} Bullet Icon`,
+          fileLabel(c.icon, "Bullet Dot"),
+          {
+            arrayItem: { prop: "challenges", index: i, subKeys: ["icon"] },
+          },
+        );
+        push(`challenge-${i}-title`, "H2", `Challenge ${n} Title`, cleanText(c.title), {
+          arrayItem: { prop: "challenges", index: i, subKeys: ["title"] },
+        });
+        push(`challenge-${i}-text`, "B1", `Challenge ${n} Description`, cleanText(c.text), {
+          arrayItem: { prop: "challenges", index: i, subKeys: ["text"] },
         });
       });
       asArray(section.solutions).forEach((s, i) => {
-        push(`solution-${i}`, "CARD", `Solution ${i + 1}`, cleanText(s.title), {
-          arrayItem: { prop: "solutions", index: i, subKeys: ["title", "text"] },
+        const n = i + 1;
+        push(`solution-${i}`, "CARD", `Solution ${n}`, cleanText(s.title), {
+          arrayItem: { prop: "solutions", index: i, subKeys: ["icon", "title", "text"] },
+        });
+        push(
+          `solution-${i}-icon`,
+          "IMG",
+          `Solution ${n} Bullet Icon`,
+          fileLabel(s.icon, "Bullet Dot"),
+          {
+            arrayItem: { prop: "solutions", index: i, subKeys: ["icon"] },
+          },
+        );
+        push(`solution-${i}-title`, "H2", `Solution ${n} Title`, cleanText(s.title), {
+          arrayItem: { prop: "solutions", index: i, subKeys: ["title"] },
+        });
+        push(`solution-${i}-text`, "B1", `Solution ${n} Description`, cleanText(s.text), {
+          arrayItem: { prop: "solutions", index: i, subKeys: ["text"] },
         });
       });
       asArray(section.benefits).forEach((b, i) => {
@@ -2343,13 +2375,45 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
         fieldKeys: ["solutionsTitle"],
       });
       asArray(section.challenges).forEach((c, i) => {
-        push(`challenge-${i}`, "CARD", `Challenge ${i + 1}`, cleanText(c.title), {
-          arrayItem: { prop: "challenges", index: i, subKeys: ["title", "text"] },
+        const n = i + 1;
+        push(`challenge-${i}`, "CARD", `Challenge ${n}`, cleanText(c.title), {
+          arrayItem: { prop: "challenges", index: i, subKeys: ["icon", "title", "text"] },
+        });
+        push(
+          `challenge-${i}-icon`,
+          "IMG",
+          `Challenge ${n} Bullet Icon`,
+          fileLabel(c.icon, "Bullet Dot"),
+          {
+            arrayItem: { prop: "challenges", index: i, subKeys: ["icon"] },
+          },
+        );
+        push(`challenge-${i}-title`, "H2", `Challenge ${n} Title`, cleanText(c.title), {
+          arrayItem: { prop: "challenges", index: i, subKeys: ["title"] },
+        });
+        push(`challenge-${i}-text`, "B1", `Challenge ${n} Description`, cleanText(c.text), {
+          arrayItem: { prop: "challenges", index: i, subKeys: ["text"] },
         });
       });
       asArray(section.solutions).forEach((s, i) => {
-        push(`solution-${i}`, "CARD", `Solution ${i + 1}`, cleanText(s.title), {
-          arrayItem: { prop: "solutions", index: i, subKeys: ["title", "text"] },
+        const n = i + 1;
+        push(`solution-${i}`, "CARD", `Solution ${n}`, cleanText(s.title), {
+          arrayItem: { prop: "solutions", index: i, subKeys: ["icon", "title", "text"] },
+        });
+        push(
+          `solution-${i}-icon`,
+          "IMG",
+          `Solution ${n} Bullet Icon`,
+          fileLabel(s.icon, "Bullet Dot"),
+          {
+            arrayItem: { prop: "solutions", index: i, subKeys: ["icon"] },
+          },
+        );
+        push(`solution-${i}-title`, "H2", `Solution ${n} Title`, cleanText(s.title), {
+          arrayItem: { prop: "solutions", index: i, subKeys: ["title"] },
+        });
+        push(`solution-${i}-text`, "B1", `Solution ${n} Description`, cleanText(s.text), {
+          arrayItem: { prop: "solutions", index: i, subKeys: ["text"] },
         });
       });
       break;
@@ -3454,14 +3518,42 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
       pushGroup({
         prop: "challenges",
         label: "Challenges",
-        items: challenges.map((item, i) => ({
-          objectId: `challenge-${i}`,
-          index: i,
-          label: `Challenge ${i + 1}`,
-          preview: cleanText(item.title, `Challenge ${i + 1}`),
-          hasDomObject: true,
-          binding: { arrayItem: { prop: "challenges", index: i, subKeys: ["title", "text"] } },
-        })),
+        items: challenges.map((item, i) => {
+          const n = i + 1;
+          return {
+            objectId: `challenge-${i}`,
+            index: i,
+            label: `Challenge ${n}`,
+            preview: cleanText(item.title, `Challenge ${n}`),
+            hasDomObject: true,
+            binding: {
+              arrayItem: { prop: "challenges", index: i, subKeys: ["icon", "title", "text"] },
+            },
+            children: [
+              {
+                objectId: `challenge-${i}-icon`,
+                tag: "IMG",
+                label: `Challenge ${n} Bullet Icon`,
+                preview: fileLabel(item.icon, "Bullet Dot"),
+                binding: { arrayItem: { prop: "challenges", index: i, subKeys: ["icon"] } },
+              },
+              {
+                objectId: `challenge-${i}-title`,
+                tag: "H2",
+                label: `Challenge ${n} Title`,
+                preview: cleanText(item.title),
+                binding: { arrayItem: { prop: "challenges", index: i, subKeys: ["title"] } },
+              },
+              {
+                objectId: `challenge-${i}-text`,
+                tag: "B1",
+                label: `Challenge ${n} Description`,
+                preview: cleanText(item.text),
+                binding: { arrayItem: { prop: "challenges", index: i, subKeys: ["text"] } },
+              },
+            ],
+          };
+        }),
         createItem: (idx) => ({
           title: `Challenge ${idx + 1}`,
           text: "Describe the key business or technical bottleneck.",
@@ -3471,14 +3563,42 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
       pushGroup({
         prop: "solutions",
         label: "Solutions",
-        items: solutions.map((item, i) => ({
-          objectId: `solution-${i}`,
-          index: i,
-          label: `Solution ${i + 1}`,
-          preview: cleanText(item.title, `Solution ${i + 1}`),
-          hasDomObject: true,
-          binding: { arrayItem: { prop: "solutions", index: i, subKeys: ["title", "text"] } },
-        })),
+        items: solutions.map((item, i) => {
+          const n = i + 1;
+          return {
+            objectId: `solution-${i}`,
+            index: i,
+            label: `Solution ${n}`,
+            preview: cleanText(item.title, `Solution ${n}`),
+            hasDomObject: true,
+            binding: {
+              arrayItem: { prop: "solutions", index: i, subKeys: ["icon", "title", "text"] },
+            },
+            children: [
+              {
+                objectId: `solution-${i}-icon`,
+                tag: "IMG",
+                label: `Solution ${n} Bullet Icon`,
+                preview: fileLabel(item.icon, "Bullet Dot"),
+                binding: { arrayItem: { prop: "solutions", index: i, subKeys: ["icon"] } },
+              },
+              {
+                objectId: `solution-${i}-title`,
+                tag: "H2",
+                label: `Solution ${n} Title`,
+                preview: cleanText(item.title),
+                binding: { arrayItem: { prop: "solutions", index: i, subKeys: ["title"] } },
+              },
+              {
+                objectId: `solution-${i}-text`,
+                tag: "B1",
+                label: `Solution ${n} Description`,
+                preview: cleanText(item.text),
+                binding: { arrayItem: { prop: "solutions", index: i, subKeys: ["text"] } },
+              },
+            ],
+          };
+        }),
         createItem: (idx) => ({
           title: `Solution ${idx + 1}`,
           text: "Describe how Jami Partners solves this challenge.",
@@ -3780,14 +3900,42 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
       pushGroup({
         prop: "challenges",
         label: "Challenges",
-        items: challenges.map((c, i) => ({
-          objectId: `challenge-${i}`,
-          index: i,
-          label: `Challenge ${i + 1}`,
-          preview: cleanText(c.title, `Challenge ${i + 1}`),
-          hasDomObject: true,
-          binding: { arrayItem: { prop: "challenges", index: i, subKeys: ["title", "text"] } },
-        })),
+        items: challenges.map((c, i) => {
+          const n = i + 1;
+          return {
+            objectId: `challenge-${i}`,
+            index: i,
+            label: `Challenge ${n}`,
+            preview: cleanText(c.title, `Challenge ${n}`),
+            hasDomObject: true,
+            binding: {
+              arrayItem: { prop: "challenges", index: i, subKeys: ["icon", "title", "text"] },
+            },
+            children: [
+              {
+                objectId: `challenge-${i}-icon`,
+                tag: "IMG",
+                label: `Challenge ${n} Bullet Icon`,
+                preview: fileLabel(c.icon, "Bullet Dot"),
+                binding: { arrayItem: { prop: "challenges", index: i, subKeys: ["icon"] } },
+              },
+              {
+                objectId: `challenge-${i}-title`,
+                tag: "H2",
+                label: `Challenge ${n} Title`,
+                preview: cleanText(c.title),
+                binding: { arrayItem: { prop: "challenges", index: i, subKeys: ["title"] } },
+              },
+              {
+                objectId: `challenge-${i}-text`,
+                tag: "B1",
+                label: `Challenge ${n} Description`,
+                preview: cleanText(c.text),
+                binding: { arrayItem: { prop: "challenges", index: i, subKeys: ["text"] } },
+              },
+            ],
+          };
+        }),
         createItem: (idx) => ({
           title: `Challenge ${idx + 1}`,
           text: "Describe the key business or technology bottleneck.",
@@ -3797,14 +3945,42 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
       pushGroup({
         prop: "solutions",
         label: "Solutions",
-        items: solutions.map((s, i) => ({
-          objectId: `solution-${i}`,
-          index: i,
-          label: `Solution ${i + 1}`,
-          preview: cleanText(s.title, `Solution ${i + 1}`),
-          hasDomObject: true,
-          binding: { arrayItem: { prop: "solutions", index: i, subKeys: ["title", "text"] } },
-        })),
+        items: solutions.map((s, i) => {
+          const n = i + 1;
+          return {
+            objectId: `solution-${i}`,
+            index: i,
+            label: `Solution ${n}`,
+            preview: cleanText(s.title, `Solution ${n}`),
+            hasDomObject: true,
+            binding: {
+              arrayItem: { prop: "solutions", index: i, subKeys: ["icon", "title", "text"] },
+            },
+            children: [
+              {
+                objectId: `solution-${i}-icon`,
+                tag: "IMG",
+                label: `Solution ${n} Bullet Icon`,
+                preview: fileLabel(s.icon, "Bullet Dot"),
+                binding: { arrayItem: { prop: "solutions", index: i, subKeys: ["icon"] } },
+              },
+              {
+                objectId: `solution-${i}-title`,
+                tag: "H2",
+                label: `Solution ${n} Title`,
+                preview: cleanText(s.title),
+                binding: { arrayItem: { prop: "solutions", index: i, subKeys: ["title"] } },
+              },
+              {
+                objectId: `solution-${i}-text`,
+                tag: "B1",
+                label: `Solution ${n} Description`,
+                preview: cleanText(s.text),
+                binding: { arrayItem: { prop: "solutions", index: i, subKeys: ["text"] } },
+              },
+            ],
+          };
+        }),
         createItem: (idx) => ({
           title: `Solution ${idx + 1}`,
           text: "Describe how Jami Partners solves this challenge.",

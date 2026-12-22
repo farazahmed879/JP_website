@@ -2,8 +2,9 @@
 
 import type { ImageAsset } from "@jp/schemas";
 import { useState } from "react";
+import { isLucideSrc, lucideEntryFromSrc, LucideIconView } from "@/components/ui/LucideIcon";
 import { cx } from "@/lib/cx";
-import { MediaPicker } from "../MediaPicker";
+import { MediaPicker, type MediaPickerTab } from "../MediaPicker";
 
 export type ServiceIconPreset = {
   label: string;
@@ -109,22 +110,59 @@ export function ServiceIconPicker({
   disabled?: boolean;
   onChange: (next: ImageAsset) => void;
 }) {
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerTab, setPickerTab] = useState<MediaPickerTab | null>(null);
   const currentSrc = value?.src ?? "";
+  const isLucide = isLucideSrc(currentSrc);
+  const activeLucide = isLucide ? lucideEntryFromSrc(currentSrc) : undefined;
 
   return (
     <div className="adm-ri__iconpicker">
       <div className="adm-ri__ctrlhead">
         <span className="adm-ri__ctrllabel">Pillar Icon Library</span>
-        <button
-          type="button"
-          className="adm-ri__clearbtn"
-          disabled={disabled}
-          onClick={() => setPickerOpen(true)}
-        >
-          Upload / Browse…
-        </button>
+        <div className="adm-ri__iconacts">
+          <button
+            type="button"
+            className="adm-ri__clearbtn"
+            disabled={disabled}
+            onClick={() => setPickerTab("lucide")}
+            title="Browse Lucide React icon library"
+          >
+            Add from library
+          </button>
+          <button
+            type="button"
+            className="adm-ri__clearbtn"
+            disabled={disabled}
+            onClick={() => setPickerTab("library")}
+            title="Upload or browse custom icons"
+          >
+            {currentSrc ? "Change icon…" : "Upload…"}
+          </button>
+        </div>
       </div>
+
+      {isLucide && (
+        <div className="adm-ri__lucide-active">
+          <LucideIconView
+            src={currentSrc}
+            color={value?.iconColor || "#1e1e1e"}
+            bgColor={value?.iconBgColor}
+            size={28}
+          />
+          <div className="adm-ri__lucide-active-meta">
+            <strong>{activeLucide?.label ?? "Library Icon"}</strong>
+            <span>Lucide React library icon</span>
+          </div>
+          <button
+            type="button"
+            className="adm-ri__crumb-btn"
+            disabled={disabled}
+            onClick={() => setPickerTab("lucide")}
+          >
+            Swap
+          </button>
+        </div>
+      )}
 
       <div className="adm-ri__icongrid" role="radiogroup" aria-label="Pillar icon presets">
         {SERVICE_ICON_PRESETS.map((preset) => {
@@ -156,16 +194,26 @@ export function ServiceIconPicker({
       </div>
 
       <MediaPicker
-        open={pickerOpen}
-        onClose={() => setPickerOpen(false)}
+        open={pickerTab !== null}
+        kind="icon"
+        replacing={Boolean(currentSrc)}
+        initialTab={pickerTab ?? "library"}
+        onClose={() => setPickerTab(null)}
         onPick={(picked) => {
+          const pickedIsLucide = isLucideSrc(picked.src);
+          const nextColor = pickedIsLucide
+            ? (value?.iconColor ?? picked.iconColor ?? "#1e1e1e")
+            : undefined;
+          const nextBg = pickedIsLucide ? (value?.iconBgColor ?? picked.iconBgColor) : undefined;
           onChange({
             src: picked.src,
             width: picked.width,
             height: picked.height,
             ...(value?.alt || picked.alt ? { alt: value?.alt || picked.alt } : {}),
+            ...(nextColor ? { iconColor: nextColor } : {}),
+            ...(nextBg ? { iconBgColor: nextBg } : {}),
           });
-          setPickerOpen(false);
+          setPickerTab(null);
         }}
       />
     </div>
