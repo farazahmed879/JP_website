@@ -60,7 +60,8 @@ const STYLE_FIELD_KEYS = new Set([
   "bold",
 ]);
 
-const SKIP_SECTION_KEYS = new Set(["id", "type", "hidden", "componentStyles"]);
+/** Internal section fields that are not edited as form fields in the inspector. */
+const SKIP_SECTION_KEYS = new Set(["id", "type", "hidden", "componentStyles", "templateName"]);
 
 const TYPOGRAPHY_HEADINGS: readonly { value: ComponentTypography; label: string }[] = [
   { value: "Display", label: "Display" },
