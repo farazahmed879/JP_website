@@ -32,6 +32,16 @@ import {
   ProductStats,
   Purpose,
 } from "./Products";
+import {
+  ServiceBestPractices,
+  ServiceCapabilities,
+  ServiceChallenges,
+  ServiceCtaBanner,
+  ServiceFaqs,
+  ServiceHero,
+  ServiceProcess,
+  ServiceWhyPillars,
+} from "./ServiceDetail";
 import { ServiceTabs } from "./ServiceTabs";
 import { hashCss, safeKey, sectionResponsiveCss, withResponsiveKeys } from "./responsiveCss";
 
@@ -60,6 +70,14 @@ const REGISTRY: { [T in SectionType]: ComponentType<SectionProps<T>> } = {
   customBlock: CustomBlock,
   // services
   serviceTabs: ServiceTabs,
+  serviceHero: ServiceHero,
+  serviceWhyPillars: ServiceWhyPillars,
+  serviceCtaBanner: ServiceCtaBanner,
+  serviceChallenges: ServiceChallenges,
+  serviceCapabilities: ServiceCapabilities,
+  serviceBestPractices: ServiceBestPractices,
+  serviceProcess: ServiceProcess,
+  serviceFaqs: ServiceFaqs,
   // clients & partners
   clientGrid: ClientGrid,
   // our company

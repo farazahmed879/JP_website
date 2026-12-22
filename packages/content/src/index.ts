@@ -6,6 +6,7 @@ import { contactPage } from "./pages/contact";
 import { homePage } from "./pages/home";
 import { idcPage } from "./pages/idc";
 import { pmsPage } from "./pages/pms";
+import { productPlatformDevPage } from "./pages/product-platform-dev";
 import { servicesPage } from "./pages/services";
 
 /**
@@ -15,6 +16,7 @@ import { servicesPage } from "./pages/services";
 export const seedPages: Page[] = [
   homePage,
   servicesPage,
+  productPlatformDevPage,
   companyPage,
   clientsPage,
   contactPage,

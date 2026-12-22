@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { imageSchema, multiline, safeSrc } from "./common";
+import { imageSchema, multiline, safeHref, safeSrc } from "./common";
 import { sectionBase as base } from "./section-base";
 import { THEME_PICTURES as T, themeImage, themeImageBy, themeImageByIndex } from "./theme-pictures";
 
@@ -193,6 +193,7 @@ export const contactPageFormSection = z.object({
 export const productNavSection = z.object({
   ...base,
   type: z.literal("productNav"),
+  variant: z.enum(["default", "service"]).optional(),
   items: z.array(z.object({ target: z.string(), label: z.string() })),
 });
 
@@ -371,6 +372,102 @@ export const idcServicesSection = z.object({
   image: imageSchema,
 });
 
+// ---------- individual service page ----------
+
+export const serviceHeroSection = z.object({
+  ...base,
+  type: z.literal("serviceHero"),
+  crumbs: z.array(z.object({ label: z.string(), href: safeHref })),
+  eyebrow: z.string(),
+  title: multiline,
+  text: multiline,
+  image: imageSchema,
+});
+
+export const serviceWhyPillarsSection = z.object({
+  ...base,
+  type: z.literal("serviceWhyPillars"),
+  anchor,
+  eyebrow: z.string(),
+  heading: multiline,
+  pillars: z.array(
+    z.object({
+      icon: imageSchema,
+      title: z.string(),
+      text: z.string(),
+    }),
+  ),
+});
+
+export const serviceCtaBannerSection = z.object({
+  ...base,
+  type: z.literal("serviceCtaBanner"),
+  image: imageSchema,
+  heading: multiline,
+  buttonLabel: z.string(),
+});
+
+export const serviceChallengesSection = z.object({
+  ...base,
+  type: z.literal("serviceChallenges"),
+  anchor,
+  eyebrow: z.string(),
+  heading: multiline,
+  challengesTitle: z.string(),
+  challenges: z.array(z.object({ title: z.string(), text: z.string() })),
+  solutionsTitle: z.string(),
+  solutions: z.array(z.object({ title: z.string(), text: z.string() })),
+  benefitIcon: imageSchema.optional(),
+  benefits: z.array(z.object({ title: z.string(), text: z.string() })),
+});
+
+export const serviceCapabilitiesSection = z.object({
+  ...base,
+  type: z.literal("serviceCapabilities"),
+  anchor,
+  eyebrow: z.string(),
+  heading: multiline,
+  tagline: multiline,
+  caption: multiline,
+  items: z.array(z.object({ title: z.string(), text: z.string() })),
+});
+
+export const serviceBestPracticesSection = z.object({
+  ...base,
+  type: z.literal("serviceBestPractices"),
+  anchor,
+  eyebrow: z.string(),
+  heading: multiline,
+  image: imageSchema,
+  itemIcon: imageSchema.optional(),
+  items: z.array(z.object({ title: z.string(), text: z.string() })),
+});
+
+export const serviceProcessSection = z.object({
+  ...base,
+  type: z.literal("serviceProcess"),
+  anchor,
+  eyebrow: z.string(),
+  heading: multiline,
+  steps: z.array(
+    z.object({
+      icon: imageSchema,
+      title: z.string(),
+      text: z.string(),
+    }),
+  ),
+  buttonLabel: z.string(),
+  image: imageSchema,
+});
+
+export const serviceFaqsSection = z.object({
+  ...base,
+  type: z.literal("serviceFaqs"),
+  anchor,
+  heading: z.string(),
+  items: z.array(z.object({ question: z.string(), answer: multiline })),
+});
+
 export const innerSections = [
   pageBannerSection,
   productBannerSection,
@@ -397,4 +494,12 @@ export const innerSections = [
   purposeSection,
   coreBenefitsSection,
   idcServicesSection,
+  serviceHeroSection,
+  serviceWhyPillarsSection,
+  serviceCtaBannerSection,
+  serviceChallengesSection,
+  serviceCapabilitiesSection,
+  serviceBestPracticesSection,
+  serviceProcessSection,
+  serviceFaqsSection,
 ] as const;
