@@ -51,8 +51,15 @@ export function ServiceHero({
             <ol>
               <li>
                 <Link href="/" aria-label="Home" className="jp-svc-crumbs__home">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- tiny theme home icon */}
-                  <img src="/assets/images/breadcum-home-icon-black.png" alt="" />
+                  <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
+                    <path
+                      d="M3 9.2 10 3.5l7 5.7M5 8v8.2h10V8M8.4 16.2v-4.4h3.2v4.4"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
                 </Link>
               </li>
               {section.crumbs.map((crumb, i) => {
@@ -328,7 +335,7 @@ export function ServiceChallenges({
                         image={benefitIcon}
                         alt=""
                         componentStyles={section.componentStyles}
-                        objectId={i === 0 ? "benefitIcon" : `benefit-${i}-icon`}
+                        objectId="benefitIcon"
                         label="Benefit Icon"
                         preview={preview}
                       />
@@ -497,7 +504,7 @@ export function ServiceBestPractices({
                       image={checkIcon}
                       alt=""
                       componentStyles={section.componentStyles}
-                      objectId={i === 0 ? "itemIcon" : `practice-${i}-icon`}
+                      objectId="itemIcon"
                       label="Practice Icon"
                       preview={preview}
                     />

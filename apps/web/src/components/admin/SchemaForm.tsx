@@ -109,6 +109,8 @@ const LABELS: Record<string, string> = {
   slider: "Slider & logo size",
   background: "Background picture",
   photo: "Side picture",
+  benefitIcon: "Benefit icon",
+  itemIcon: "Checklist icon",
   secondsPerLogo: "Speed on desktop (seconds per logo)",
   mobileSecondsPerLogo: "Speed on phones (seconds per logo)",
   logoHeight: "Logo height on desktop (px)",
