@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Zod schemas shared by the Next.js site, the admin panel and the Express API.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./service-group": "./src/content/service-group.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

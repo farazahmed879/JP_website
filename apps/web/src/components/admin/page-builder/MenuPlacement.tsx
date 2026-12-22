@@ -1,6 +1,7 @@
 "use client";
 
-import type { NavPlacement, Navigation } from "@jp/schemas";
+import { type NavPlacement, type Navigation, findNavEntry, navEntries } from "@jp/schemas";
+import { serviceGroupEntries } from "@jp/schemas/service-group";
 import { useId } from "react";
 import { cx } from "@/lib/cx";
 import { useApi } from "../api";
@@ -9,17 +10,33 @@ import { Loading, Notice } from "../ui";
 /**
  * "Add to menus" step of the New page flow: pick where the page is linked (header menu, Services
  * or Products mega-menu, footer lists) and where in each. Every choice shows a small picture of
- * that menu with the new link in place. The links are added when the page is first published.
+ * that menu with the new link in place. A menu that already has an entry with the page's name
+ * starts ticked, to link that entry instead of adding a second one. "No menu link" creates the page
+ * without linking it anywhere. The links are added when the page is first published.
  */
 
 export type PlacementArea = NavPlacement["area"];
 
 /** The form state: one entry per area, kept even when unticked so choices survive toggling. */
-export type PlacementState = Record<PlacementArea, { on: boolean; at: number; summary: string }>;
+export type PlacementState = Record<
+  PlacementArea,
+  {
+    on: boolean;
+    at: number;
+    summary: string;
+    /** Link this entry, already in the menu (in column/list `at`), instead of adding a new one. */
+    existing?: string;
+  }
+>;
 
-export function initialPlacements(summary: string): PlacementState {
+/** Nothing ticked, except the menus that already have an entry called `label`. */
+export function initialPlacements(
+  summary: string,
+  label: string,
+  nav: Navigation | undefined,
+): PlacementState {
   const off = { on: false, at: 0, summary: "" };
-  return {
+  const state: PlacementState = {
     mainNav: { ...off, at: -1 }, // -1 = default: before the last item (the "Get In Touch" button)
     servicesMenu: off,
     productsMenu: { ...off, summary },
@@ -27,6 +44,12 @@ export function initialPlacements(summary: string): PlacementState {
     footerProducts: off,
     footerCompany: off,
   };
+  if (!nav) return state;
+  for (const area of Object.keys(state) as PlacementArea[]) {
+    const entry = findNavEntry(nav, area, label);
+    if (entry) state[area] = { ...state[area], on: true, at: entry.at, existing: entry.label };
+  }
+  return state;
 }
 
 /** The chosen placements, ready for the API (needs the menus to resolve default positions). */
@@ -40,20 +63,21 @@ export function toPlacements(
   for (const area of Object.keys(state) as PlacementArea[]) {
     const s = state[area];
     if (!s.on) continue;
+    const existing = s.existing;
     switch (area) {
       case "mainNav":
-        out.push({ area, label, index: s.at < 0 ? mainDefault : s.at });
+        out.push({ area, label, existing, index: s.at < 0 ? mainDefault : s.at });
         break;
       case "servicesMenu":
       case "footerServices":
-        out.push({ area, label, group: s.at });
+        out.push({ area, label, existing, group: s.at });
         break;
       case "productsMenu":
-        out.push({ area, label, column: s.at, summary: s.summary.trim() });
+        out.push({ area, label, existing, column: s.at, summary: s.summary.trim() });
         break;
       case "footerProducts":
       case "footerCompany":
-        out.push({ area, label, list: s.at });
+        out.push({ area, label, existing, list: s.at });
         break;
     }
   }
@@ -138,11 +162,14 @@ const FOOTER_OPTIONS: Option[] = [
 function Preview({
   area,
   at,
+  existing,
   label,
   nav,
 }: {
   area: PlacementArea;
   at: number;
+  /** The entry being linked, highlighted where it is; none = a new link is added. */
+  existing?: string;
   label: string;
   nav: Navigation;
 }) {
@@ -151,15 +178,24 @@ function Preview({
       {label || "New page"}
     </span>
   );
+  const linked = existing && (
+    <span className="adm-mp__new" key="linked">
+      {existing}
+    </span>
+  );
   switch (area) {
     case "mainNav": {
-      const items = nav.mainNav.map((m) => (
-        <span key={m.label} className={cx("adm-mp__navitem", m.popup && "is-button")}>
-          {m.label}
-          {m.megaMenu && " ▾"}
-        </span>
-      ));
-      items.splice(at < 0 ? Math.max(0, items.length - 1) : at, 0, fresh);
+      const items = nav.mainNav.map((m, i) =>
+        linked && i === at ? (
+          linked
+        ) : (
+          <span key={m.label} className={cx("adm-mp__navitem", m.popup && "is-button")}>
+            {m.label}
+            {m.megaMenu && " ▾"}
+          </span>
+        ),
+      );
+      if (!linked) items.splice(at < 0 ? Math.max(0, items.length - 1) : at, 0, fresh);
       return (
         <div className="adm-mp__bar">
           <span className="adm-mp__logo">JP</span>
@@ -172,21 +208,24 @@ function Preview({
       const groups = area === "servicesMenu" ? nav.servicesMenu : nav.footer.serviceGroups;
       return (
         <div className={cx("adm-mp__cols", area === "footerServices" && "is-dark")}>
-          {groups.map((g, i) => (
-            <div key={g.title} className={cx("adm-mp__col", i === at && "is-target")}>
-              <strong>{g.title}</strong>
-              {g.items.slice(0, 3).map((t) => (
-                <span key={t}>{t}</span>
-              ))}
-              {g.items.length > 3 && (
-                <span className="adm-mp__more">+{g.items.length - 3} more</span>
-              )}
-              {g.links?.map((l) => (
-                <span key={l.href}>{l.label}</span>
-              ))}
-              {i === at && fresh}
-            </div>
-          ))}
+          {groups.map((g, i) => {
+            const target = i === at;
+            const onHeading = target && existing === g.title;
+            const entries = serviceGroupEntries(g);
+            const isLinked = (e: { label: string }) => target && !onHeading && e.label === existing;
+            // The first few, and always the one being linked.
+            const shown = entries.filter((e, n) => n < 3 || isLinked(e));
+            return (
+              <div key={g.title} className={cx("adm-mp__col", target && "is-target")}>
+                {onHeading ? linked : <strong>{g.title}</strong>}
+                {shown.map((e) => (isLinked(e) ? linked : <span key={e.label}>{e.label}</span>))}
+                {entries.length > shown.length && (
+                  <span className="adm-mp__more">+{entries.length - shown.length} more</span>
+                )}
+                {target && !linked && fresh}
+              </div>
+            );
+          })}
         </div>
       );
     }
@@ -196,13 +235,17 @@ function Preview({
           {nav.productsMenu.map((col, i) => (
             <div key={i} className={cx("adm-mp__col", i === at && "is-target")}>
               {col
-                .filter((p) => !p.hidden)
-                .map((p) => (
-                  <span key={p.title} className="adm-mp__card">
-                    <strong>{p.title}</strong>
-                  </span>
-                ))}
-              {i === at && fresh}
+                .filter((p) => !p.hidden || (i === at && p.title === existing))
+                .map((p) =>
+                  i === at && p.title === existing ? (
+                    linked
+                  ) : (
+                    <span key={p.title} className="adm-mp__card">
+                      <strong>{p.title}</strong>
+                    </span>
+                  ),
+                )}
+              {i === at && !linked && fresh}
             </div>
           ))}
         </div>
@@ -214,10 +257,10 @@ function Preview({
         <div className="adm-mp__cols is-dark">
           {lists.map((list, i) => (
             <div key={i} className={cx("adm-mp__col", i === at && "is-target")}>
-              {list.map((l) => (
-                <span key={l.href}>{l.label}</span>
-              ))}
-              {i === at && fresh}
+              {list.map((l) =>
+                i === at && l.label === existing ? linked : <span key={l.label}>{l.label}</span>,
+              )}
+              {i === at && !linked && fresh}
             </div>
           ))}
         </div>
@@ -242,7 +285,13 @@ function OptionCard({
   const selectId = useId();
   const summaryId = useId();
   const positions = option.positions(nav);
+  const entries = navEntries(nav, option.area);
   const unavailable = positions.length === 0;
+  const linkedIndex =
+    value.existing === undefined
+      ? -1
+      : entries.findIndex((e) => e.label === value.existing && e.at === value.at);
+  const linkedEntry = entries[linkedIndex];
   const at =
     option.area === "mainNav" && value.at < 0 ? Math.max(0, nav.mainNav.length - 1) : value.at;
 
@@ -267,17 +316,43 @@ function OptionCard({
             <select
               id={selectId}
               className="adm-input"
-              value={at}
-              onChange={(e) => onChange({ ...value, at: Number(e.target.value) })}
+              value={linkedEntry ? `existing:${linkedIndex}` : `new:${at}`}
+              onChange={(e) => {
+                const [kind, n] = e.target.value.split(":");
+                const entry = kind === "existing" ? entries[Number(n)] : undefined;
+                onChange({
+                  ...value,
+                  at: entry ? entry.at : Number(n),
+                  existing: entry?.label,
+                });
+              }}
             >
-              {positions.map(([v, text]) => (
-                <option key={v} value={v}>
-                  {text}
-                </option>
-              ))}
+              <optgroup label="Add a new link">
+                {positions.map(([v, text]) => (
+                  <option key={v} value={`new:${v}`}>
+                    {text}
+                  </option>
+                ))}
+              </optgroup>
+              {entries.length > 0 && (
+                <optgroup label="Link an entry already in this menu">
+                  {entries.map((entry, i) => (
+                    <option key={i} value={`existing:${i}`}>
+                      {entry.label}
+                      {entry.heading && " (column heading)"}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
+            {linkedEntry && (
+              <small className="adm-hint">
+                “{linkedEntry.label}” is already in this menu. It will open the new page
+                {linkedEntry.href ? ` instead of ${linkedEntry.href}` : ""}.
+              </small>
+            )}
           </div>
-          {option.area === "productsMenu" && (
+          {option.area === "productsMenu" && !linkedEntry && (
             <div className="adm-mp__field">
               <label htmlFor={summaryId}>Card summary</label>
               <textarea
@@ -290,7 +365,13 @@ function OptionCard({
               />
             </div>
           )}
-          <Preview area={option.area} at={at} label={label} nav={nav} />
+          <Preview
+            area={option.area}
+            at={at}
+            existing={linkedEntry?.label}
+            label={label}
+            nav={nav}
+          />
         </div>
       )}
     </div>
@@ -302,15 +383,22 @@ export function MenuPlacementPicker({
   onLabelChange,
   value,
   onChange,
+  noLinks,
+  onNoLinksChange,
+  nav,
+  error,
 }: {
   label: string;
   onLabelChange: (label: string) => void;
   value: PlacementState;
   onChange: (next: PlacementState) => void;
+  /** "No menu link" is ticked. */
+  noLinks: boolean;
+  onNoLinksChange: (noLinks: boolean) => void;
+  nav: Navigation | undefined;
+  error: string | null | undefined;
 }) {
   const labelId = useId();
-  const { data, error } = useNavigation();
-  const nav = data?.navigation;
   const chosen = Object.values(value).filter((v) => v.on).length;
 
   const card = (option: Option) =>
@@ -334,15 +422,34 @@ export function MenuPlacementPicker({
           className="adm-input"
           value={label}
           maxLength={80}
+          disabled={noLinks}
           onChange={(e) => onLabelChange(e.target.value)}
         />
         <small className="adm-hint">
-          {chosen === 0
-            ? "Optional: tick where the page should be linked, or skip and link it later."
-            : `Linked in ${chosen} place${chosen > 1 ? "s" : ""}.`}{" "}
-          Links appear when you first publish the page; change them any time under Menus &amp;
-          footer.
+          {noLinks
+            ? "The page will not be linked in any menu."
+            : chosen === 0
+              ? "Tick where the page should be linked, or choose “No menu link”."
+              : `Linked in ${chosen} place${chosen > 1 ? "s" : ""}.`}{" "}
+          {!noLinks && "Links appear when you first publish the page. "}
+          You can change this any time under Menus &amp; footer.
         </small>
+      </div>
+      <div className={cx("adm-mp__opt", noLinks && "is-on")}>
+        <label className="adm-mp__head">
+          <input
+            type="checkbox"
+            checked={noLinks}
+            onChange={(e) => onNoLinksChange(e.target.checked)}
+          />
+          <span>
+            <strong>No menu link</strong>
+            <small>
+              Create the page without showing it in the header or footer. Visitors can still open it
+              by its address once it is published.
+            </small>
+          </span>
+        </label>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
       {!nav ? (

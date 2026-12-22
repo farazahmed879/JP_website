@@ -1,6 +1,7 @@
 "use client";
 
 import type { MainNavItem, Navigation } from "@jp/schemas";
+import { serviceGroupEntries } from "@jp/schemas/service-group";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
@@ -161,12 +162,9 @@ export function Header({ navigation }: { navigation: Navigation }) {
                         )}
                       </h4>
                       <ul>
-                        {group.items.map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                        {group.links?.map((l) => (
-                          <li key={l.href}>
-                            <Link href={l.href}>{l.label}</Link>
+                        {serviceGroupEntries(group).map((e) => (
+                          <li key={`${e.label} ${e.href ?? ""}`}>
+                            {e.href ? <Link href={e.href}>{e.label}</Link> : e.label}
                           </li>
                         ))}
                       </ul>

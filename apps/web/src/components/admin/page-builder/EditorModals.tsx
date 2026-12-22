@@ -261,11 +261,13 @@ function NewPageModalInner({
   const slugId = useId();
 
   // Step 1: title and address. Step 2: pick a template from the visual gallery.
-  // Step 3: where the page is linked in the menus (optional).
+  // Step 3: where the page is linked in the menus, or "No menu link".
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [linkLabel, setLinkLabel] = useState("");
-  const [placements, setPlacements] = useState<PlacementState>(() => initialPlacements(""));
-  const { data: navData } = useNavigation();
+  /** The menu choices once the editor changed one; until then, what the menus suggest. */
+  const [ownPlacements, setOwnPlacements] = useState<PlacementState | null>(null);
+  const [noLinks, setNoLinks] = useState(false);
+  const { data: navData, error: navError } = useNavigation();
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
@@ -280,6 +282,10 @@ function NewPageModalInner({
 
   function onTitleChange(nextTitle: string) {
     setTitle(nextTitle);
+    // The menu choices were made for the old title.
+    setLinkLabel("");
+    setOwnPlacements(null);
+    setNoLinks(false);
     if (!slugTouched) setSlug(slugifyTitle(nextTitle));
   }
 
@@ -318,28 +324,28 @@ function NewPageModalInner({
     }
   }
 
-  /** On to the menus step, with the link text and product summary filled in from the page. */
+  /** The menu choices to start from: entries already named like the page are ticked. */
+  function suggestedPlacements() {
+    const { description } = buildBlueprintContent(blueprintId, {
+      title: cleanTitle,
+      slug: cleanSlug,
+    }).seo;
+    return initialPlacements(description.slice(0, 300), cleanTitle, navData?.navigation);
+  }
+
+  /** On to the menus step, with the link text filled in from the page. */
   function goToMenus(id: BlueprintId = blueprintId) {
     setBlueprintId(id);
     if (!linkLabel.trim()) setLinkLabel(cleanTitle);
-    if (!placements.productsMenu.summary.trim()) {
-      const { description } = buildBlueprintContent(id, { title: cleanTitle, slug: cleanSlug }).seo;
-      setPlacements((p) => ({
-        ...p,
-        productsMenu: { ...p.productsMenu, summary: description.slice(0, 300) },
-      }));
-    }
     setError(null);
     setStep(3);
   }
 
-  async function create() {
+  async function create(placements: PlacementState) {
     setError(null);
-    const navPlacements = toPlacements(
-      placements,
-      linkLabel.trim() || cleanTitle,
-      navData?.navigation,
-    );
+    const navPlacements = noLinks
+      ? []
+      : toPlacements(placements, linkLabel.trim() || cleanTitle.slice(0, 80), navData?.navigation);
     setBusy(true);
     try {
       const content = buildBlueprintContent(blueprintId, { title: cleanTitle, slug: cleanSlug });
@@ -365,7 +371,10 @@ function NewPageModalInner({
   }
 
   if (step === 3) {
-    const chosen = Object.values(placements).filter((p) => p.on).length;
+    const placements = ownPlacements ?? suggestedPlacements();
+    const chosen = Object.values(placements).filter((p) => p.on);
+    const needsText = chosen.some((p) => p.existing === undefined) && !linkLabel.trim();
+    const ready = noLinks || (chosen.length > 0 && !needsText);
     return (
       <Modal
         open
@@ -383,10 +392,10 @@ function NewPageModalInner({
             <Button
               variant="primary"
               busy={busy}
-              disabled={chosen > 0 && !linkLabel.trim()}
-              onClick={() => void create()}
+              disabled={!ready}
+              onClick={() => void create(placements)}
             >
-              {chosen > 0 ? "Create page" : "Create without menu links"}
+              Create page
             </Button>
           </>
         }
@@ -396,7 +405,22 @@ function NewPageModalInner({
           label={linkLabel}
           onLabelChange={setLinkLabel}
           value={placements}
-          onChange={setPlacements}
+          onChange={(next) => {
+            setOwnPlacements(next);
+            setNoLinks(false);
+          }}
+          noLinks={noLinks}
+          onNoLinksChange={(on) => {
+            setNoLinks(on);
+            // Either no link, or the menus ticked: never both.
+            const off = { ...placements };
+            for (const area of Object.keys(off) as (keyof PlacementState)[]) {
+              off[area] = { ...off[area], on: false };
+            }
+            setOwnPlacements(off);
+          }}
+          nav={navData?.navigation}
+          error={navError}
         />
       </Modal>
     );
