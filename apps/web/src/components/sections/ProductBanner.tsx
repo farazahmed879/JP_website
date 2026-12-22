@@ -2,7 +2,7 @@ import type { SectionOf } from "@jp/schemas";
 import { preload } from "react-dom";
 import { cx } from "@/lib/cx";
 import { Breadcrumb } from "./Breadcrumb";
-import { inspectable } from "./componentStyle";
+import { inspectable, resolveBackgroundImageFraming } from "./componentStyle";
 import { InspectableImg } from "./InspectableImg";
 
 /** Product page breadcrumb strip + banner (.whiteBreadCrum + .servBanner). */
@@ -45,7 +45,10 @@ export function ProductBanner({
       )}
       <section
         className={cx("servBanner", section.variant)}
-        style={{ backgroundImage: `url(${section.background})` }}
+        style={{
+          backgroundImage: `url(${section.background})`,
+          ...resolveBackgroundImageFraming(section.componentStyles, "__section__"),
+        }}
       >
         <div className="container-fluid">
           <div className="row align-items-center">

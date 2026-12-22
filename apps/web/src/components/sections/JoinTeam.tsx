@@ -2,7 +2,7 @@ import type { SectionOf } from "@jp/schemas";
 import { backgroundStyle } from "@/lib/background";
 import { Icon } from "@/components/ui/Icon";
 import { cx } from "@/lib/cx";
-import { inspectable } from "./componentStyle";
+import { inspectable, resolveBackgroundImageFraming } from "./componentStyle";
 
 /** "Join Our Team" half image section (.halfSec.home); the button opens the career popup. */
 export function JoinTeam({
@@ -20,10 +20,19 @@ export function JoinTeam({
   });
   const photo = inspectable(section.componentStyles, "photo", "Team Photo", preview, {
     className: "imgArea",
-    style: backgroundStyle(section.photo),
+    style: {
+      ...backgroundStyle(section.photo),
+      ...resolveBackgroundImageFraming(section.componentStyles, "photo"),
+    },
   });
   return (
-    <section className="halfSec home" style={backgroundStyle(section.background)}>
+    <section
+      className="halfSec home"
+      style={{
+        ...backgroundStyle(section.background),
+        ...resolveBackgroundImageFraming(section.componentStyles, "__section__"),
+      }}
+    >
       <div className="container-fluid">
         <div className="row">
           <div className="col-sm-6">

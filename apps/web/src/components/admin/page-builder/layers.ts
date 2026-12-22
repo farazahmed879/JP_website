@@ -1578,6 +1578,9 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
         push(`item-${i}`, "CARD", `Practice ${n}`, cleanText(item.title, `Item ${n}`), {
           arrayItem: { prop: "items", index: i, subKeys: ["image", "title", "href", "linkLabel"] },
         });
+        push(`item-${i}-image`, "IMG", `Practice ${n} Image`, fileLabel(item.image), {
+          arrayItem: { prop: "items", index: i, subKeys: ["image"] },
+        });
         push(`item-${i}-title`, "H2", `Practice ${n} Title`, cleanText(item.title), {
           arrayItem: { prop: "items", index: i, subKeys: ["title"] },
         });
@@ -2088,6 +2091,9 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
         push(`box-${i}`, "CARD", `Benefit Box ${n}`, cleanText(box.title, "Visual tile"), {
           arrayItem: { prop: "boxes", index: i, subKeys: ["image", "title", "paragraphs"] },
         });
+        push(`box-${i}-image`, "IMG", `Benefit ${n} Image`, fileLabel(box.image), {
+          arrayItem: { prop: "boxes", index: i, subKeys: ["image"] },
+        });
         if (cleanText(box.title)) {
           push(`box-${i}-title`, "H2", `Benefit ${n} Title`, cleanText(box.title), {
             arrayItem: { prop: "boxes", index: i, subKeys: ["title"] },
@@ -2101,6 +2107,9 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
         const n = i + 1;
         push(`halfBox-${i}`, "CARD", `Half Box ${n}`, cleanText(box.title, "Feature tile"), {
           arrayItem: { prop: "halfBoxes", index: i, subKeys: ["image", "title", "paragraphs"] },
+        });
+        push(`halfBox-${i}-image`, "IMG", `Half Box ${n} Image`, fileLabel(box.image), {
+          arrayItem: { prop: "halfBoxes", index: i, subKeys: ["image"] },
         });
         if (cleanText(box.title)) {
           push(`halfBox-${i}-title`, "H2", `Half Box ${n} Title`, cleanText(box.title), {
@@ -2625,6 +2634,13 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
             },
             children: [
               {
+                objectId: `item-${i}-image`,
+                tag: "IMG",
+                label: `Practice ${n} Image`,
+                preview: fileLabel(item.image),
+                binding: { arrayItem: { prop: "items", index: i, subKeys: ["image"] } },
+              },
+              {
                 objectId: `item-${i}-title`,
                 tag: "H2",
                 label: `Practice ${n} Title`,
@@ -3120,26 +3136,33 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
             binding: {
               arrayItem: { prop: "boxes", index: i, subKeys: ["image", "title", "paragraphs"] },
             },
-            ...(cleanText(box.title)
-              ? {
-                  children: [
+            children: [
+              {
+                objectId: `box-${i}-image`,
+                tag: "IMG",
+                label: `Benefit ${n} Image`,
+                preview: fileLabel(box.image),
+                binding: { arrayItem: { prop: "boxes", index: i, subKeys: ["image"] } },
+              },
+              ...(cleanText(box.title)
+                ? [
                     {
                       objectId: `box-${i}-title`,
-                      tag: "H2",
+                      tag: "H2" as const,
                       label: `Benefit ${n} Title`,
                       preview: cleanText(box.title),
                       binding: { arrayItem: { prop: "boxes", index: i, subKeys: ["title"] } },
                     },
                     {
                       objectId: `box-${i}-text`,
-                      tag: "B1",
+                      tag: "B1" as const,
                       label: `Benefit ${n} Copy`,
                       preview: "Benefit paragraphs",
                       binding: { arrayItem: { prop: "boxes", index: i, subKeys: ["paragraphs"] } },
                     },
-                  ],
-                }
-              : {}),
+                  ]
+                : []),
+            ],
           };
         }),
         createItem: (idx) => ({
@@ -3165,28 +3188,35 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
             binding: {
               arrayItem: { prop: "halfBoxes", index: i, subKeys: ["image", "title", "paragraphs"] },
             },
-            ...(cleanText(box.title)
-              ? {
-                  children: [
+            children: [
+              {
+                objectId: `halfBox-${i}-image`,
+                tag: "IMG",
+                label: `Half Box ${n} Image`,
+                preview: fileLabel(box.image),
+                binding: { arrayItem: { prop: "halfBoxes", index: i, subKeys: ["image"] } },
+              },
+              ...(cleanText(box.title)
+                ? [
                     {
                       objectId: `halfBox-${i}-title`,
-                      tag: "H2",
+                      tag: "H2" as const,
                       label: `Half Box ${n} Title`,
                       preview: cleanText(box.title),
                       binding: { arrayItem: { prop: "halfBoxes", index: i, subKeys: ["title"] } },
                     },
                     {
                       objectId: `halfBox-${i}-text`,
-                      tag: "B1",
+                      tag: "B1" as const,
                       label: `Half Box ${n} Copy`,
                       preview: "Feature paragraphs",
                       binding: {
                         arrayItem: { prop: "halfBoxes", index: i, subKeys: ["paragraphs"] },
                       },
                     },
-                  ],
-                }
-              : {}),
+                  ]
+                : []),
+            ],
           };
         }),
         createItem: (idx) => ({
@@ -3999,7 +4029,39 @@ export function updateComponentStyle<T extends Record<string, unknown>>(
   if (nextOverride.borderColor) cleaned.borderColor = nextOverride.borderColor;
   if (nextOverride.radius) cleaned.radius = nextOverride.radius;
   if (nextOverride.align) cleaned.align = nextOverride.align;
-  for (const key of ["layout", "tablet", "mobile"] as const) {
+  if (nextOverride.imageWidthMode) cleaned.imageWidthMode = nextOverride.imageWidthMode;
+  if (nextOverride.imageHeightMode) cleaned.imageHeightMode = nextOverride.imageHeightMode;
+  if (typeof nextOverride.imageHeight === "number" && Number.isFinite(nextOverride.imageHeight)) {
+    cleaned.imageHeight = nextOverride.imageHeight;
+  }
+  if (nextOverride.imageFit) cleaned.imageFit = nextOverride.imageFit;
+  if (
+    typeof nextOverride.imageScale === "number" &&
+    Number.isFinite(nextOverride.imageScale) &&
+    nextOverride.imageScale !== 100
+  ) {
+    cleaned.imageScale = nextOverride.imageScale;
+  }
+  const hasCustomPos =
+    (typeof nextOverride.imagePosX === "number" && nextOverride.imagePosX !== 50) ||
+    (typeof nextOverride.imagePosY === "number" && nextOverride.imagePosY !== 50);
+  if (hasCustomPos) {
+    if (typeof nextOverride.imagePosX === "number" && Number.isFinite(nextOverride.imagePosX)) {
+      cleaned.imagePosX = nextOverride.imagePosX;
+    }
+    if (typeof nextOverride.imagePosY === "number" && Number.isFinite(nextOverride.imagePosY)) {
+      cleaned.imagePosY = nextOverride.imagePosY;
+    }
+  }
+  if (nextOverride.shadow && nextOverride.shadow !== "none") cleaned.shadow = nextOverride.shadow;
+  if (
+    typeof nextOverride.opacity === "number" &&
+    Number.isFinite(nextOverride.opacity) &&
+    nextOverride.opacity < 100
+  ) {
+    cleaned.opacity = nextOverride.opacity;
+  }
+  for (const key of ["layout", "laptop", "tablet", "mobile", "mobileSm"] as const) {
     const layout = pruneLayout(nextOverride[key]);
     if (layout) cleaned[key] = layout;
   }

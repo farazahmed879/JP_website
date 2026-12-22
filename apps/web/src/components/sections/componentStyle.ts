@@ -168,6 +168,17 @@ export function resolveComponentStyle(
   if (override.imageFit) {
     style.objectFit = override.imageFit;
   }
+  const hasPos = override.imagePosX !== undefined || override.imagePosY !== undefined;
+  const hasScale = override.imageScale !== undefined && override.imageScale !== 100;
+  if (hasPos || hasScale) {
+    const posX = override.imagePosX ?? 50;
+    const posY = override.imagePosY ?? 50;
+    style.objectPosition = `${posX}% ${posY}%`;
+    style.transformOrigin = `${posX}% ${posY}%`;
+    if (hasScale && override.imageScale) {
+      style.transform = `scale(${override.imageScale / 100})`;
+    }
+  }
   if (override.shadow && override.shadow !== "none") {
     classes.push(`jp-cb-shadow-${override.shadow}`);
   }
@@ -181,6 +192,28 @@ export function resolveComponentStyle(
     className: cx(...classes),
     responsiveKey: (override as KeyedOverride)._sk,
   };
+}
+
+/**
+ * Resolves background-image focal position & scale overrides for sections that render their
+ * artwork via CSS `backgroundImage` (PageBanner, FocusBanner, ProductBanner, Cta, JoinTeam, HeroSlider).
+ */
+export function resolveBackgroundImageFraming(
+  componentStyles: ComponentStylesMap | undefined,
+  objectId = "__section__",
+): CSSProperties {
+  const override = componentStyles?.[objectId];
+  if (!override) return {};
+  const style: CSSProperties = {};
+  const hasPos = override.imagePosX !== undefined || override.imagePosY !== undefined;
+  const hasScale = override.imageScale !== undefined && override.imageScale !== 100;
+  if (hasPos) {
+    style.backgroundPosition = `${override.imagePosX ?? 50}% ${override.imagePosY ?? 50}%`;
+  }
+  if (hasScale && override.imageScale) {
+    style.backgroundSize = `${override.imageScale}%`;
+  }
+  return style;
 }
 
 /** Returns CSS flex `order` when `layerOrder` specifies a custom position for `id`. */

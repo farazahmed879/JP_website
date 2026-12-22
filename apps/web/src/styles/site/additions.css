@@ -219,6 +219,11 @@
   text-align: inherit;
 }
 
+.featuredServImg,
+.boxImg,
+.jp-cb-card-media {
+  overflow: hidden;
+}
 .featuredServImg .contArea {
   z-index: 2;
 }
@@ -397,6 +402,10 @@
 }
 .jp-cb-imgwrap--fill {
   display: block;
+}
+.jp-cb-imgframe {
+  overflow: hidden;
+  max-width: 100%;
 }
 .jp-cb-img {
   display: block;

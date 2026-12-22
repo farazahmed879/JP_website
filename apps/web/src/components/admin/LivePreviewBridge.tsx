@@ -340,6 +340,11 @@ function applyStylePatch(el: HTMLElement, override: ComponentStyleOverride) {
   el.style.removeProperty("width");
   el.style.removeProperty("height");
   el.style.removeProperty("object-fit");
+  el.style.removeProperty("object-position");
+  el.style.removeProperty("transform-origin");
+  el.style.removeProperty("transform");
+  el.style.removeProperty("background-position");
+  el.style.removeProperty("background-size");
   el.style.removeProperty("opacity");
   el.style.removeProperty("--jp-cs-color");
   el.style.removeProperty("--jp-cs-highlight");
@@ -367,7 +372,20 @@ function applyStylePatch(el: HTMLElement, override: ComponentStyleOverride) {
   if (st.width !== undefined) el.style.width = String(st.width);
   if (st.height !== undefined) el.style.height = String(st.height);
   if (st.objectFit !== undefined) el.style.objectFit = String(st.objectFit);
+  if (st.objectPosition !== undefined) el.style.objectPosition = String(st.objectPosition);
+  if (st.transformOrigin !== undefined) el.style.transformOrigin = String(st.transformOrigin);
+  if (st.transform !== undefined) el.style.transform = String(st.transform);
   if (st.opacity !== undefined) el.style.opacity = String(st.opacity);
+  if (el.tagName !== "IMG") {
+    const hasPos = override.imagePosX !== undefined || override.imagePosY !== undefined;
+    const hasScale = override.imageScale !== undefined && override.imageScale !== 100;
+    if (hasPos) {
+      el.style.backgroundPosition = `${override.imagePosX ?? 50}% ${override.imagePosY ?? 50}%`;
+    }
+    if (hasScale && override.imageScale) {
+      el.style.backgroundSize = `${override.imageScale}%`;
+    }
+  }
   if (st["--jp-cs-color"]) el.style.setProperty("--jp-cs-color", String(st["--jp-cs-color"]));
   if (st["--jp-cs-highlight"])
     el.style.setProperty("--jp-cs-highlight", String(st["--jp-cs-highlight"]));
@@ -667,6 +685,27 @@ export function LivePreviewBridge() {
             if (combined) liveRules.set(key, combined);
             else liveRules.delete(key);
             liveStyle.textContent = [...liveRules.values()].join("\n");
+            // Live-patch background-image framing (scale & focal position) on background sections.
+            const bgTargets = wrap.querySelectorAll<HTMLElement>(
+              ":scope > section, :scope > .bannerSlider .bannerSec, :scope > section .row",
+            );
+            const hasBgPos =
+              e.data.style.imagePosX !== undefined || e.data.style.imagePosY !== undefined;
+            const hasBgScale =
+              e.data.style.imageScale !== undefined && e.data.style.imageScale !== 100;
+            for (const t of bgTargets) {
+              if (!t.style.backgroundImage && !t.classList.contains("bannerSec")) continue;
+              if (hasBgPos) {
+                t.style.backgroundPosition = `${e.data.style.imagePosX ?? 50}% ${e.data.style.imagePosY ?? 50}%`;
+              } else {
+                t.style.removeProperty("background-position");
+              }
+              if (hasBgScale && e.data.style.imageScale) {
+                t.style.backgroundSize = `${e.data.style.imageScale}%`;
+              } else {
+                t.style.removeProperty("background-size");
+              }
+            }
             scheduleRedraw();
           }
           return;
