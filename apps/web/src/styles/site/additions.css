@@ -1258,12 +1258,54 @@
 }
 
 .jp-svc-chal__list {
-  list-style: disc;
+  list-style: none !important;
   margin: 0;
-  padding-left: 18px;
+  padding-left: 0;
   display: flex;
   flex-direction: column;
   gap: 18px;
+}
+
+.jp-svc-chal__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  list-style: none !important;
+}
+
+.jp-svc-chal__bullet {
+  flex: none;
+  min-width: 12px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #1e1e1e;
+}
+
+.jp-svc-chal__dot {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.jp-svc-chal__bulletimg {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  display: block;
+}
+
+.jp-svc-chal__bulletimg.jp-lucide-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.jp-svc-chal__copy {
+  flex: 1;
+  min-width: 0;
 }
 
 .jp-svc-chal__list li strong {
@@ -2177,12 +2219,16 @@
 }
 
 .jp-cat-grad__list {
-  list-style: disc;
+  list-style: none !important;
   margin: 0;
-  padding-left: 20px;
+  padding-left: 0;
   display: flex;
   flex-direction: column;
   gap: 18px;
+}
+
+.jp-cat-grad__list .jp-svc-chal__bullet {
+  height: 25px;
 }
 
 .jp-cat-grad__list li strong {
