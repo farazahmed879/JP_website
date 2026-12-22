@@ -1251,6 +1251,14 @@
   color: #f5f5f5;
 }
 
+.jp-svc-cap--themed {
+  background: linear-gradient(
+    var(--jp-svc-cap-angle, 135deg),
+    var(--jp-svc-cap-start, #53b1fd) 0%,
+    var(--jp-svc-cap-end, #1570ef) 100%
+  );
+}
+
 .jp-svc-cap__top {
   display: flex;
   align-items: flex-end;

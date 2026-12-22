@@ -23,6 +23,8 @@ import type { SectionCollection } from "../PageEditor";
 import { CollectionManager } from "../screens/CollectionManager";
 import { humanize, type JsonSchema, SchemaField } from "../SchemaForm";
 import { Button, Empty, formatDate } from "../ui";
+import type { CategoryGradientPresetKey } from "@/components/sections/ServiceCategory";
+import { CategoryGradientControl } from "./CategoryGradientControl";
 import { CustomItemInspector } from "./CustomItemInspector";
 import { extractPageColors, FigmaColorControl } from "./FigmaColorControl";
 import { ServiceIconPicker } from "./ServiceIconPicker";
@@ -920,6 +922,15 @@ export function RightInspector({
       if (section?.type === "serviceWhyPillars" && key === "pillars") {
         continue;
       }
+      if (
+        (section?.type === "serviceCategoryGradient" || section?.type === "serviceCapabilities") &&
+        (key === "gradientTheme" ||
+          key === "gradientStart" ||
+          key === "gradientEnd" ||
+          key === "gradientAngle")
+      ) {
+        continue;
+      }
       buckets[classifyField(key)].push(key);
     }
     return buckets;
@@ -929,10 +940,14 @@ export function RightInspector({
   const isPageRoot = sectionIndex === null || !section;
   const isComponentFocused = !isPageRoot && focusedLayer !== null;
 
+  const hasGradientStyle =
+    section?.type === "serviceCategoryGradient" || section?.type === "serviceCapabilities";
+
   const effectiveTab: InspectorTab =
     activeTab !== "all" &&
     groupedKeys[activeTab].length === 0 &&
-    !(activeTab === "content" && collection)
+    !(activeTab === "content" && collection) &&
+    !(activeTab === "style" && hasGradientStyle)
       ? "all"
       : activeTab;
 
@@ -1734,8 +1749,11 @@ export function RightInspector({
                   ? groupedKeys.content.length +
                     groupedKeys.layout.length +
                     groupedKeys.style.length +
-                    (collection ? 1 : 0)
-                  : groupedKeys[tab.id].length + (tab.id === "content" && collection ? 1 : 0);
+                    (collection ? 1 : 0) +
+                    (hasGradientStyle ? 1 : 0)
+                  : groupedKeys[tab.id].length +
+                    (tab.id === "content" && collection ? 1 : 0) +
+                    (tab.id === "style" && hasGradientStyle ? 1 : 0);
               const disabled = tab.id !== "all" && count === 0;
               const active = effectiveTab === tab.id;
               return (
@@ -2139,6 +2157,42 @@ export function RightInspector({
                   </div>
                 </section>
               )}
+
+              {/* Editable Category Gradient Theme (Service Category & Core Capabilities) */}
+              {(effectiveTab === "all" || effectiveTab === "style") &&
+                (section.type === "serviceCategoryGradient" ||
+                  section.type === "serviceCapabilities") && (
+                  <CategoryGradientControl
+                    value={{
+                      gradientTheme: section.gradientTheme as CategoryGradientPresetKey | undefined,
+                      gradientStart:
+                        typeof section.gradientStart === "string"
+                          ? section.gradientStart
+                          : undefined,
+                      gradientEnd:
+                        typeof section.gradientEnd === "string" ? section.gradientEnd : undefined,
+                      gradientAngle:
+                        typeof section.gradientAngle === "number"
+                          ? section.gradientAngle
+                          : undefined,
+                    }}
+                    pageColors={pageColors}
+                    disabled={locked}
+                    onChange={(nextGrad, coalesce) => {
+                      const nextSec: SectionRecord = { ...section };
+                      for (const k of [
+                        "gradientTheme",
+                        "gradientStart",
+                        "gradientEnd",
+                        "gradientAngle",
+                      ] as const) {
+                        if (nextGrad[k] === undefined) delete nextSec[k];
+                        else nextSec[k] = nextGrad[k];
+                      }
+                      onChangeSection(nextSec, coalesce);
+                    }}
+                  />
+                )}
 
               {/* Core Capabilities, FAQs & Why Jami Pillars Managers */}
               {(effectiveTab === "all" || effectiveTab === "content") &&

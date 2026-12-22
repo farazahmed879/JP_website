@@ -421,10 +421,23 @@ export const serviceChallengesSection = z.object({
   benefits: z.array(z.object({ title: z.string(), text: z.string() })),
 });
 
+export const serviceCategoryGradientPresetSchema = z.enum([
+  "software-blue",
+  "platform-green",
+  "augmentation-violet",
+  "enterprise-slate",
+  "advisory-amber",
+  "custom",
+]);
+
 export const serviceCapabilitiesSection = z.object({
   ...base,
   type: z.literal("serviceCapabilities"),
   anchor,
+  gradientTheme: serviceCategoryGradientPresetSchema.optional(),
+  gradientStart: z.string().max(40).optional(),
+  gradientEnd: z.string().max(40).optional(),
+  gradientAngle: z.number().int().min(0).max(360).optional(),
   eyebrow: z.string(),
   heading: multiline,
   tagline: multiline,
@@ -469,15 +482,6 @@ export const serviceFaqsSection = z.object({
 });
 
 // ---------- service category page ----------
-
-export const serviceCategoryGradientPresetSchema = z.enum([
-  "software-blue",
-  "platform-green",
-  "augmentation-violet",
-  "enterprise-slate",
-  "advisory-amber",
-  "custom",
-]);
 
 export const serviceCategoryHeroSection = z.object({
   ...base,

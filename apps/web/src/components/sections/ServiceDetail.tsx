@@ -2,11 +2,13 @@
 
 import type { SectionOf } from "@jp/schemas";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Lines } from "@/components/ui/Lines";
 import { cx } from "@/lib/cx";
 import { inspectable } from "./componentStyle";
 import { InspectableImg } from "./InspectableImg";
+import { CATEGORY_GRADIENT_PRESETS } from "./ServiceCategory";
 
 /** Light full-width Individual Service Page hero with breadcrumb overlay and replaceable background image. */
 export function ServiceHero({
@@ -376,9 +378,37 @@ export function ServiceCapabilities({
     className: "jp-svc-cap__caption",
   });
 
+  const themeKey = section.gradientTheme ?? "software-blue";
+  const preset =
+    themeKey !== "custom"
+      ? CATEGORY_GRADIENT_PRESETS[themeKey]
+      : CATEGORY_GRADIENT_PRESETS["software-blue"];
+  const hexOrRgb =
+    /^(#[0-9a-fA-F]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\))$/;
+  const startColor =
+    themeKey === "custom" && section.gradientStart && hexOrRgb.test(section.gradientStart.trim())
+      ? section.gradientStart.trim()
+      : preset.start;
+  const endColor =
+    themeKey === "custom" && section.gradientEnd && hexOrRgb.test(section.gradientEnd.trim())
+      ? section.gradientEnd.trim()
+      : preset.end;
+  const angle =
+    typeof section.gradientAngle === "number" && Number.isFinite(section.gradientAngle)
+      ? Math.min(360, Math.max(0, section.gradientAngle))
+      : preset.angle;
+  const gradStyle =
+    section.gradientTheme || section.gradientStart || section.gradientEnd || section.gradientAngle
+      ? ({
+          "--jp-svc-cap-start": startColor,
+          "--jp-svc-cap-end": endColor,
+          "--jp-svc-cap-angle": `${angle}deg`,
+        } as CSSProperties)
+      : undefined;
+
   return (
     <section id={section.anchor} className="jp-svc-cap-wrap">
-      <div className="jp-svc-cap">
+      <div className={cx("jp-svc-cap", gradStyle && "jp-svc-cap--themed")} style={gradStyle}>
         <div className="container">
           <div className="jp-svc-cap__top">
             <div className="jp-svc-cap__left">
