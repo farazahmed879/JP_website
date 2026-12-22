@@ -5,17 +5,18 @@ import { useEffect, useRef, useState } from "react";
 import { cx } from "@/lib/cx";
 import { ApiError, api, errorMessage } from "./api";
 import {
+  breakpointForWidth,
   DEFAULT_PRESET_ID,
   DEVICE_LABELS,
   DEVICE_PRESETS,
   type DeviceClass,
   findPreset,
+  type ResponsiveBreakpoint,
 } from "./devicePresets";
-import type { PreviewMessage } from "./LivePreviewBridge";
+import type { ComputedMetrics, PreviewMessage } from "./LivePreviewBridge";
 
 /** Wait this long after the last change before refreshing the SSR preview. */
 const DEBOUNCE_MS = 500;
-const STAGE_PAD = 12;
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 1.5;
 const ZOOM_STEP = 0.1;
@@ -106,6 +107,8 @@ export function LivePreview({
   onPick,
   onDropComponent,
   onDeviceChange,
+  onBreakpointChange,
+  onComputedMetrics,
   onClose,
 }: {
   slug: string;
@@ -129,6 +132,10 @@ export function LivePreview({
   }) => void;
   /** Tells the editor which device class is previewed (the inspector edits that class's values). */
   onDeviceChange?: (device: DeviceClass) => void;
+  /** Tells the editor which 5-tier responsive breakpoint matches the active viewport width. */
+  onBreakpointChange?: (bp: ResponsiveBreakpoint) => void;
+  /** Reports live computed CSS metrics of the selected element/group/section. */
+  onComputedMetrics?: (metrics: ComputedMetrics | null) => void;
   /** Optional close button handler (omitted when canvas is always-on in 3-pane layout). */
   onClose?: () => void;
 }) {
@@ -190,9 +197,15 @@ export function LivePreview({
     };
   }, [menuOpen]);
 
+  const activePreset = findPreset(device, presetIds[device]);
+
   useEffect(() => {
     onDeviceChange?.(device);
   }, [device, onDeviceChange]);
+
+  useEffect(() => {
+    onBreakpointChange?.(breakpointForWidth(activePreset.width));
+  }, [activePreset.width, onBreakpointChange]);
 
   // Send the content (debounced), then load it into the inactive double-buffered frame.
   useEffect(() => {
@@ -273,6 +286,8 @@ export function LivePreview({
         scrolledOnce.current = true;
       } else if (e.data?.type === "jp-pv-pick" && from === activeRef.current) {
         onPick(e.data.index, e.data.objectId);
+      } else if (e.data?.type === "jp-pv-computed" && from === activeRef.current) {
+        onComputedMetrics?.(e.data.index >= 0 ? e.data.metrics : null);
       } else if (e.data?.type === "jp-pv-drop-component" && from === activeRef.current) {
         onDropComponent?.({
           presetId: e.data.presetId,
@@ -285,7 +300,7 @@ export function LivePreview({
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onPick, onDropComponent]);
+  }, [onPick, onDropComponent, onComputedMetrics]);
 
   // Measure available canvas area so Auto fit computes an exact scale.
   useEffect(() => {
@@ -302,8 +317,9 @@ export function LivePreview({
 
   const preset = findPreset(device, presetIds[device]);
   const width = preset.width;
-  const availableWidth = Math.max(240, box.width - STAGE_PAD * 2);
-  const availableHeight = Math.max(320, box.height - STAGE_PAD * 2);
+  // ResizeObserver's contentRect already excludes `.adm-livepv__stage`'s 12px padding on all sides.
+  const availableWidth = Math.max(240, Math.floor(box.width));
+  const availableHeight = Math.max(320, Math.floor(box.height));
   const autoScale = box.width > 0 ? Math.min(1, Math.max(0.1, availableWidth / width)) : 1;
   const scale = zoomMode === "auto" ? autoScale : manualZoom;
   const zoomPercent = Math.round(scale * 100);
@@ -329,16 +345,6 @@ export function LivePreview({
   return (
     <aside className="adm-livepv" aria-label="Interactive page canvas">
       <div className="adm-livepv__bar adm-livepv__bar--clean">
-        <div className="adm-livepv__meta">
-          <span
-            className={cx("adm-livepv__status", `is-${status.tone}`)}
-            role="status"
-            title={status.text}
-          >
-            <span className="adm-livepv__status-text">{status.text}</span>
-          </span>
-        </div>
-
         <div className="adm-livepv__center">
           <div className="adm-livepv__devices" role="tablist" aria-label="Viewport size">
             {DEVICE_ORDER.map((id) => (
@@ -475,6 +481,13 @@ export function LivePreview({
         </div>
 
         <div className="adm-livepv__actions">
+          <span
+            className={cx("adm-livepv__status", `is-${status.tone}`)}
+            role="status"
+            title={status.text}
+          >
+            <span className="adm-livepv__status-text">{status.text}</span>
+          </span>
           {openToken && (
             <a
               href={`/admin/live-preview/${openToken}`}
@@ -483,7 +496,8 @@ export function LivePreview({
               className="adm-livepv__open"
               title="Open preview frame in a new tab"
             >
-              ↗
+              <span aria-hidden="true">↗</span>
+              <span>Open in new tab</span>
             </a>
           )}
           {onClose && (

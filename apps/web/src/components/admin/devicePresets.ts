@@ -2,6 +2,41 @@
 
 export type DeviceClass = "desktop" | "tablet" | "mobile";
 
+/** 5-tier responsive CSS breakpoint cascade (Desktop base -> Laptop -> Tablet -> Mobile -> Small Mobile). */
+export type ResponsiveBreakpoint = "desktop" | "laptop" | "tablet" | "mobile" | "mobileSm";
+
+export const BREAKPOINT_ORDER: readonly ResponsiveBreakpoint[] = [
+  "desktop",
+  "laptop",
+  "tablet",
+  "mobile",
+  "mobileSm",
+];
+
+export const BREAKPOINT_LABELS: Record<ResponsiveBreakpoint, string> = {
+  desktop: "Desktop",
+  laptop: "Laptop",
+  tablet: "Tablet",
+  mobile: "Mobile",
+  mobileSm: "Small Mobile",
+};
+
+export const BREAKPOINT_SHORT: Record<ResponsiveBreakpoint, string> = {
+  desktop: "Desktop",
+  laptop: "≤1280",
+  tablet: "≤1024",
+  mobile: "≤767",
+  mobileSm: "≤380",
+};
+
+export function breakpointForWidth(width: number): ResponsiveBreakpoint {
+  if (width <= 380) return "mobileSm";
+  if (width <= 767) return "mobile";
+  if (width <= 1024) return "tablet";
+  if (width <= 1280) return "laptop";
+  return "desktop";
+}
+
 export type DevicePreset = {
   id: string;
   label: string;
@@ -40,7 +75,7 @@ export const DEVICE_PRESETS: Record<DeviceClass, readonly DevicePreset[]> = {
 };
 
 export const DEFAULT_PRESET_ID: Record<DeviceClass, string> = {
-  desktop: "small-laptop",
+  desktop: "macbook",
   tablet: "ipad",
   mobile: "iphone",
 };

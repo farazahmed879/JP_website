@@ -73,12 +73,16 @@ export const componentStyleOverrideSchema = z.object({
   imageFit: customImageFitSchema.optional(),
   shadow: customShadowSchema.optional(),
   opacity: z.number().int().min(0).max(100).optional(),
-  /** Size & position: applies at every width unless tablet / mobile override it. */
+  /** Size & position: applies at every width unless smaller breakpoints override it. */
   layout: componentLayoutSchema.optional(),
-  /** Overrides `layout` on tablets (viewport up to 1024px wide). */
+  /** Overrides `layout` on small laptops (viewport up to 1280px wide). */
+  laptop: componentLayoutSchema.optional(),
+  /** Overrides `layout`/`laptop` on tablets (viewport up to 1024px wide). */
   tablet: componentLayoutSchema.optional(),
-  /** Overrides `layout` and `tablet` on phones (viewport up to 767px wide). */
+  /** Overrides larger breakpoints on standard phones (viewport up to 767px wide). */
   mobile: componentLayoutSchema.optional(),
+  /** Overrides larger breakpoints on compact phones like iPhone SE (viewport up to 380px wide). */
+  mobileSm: componentLayoutSchema.optional(),
 });
 
 export const componentStylesSchema = z.record(z.string(), componentStyleOverrideSchema);
@@ -87,8 +91,6 @@ export const componentStylesSchema = z.record(z.string(), componentStyleOverride
 export const sectionBase = {
   id: z.string(),
   hidden: z.boolean().optional(),
-  /** Custom versioned template name (e.g. "Impact & ROI Stats v2") when modified from default. */
-  templateName: z.string().max(120).optional(),
   componentStyles: componentStylesSchema.optional(),
   /** Additional individual components inserted into this section from the Components drawer. */
   extraItems: z.array(customBlockItemSchema).optional(),

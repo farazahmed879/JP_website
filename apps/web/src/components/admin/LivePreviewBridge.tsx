@@ -3,7 +3,12 @@
 import type { ComponentStyleOverride } from "@jp/schemas";
 import { type CSSProperties, useEffect, useRef } from "react";
 import { resolveComponentStyle } from "@/components/sections/componentStyle";
-import { layoutCss, safeKey } from "@/components/sections/responsiveCss";
+import {
+  groupStyleCss,
+  isGroupObjectId,
+  layoutCss,
+  safeKey,
+} from "@/components/sections/responsiveCss";
 
 /**
  * Runs inside the live preview iframe. Talks to the page editor (same origin only):
@@ -17,6 +22,16 @@ import { layoutCss, safeKey } from "@/components/sections/responsiveCss";
  *     (`index: -1`) is clicked; `{ type: "jp-pv-ready" }` once mounted.
  */
 
+export type ComputedMetrics = {
+  width?: number;
+  fontSize?: number;
+  marginTop?: number;
+  marginBottom?: number;
+  paddingX?: number;
+  paddingY?: number;
+  gap?: number;
+};
+
 export type PreviewMessage =
   | { type: "jp-pv-select"; index: number; objectId?: string | null; scroll: boolean }
   | { type: "jp-pv-pick"; index: number; objectId?: string }
@@ -25,6 +40,12 @@ export type PreviewMessage =
       index: number;
       objectId: string;
       style: ComponentStyleOverride;
+    }
+  | {
+      type: "jp-pv-computed";
+      index: number;
+      objectId: string | null;
+      metrics: ComputedMetrics;
     }
   | { type: "jp-pv-drag-over"; x: number; y: number; label: string }
   | { type: "jp-pv-drag-leave" }
@@ -167,6 +188,125 @@ function allObjectsInSection(marker: Element, objectId: string): HTMLElement[] {
  * Explicitly skips off-screen `.slick-cloned` / `[inert]` slides so HeroSlider selection never
  * locks onto an off-screen cloned slide.
  */
+function groupBox(marker: Element, groupObjectId: string): RectBox | null {
+  const key = groupObjectId.slice("__group__:".length);
+  const label =
+    key === "row"
+      ? "Header & Media Row"
+      : key === "col"
+        ? "Content & Actions"
+        : key === "txt"
+          ? "Text Group"
+          : key.charAt(0).toUpperCase() + key.slice(1);
+
+  const ids =
+    key === "txt"
+      ? ["eyebrow", "heading", "subheading", "text"]
+      : key === "col"
+        ? ["eyebrow", "heading", "subheading", "text", "cta", "cta2", "form"]
+        : key === "row"
+          ? ["eyebrow", "heading", "subheading", "text", "cta", "cta2", "image", "img", "photo"]
+          : [];
+
+  const els: Element[] = [];
+  if (ids.length > 0) {
+    for (const id of ids) {
+      const found = findObjectInSection(marker, id);
+      if (found) els.push(found);
+    }
+  } else {
+    for (const root of sectionElements(marker)) {
+      const groupEl = root.querySelector(`[data-pv-group="${safeKey(key)}"]`);
+      if (groupEl) {
+        els.push(groupEl);
+        break;
+      }
+      const prefixMatches = root.querySelectorAll(`[data-pv-object^="${CSS.escape(key)}."]`);
+      for (const m of prefixMatches) {
+        if (!m.closest(".slick-cloned, [inert]")) els.push(m);
+      }
+    }
+  }
+
+  let top = Infinity;
+  let left = Infinity;
+  let bottom = -Infinity;
+  let right = -Infinity;
+  for (const el of els) {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) continue;
+    top = Math.min(top, r.top);
+    left = Math.min(left, r.left);
+    bottom = Math.max(bottom, r.bottom);
+    right = Math.max(right, r.right);
+  }
+  if (!Number.isFinite(top)) return sectionBox(marker);
+  const pad = 4;
+  return {
+    top: top - pad,
+    left: left - pad,
+    width: Math.max(0, right - left + pad * 2),
+    height: Math.max(0, bottom - top + pad * 2),
+    label,
+    isObject: true,
+  };
+}
+
+function measureElement(marker: Element, objectId: string | null): ComputedMetrics | null {
+  let el: Element | null = null;
+  if (!objectId || objectId === "__section__") {
+    const wrap = marker.nextElementSibling;
+    el = wrap?.querySelector(":scope > section") ?? wrap;
+  } else if (isGroupObjectId(objectId)) {
+    const key = objectId.slice("__group__:".length);
+    const wrap = marker.nextElementSibling;
+    if (wrap) {
+      if (key === "row") {
+        el = wrap.querySelector(".row, .head, .inner, section > .container > :first-child");
+      } else if (key === "col") {
+        el = wrap.querySelector(
+          ".content, .col-lg-6, .col-lg-7, .col-md-6, .left, .copy, .jp-flex-col",
+        );
+      } else if (key === "txt") {
+        el =
+          findObjectInSection(marker, "heading") ??
+          findObjectInSection(marker, "text") ??
+          findObjectInSection(marker, "eyebrow");
+      } else {
+        el = wrap.querySelector(
+          `[data-pv-group="${safeKey(key)}"], .${safeKey(key)}, .list, .grid, .cards`,
+        );
+      }
+    }
+  } else {
+    el = findObjectInSection(marker, objectId);
+  }
+  if (!(el instanceof HTMLElement)) return null;
+
+  const cs = window.getComputedStyle(el);
+  const rect = el.getBoundingClientRect();
+  const px = (v: string) => {
+    const n = Number.parseFloat(v);
+    return Number.isFinite(n) ? Math.round(n) : undefined;
+  };
+  const pl = px(cs.paddingLeft);
+  const pr = px(cs.paddingRight);
+  const pt = px(cs.paddingTop);
+  const pb = px(cs.paddingBottom);
+  const rowGap = px(cs.rowGap);
+  const gapVal = rowGap && rowGap > 0 ? rowGap : px(cs.gap);
+
+  return {
+    width: rect.width > 0 ? Math.round(rect.width) : undefined,
+    fontSize: px(cs.fontSize),
+    marginTop: px(cs.marginTop),
+    marginBottom: px(cs.marginBottom),
+    paddingX: pl !== undefined && pr !== undefined ? Math.round((pl + pr) / 2) : (pl ?? pr),
+    paddingY: pt !== undefined && pb !== undefined ? Math.round((pt + pb) / 2) : (pt ?? pb),
+    gap: gapVal ?? 0,
+  };
+}
+
 function findObjectInSection(marker: Element, objectId: string): Element | null {
   const candidates = allObjectsInSection(marker, objectId);
   if (candidates.length === 0) return null;
@@ -355,8 +495,6 @@ export function LivePreviewBridge() {
   const hoverTag = useRef<HTMLSpanElement>(null);
   const pickBox = useRef<HTMLDivElement>(null);
   const pickTag = useRef<HTMLSpanElement>(null);
-  const dropBar = useRef<HTMLDivElement>(null);
-  const dropTag = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     if (window.parent === window) return; // opened on its own: nothing to talk to
@@ -407,6 +545,28 @@ export function LivePreviewBridge() {
 
     let hovered: HoverTarget | null = null;
     let rafId = 0;
+    let lastComputedSig = "";
+
+    const reportComputed = (sel: SelectedTarget | null, marker: Element | null) => {
+      if (!sel || !marker) {
+        if (lastComputedSig !== "none") {
+          lastComputedSig = "none";
+          send({ type: "jp-pv-computed", index: -1, objectId: null, metrics: {} });
+        }
+        return;
+      }
+      const metrics = measureElement(marker, sel.objectId);
+      if (!metrics) return;
+      const sig = `${sel.index}|${sel.objectId ?? ""}|${metrics.width}|${metrics.fontSize}|${metrics.marginTop}|${metrics.marginBottom}|${metrics.paddingX}|${metrics.paddingY}|${metrics.gap}`;
+      if (sig === lastComputedSig) return;
+      lastComputedSig = sig;
+      send({
+        type: "jp-pv-computed",
+        index: sel.index,
+        objectId: sel.objectId,
+        metrics,
+      });
+    };
 
     // Size & position edits show instantly: the same CSS the site uses, appended after the page's own.
     const liveStyle = document.createElement("style");
@@ -435,12 +595,19 @@ export function LivePreviewBridge() {
         const marker = markerFor(sel.index);
         if (marker) {
           if (sel.objectId) {
-            const objEl = findObjectInSection(marker, sel.objectId);
-            pickRect = objEl ? objectBox(objEl) : sectionBox(marker);
+            if (isGroupObjectId(sel.objectId)) {
+              pickRect = groupBox(marker, sel.objectId);
+            } else {
+              const objEl = findObjectInSection(marker, sel.objectId);
+              pickRect = objEl ? objectBox(objEl) : sectionBox(marker);
+            }
           } else {
             pickRect = sectionBox(marker);
           }
+          reportComputed(sel, marker);
         }
+      } else {
+        reportComputed(null, null);
       }
       pick.show(pickRect);
 
@@ -465,52 +632,6 @@ export function LivePreviewBridge() {
     const onMessage = (e: MessageEvent<PreviewMessage>) => {
       if (e.origin !== window.location.origin || e.source !== window.parent) return;
 
-      if (e.data?.type === "jp-pv-drag-leave") {
-        if (dropBar.current) dropBar.current.style.display = "none";
-        return;
-      }
-
-      if (e.data?.type === "jp-pv-drag-over" || e.data?.type === "jp-pv-drag-drop") {
-        const hitEl = document.elementFromPoint(e.data.x, e.data.y);
-        const hit = targetOf(hitEl);
-        if (!hit) {
-          if (dropBar.current) dropBar.current.style.display = "none";
-          if (e.data.type === "jp-pv-drag-drop") {
-            send({
-              type: "jp-pv-drop-component",
-              presetId: e.data.presetId,
-              index: -1,
-              position: "after",
-            });
-          }
-          return;
-        }
-        const rectBox = hit.objectEl ? objectBox(hit.objectEl) : sectionBox(hit.marker);
-        const pos: "before" | "after" =
-          rectBox && e.data.y < rectBox.top + rectBox.height / 2 ? "before" : "after";
-
-        if (e.data.type === "jp-pv-drag-over") {
-          if (dropBar.current && dropTag.current && rectBox) {
-            dropBar.current.style.display = "block";
-            dropBar.current.style.left = `${rectBox.left}px`;
-            dropBar.current.style.width = `${Math.max(80, rectBox.width)}px`;
-            dropBar.current.style.top = `${pos === "before" ? rectBox.top : rectBox.top + rectBox.height}px`;
-            dropTag.current.textContent = `Drop ${e.data.label} ${pos === "before" ? "above" : "below"} ${rectBox.label || "section"}`;
-          }
-          return;
-        }
-
-        if (dropBar.current) dropBar.current.style.display = "none";
-        send({
-          type: "jp-pv-drop-component",
-          presetId: e.data.presetId,
-          index: hit.index,
-          ...(hit.objectId ? { targetObjectId: hit.objectId } : {}),
-          position: pos,
-        });
-        return;
-      }
-
       if (e.data?.type === "jp-pv-patch-style") {
         const marker = markerFor(e.data.index);
         if (!marker) return;
@@ -527,10 +648,25 @@ export function LivePreviewBridge() {
               gapRules.push(media ? `@media (${media}){${body}}` : body);
             };
             addGap(e.data.style.layout?.gap);
+            addGap(e.data.style.laptop?.gap, "max-width:1280px");
             addGap(e.data.style.tablet?.gap, "max-width:1024px");
             addGap(e.data.style.mobile?.gap, "max-width:767px");
+            addGap(e.data.style.mobileSm?.gap, "max-width:380px");
             const combined = [baseCss, ...gapRules].filter(Boolean).join("\n");
             if (combined) liveRules.set(key, combined);
+            else liveRules.delete(key);
+            liveStyle.textContent = [...liveRules.values()].join("\n");
+            scheduleRedraw();
+          }
+          return;
+        }
+        if (isGroupObjectId(e.data.objectId)) {
+          const wrap = marker.nextElementSibling;
+          const secKey = wrap?.getAttribute("data-jp-sec");
+          if (wrap instanceof HTMLElement && secKey) {
+            const key = `${e.data.index}__${safeKey(e.data.objectId)}`;
+            const css = groupStyleCss(secKey, e.data.objectId, e.data.style, true);
+            if (css) liveRules.set(key, css);
             else liveRules.delete(key);
             liveStyle.textContent = [...liveRules.values()].join("\n");
             scheduleRedraw();
@@ -557,6 +693,16 @@ export function LivePreviewBridge() {
           window.requestAnimationFrame(() => {
             redraw();
             if (!shouldScroll) return;
+            if (next.objectId && isGroupObjectId(next.objectId)) {
+              const gBox = groupBox(marker, next.objectId);
+              if (gBox) {
+                window.scrollTo({
+                  top: Math.max(0, gBox.top + window.scrollY - 120),
+                  behavior: "smooth",
+                });
+                return;
+              }
+            }
             const objEl = next.objectId ? findObjectInSection(marker, next.objectId) : null;
             if (objEl) {
               const r = objEl.getBoundingClientRect();
@@ -673,32 +819,6 @@ export function LivePreviewBridge() {
       </div>
       <div ref={pickBox} aria-hidden="true" style={baseBoxStyle(99999)}>
         <span ref={pickTag} style={tagStyle(PICK)} />
-      </div>
-      <div
-        ref={dropBar}
-        aria-hidden="true"
-        style={{
-          position: "fixed",
-          left: 0,
-          top: 0,
-          width: 0,
-          height: 3,
-          borderRadius: 999,
-          background: "#0ca539",
-          boxShadow: "0 0 0 2px rgba(12,165,57,0.28)",
-          pointerEvents: "none",
-          zIndex: 100000,
-          display: "none",
-        }}
-      >
-        <span
-          ref={dropTag}
-          style={{
-            ...tagStyle("#0ca539"),
-            top: -24,
-            left: 0,
-          }}
-        />
       </div>
     </>
   );

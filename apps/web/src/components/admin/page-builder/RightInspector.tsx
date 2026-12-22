@@ -11,9 +11,11 @@ import type {
   CustomBlockItem,
 } from "@jp/schemas";
 import { useMemo, useState } from "react";
+import { isGroupObjectId } from "@/components/sections/responsiveCss";
 import { cx } from "@/lib/cx";
-import { DEVICE_LABELS, type DeviceClass } from "../devicePresets";
+import { BREAKPOINT_LABELS, type ResponsiveBreakpoint } from "../devicePresets";
 import { Icon } from "../icons";
+import type { ComputedMetrics } from "../LivePreviewBridge";
 import { ImageThumb } from "../ImageThumb";
 import { MediaPicker } from "../MediaPicker";
 import type { SectionCollection } from "../PageEditor";
@@ -254,8 +256,10 @@ function ComponentStylePanel({
     value.radius ||
     value.align ||
     layoutHasValues(value.layout) ||
+    layoutHasValues(value.laptop) ||
     layoutHasValues(value.tablet) ||
-    layoutHasValues(value.mobile),
+    layoutHasValues(value.mobile) ||
+    layoutHasValues(value.mobileSm),
   );
 
   const patch = (partial: Partial<ComponentStyleOverride>, coalesce = false) => {
@@ -535,16 +539,15 @@ function ComponentStylePanel({
   );
 }
 
-const LAYOUT_KEY: Record<DeviceClass, "layout" | "tablet" | "mobile"> = {
+const LAYOUT_KEY: Record<
+  ResponsiveBreakpoint,
+  "layout" | "laptop" | "tablet" | "mobile" | "mobileSm"
+> = {
   desktop: "layout",
+  laptop: "laptop",
   tablet: "tablet",
   mobile: "mobile",
-};
-
-const LAYOUT_HINT: Record<DeviceClass, string> = {
-  desktop: "Applies to every screen size, unless Tablet or Mobile values override it.",
-  tablet: "Applies to screens up to 1024px wide and overrides the Desktop values.",
-  mobile: "Applies to screens up to 767px wide and overrides Desktop and Tablet values.",
+  mobileSm: "mobileSm",
 };
 
 function layoutHasValues(l: ComponentLayout | undefined): boolean {
@@ -557,6 +560,7 @@ const clampNum = (n: number, min: number, max: number) => Math.min(max, Math.max
 function NumberRow({
   label,
   value,
+  computed,
   min,
   max,
   unit = "px",
@@ -564,22 +568,44 @@ function NumberRow({
 }: {
   label: string;
   value: number | undefined;
+  computed?: number;
   min: number;
   max: number;
   unit?: string;
   onChange: (next: number | undefined) => void;
 }) {
+  const isSet = value !== undefined;
   return (
-    <label className="adm-ri__numrow">
+    <label
+      className={cx("adm-ri__numrow", isSet && "is-set")}
+      title={
+        isSet
+          ? `${label}: ${value}${unit} (custom override)`
+          : computed !== undefined
+            ? `${label}: ${computed}${unit} (live computed at current screen size)`
+            : `${label}: automatic`
+      }
+    >
       <span>{label}</span>
       <span className="adm-ri__numbox">
         <input
           type="number"
           inputMode="numeric"
           value={value ?? ""}
-          placeholder="auto"
+          placeholder={computed !== undefined ? String(computed) : "auto"}
           min={min}
           max={max}
+          onKeyDown={(e) => {
+            if (value === undefined && computed !== undefined) {
+              if (e.key === "ArrowUp") {
+                e.preventDefault();
+                onChange(clampNum(computed + 1, min, max));
+              } else if (e.key === "ArrowDown") {
+                e.preventDefault();
+                onChange(clampNum(computed - 1, min, max));
+              }
+            }
+          }}
           onChange={(e) => {
             const raw = e.target.value;
             if (raw === "") return onChange(undefined);
@@ -595,23 +621,35 @@ function NumberRow({
 
 function WidthRow({
   value,
+  computedPx,
   onChange,
 }: {
   value: string | undefined;
+  computedPx?: number;
   onChange: (next: string | undefined) => void;
 }) {
   const match = value ? WIDTH_RE.exec(value) : null;
-  const [unit, setUnit] = useState<string>(match?.[2] ?? "%");
+  const [unit, setUnit] = useState<string>(match?.[2] ?? (computedPx ? "px" : "%"));
   const amount = match?.[1] ?? "";
+  const isSet = Boolean(amount);
   return (
-    <label className="adm-ri__numrow">
+    <label
+      className={cx("adm-ri__numrow", isSet && "is-set")}
+      title={
+        isSet
+          ? `Width: ${value} (custom override)`
+          : computedPx !== undefined
+            ? `Width: ${computedPx}px (live computed at current screen size)`
+            : "Width: automatic"
+      }
+    >
       <span>Width</span>
       <span className="adm-ri__numbox">
         <input
           type="number"
           inputMode="decimal"
           value={amount}
-          placeholder="auto"
+          placeholder={computedPx !== undefined ? `${computedPx}px` : "auto"}
           min={0}
           max={9999}
           step={unit === "px" ? 1 : 0.5}
@@ -647,10 +685,12 @@ function WidthRow({
 function SizePositionPanel({
   device,
   value,
+  computed,
   onChange,
 }: {
-  device: DeviceClass;
+  device: ResponsiveBreakpoint;
   value: ComponentStyleOverride;
+  computed?: ComputedMetrics | null;
   onChange: (next: ComponentStyleOverride, coalesce?: boolean) => void;
 }) {
   const key = LAYOUT_KEY[device];
@@ -663,35 +703,18 @@ function SizePositionPanel({
     <section className="adm-ri__card" aria-label="Size and position">
       <div className="adm-ri__cardhead">
         <span className="adm-ri__cardtitle">Size &amp; Position</span>
-        <span className="adm-ri__devbadge">{DEVICE_LABELS[device]}</span>
+        <span className="adm-ri__devbadge">{BREAKPOINT_LABELS[device]}</span>
       </div>
       <div className="adm-ri__cardbody">
-        <p className="adm-ri__devhint">{LAYOUT_HINT[device]}</p>
-
-        <div className="adm-ri__devdots" aria-label="Devices with custom values">
-          {(["desktop", "tablet", "mobile"] as const).map((d) => (
-            <span
-              key={d}
-              className={cx(
-                "adm-ri__devdot",
-                layoutHasValues(value[LAYOUT_KEY[d]]) && "is-set",
-                d === device && "is-current",
-              )}
-              title={
-                layoutHasValues(value[LAYOUT_KEY[d]])
-                  ? `${DEVICE_LABELS[d]}: custom size/position`
-                  : `${DEVICE_LABELS[d]}: default`
-              }
-            >
-              {DEVICE_LABELS[d]}
-            </span>
-          ))}
-        </div>
-
-        <WidthRow value={layout.width} onChange={(width) => patch({ width })} />
+        <WidthRow
+          value={layout.width}
+          computedPx={computed?.width}
+          onChange={(width) => patch({ width })}
+        />
         <NumberRow
           label="Font size"
           value={layout.fontSize}
+          computed={computed?.fontSize}
           min={8}
           max={200}
           onChange={(fontSize) => patch({ fontSize })}
@@ -701,6 +724,7 @@ function SizePositionPanel({
           <NumberRow
             label="Move X"
             value={layout.offsetX}
+            computed={0}
             min={-1200}
             max={1200}
             onChange={(offsetX) => patch({ offsetX })}
@@ -708,6 +732,7 @@ function SizePositionPanel({
           <NumberRow
             label="Move Y"
             value={layout.offsetY}
+            computed={0}
             min={-1200}
             max={1200}
             onChange={(offsetY) => patch({ offsetY })}
@@ -715,6 +740,7 @@ function SizePositionPanel({
           <NumberRow
             label="Margin top"
             value={layout.marginTop}
+            computed={computed?.marginTop}
             min={-400}
             max={400}
             onChange={(marginTop) => patch({ marginTop })}
@@ -722,6 +748,7 @@ function SizePositionPanel({
           <NumberRow
             label="Margin bottom"
             value={layout.marginBottom}
+            computed={computed?.marginBottom}
             min={-400}
             max={400}
             onChange={(marginBottom) => patch({ marginBottom })}
@@ -729,6 +756,7 @@ function SizePositionPanel({
           <NumberRow
             label="Padding X"
             value={layout.paddingX}
+            computed={computed?.paddingX}
             min={0}
             max={400}
             onChange={(paddingX) => patch({ paddingX })}
@@ -736,6 +764,7 @@ function SizePositionPanel({
           <NumberRow
             label="Padding Y"
             value={layout.paddingY}
+            computed={computed?.paddingY}
             min={0}
             max={400}
             onChange={(paddingY) => patch({ paddingY })}
@@ -743,6 +772,7 @@ function SizePositionPanel({
           <NumberRow
             label="Component gap"
             value={layout.gap}
+            computed={computed?.gap}
             min={0}
             max={200}
             onChange={(gap) => patch({ gap })}
@@ -755,7 +785,7 @@ function SizePositionPanel({
             checked={!!layout.hidden}
             onChange={(e) => patch({ hidden: e.target.checked || undefined })}
           />{" "}
-          Hide on {DEVICE_LABELS[device].toLowerCase()} only
+          Hide on {BREAKPOINT_LABELS[device].toLowerCase()} only
         </label>
 
         {dirtyHere && (
@@ -765,7 +795,7 @@ function SizePositionPanel({
             onClick={() => onChange({ ...value, [key]: undefined })}
           >
             <InspectorGlyph kind="reset" />
-            <span>Reset {DEVICE_LABELS[device]} size &amp; position</span>
+            <span>Reset {BREAKPOINT_LABELS[device]} size &amp; position</span>
           </button>
         )}
       </div>
@@ -779,24 +809,18 @@ export function RightInspector({
   publishedAt,
   pageContent,
   sectionIndex,
-  sectionCount,
   section,
   sectionSchema,
   selectedObjectId,
   collection,
   locked,
   device,
-  onSelectPage,
+  computedMetrics,
   onSelectObject,
   onClearObject,
   onOpenSeoModal,
   onChangePageContent,
   onChangeSection,
-  onMoveSection,
-  onDuplicateSection,
-  onSaveSectionAsComponent,
-  onRemoveSection,
-  onToggleSectionHidden,
   onUpdateComponentStyle,
   onResetComponentStyle,
 }: {
@@ -805,26 +829,20 @@ export function RightInspector({
   publishedAt: string;
   pageContent: Record<string, unknown>;
   sectionIndex: number | null;
-  sectionCount: number;
   section: SectionRecord | undefined;
   sectionSchema: JsonSchema | undefined;
   selectedObjectId: string | null;
   collection?: SectionCollection;
   locked: boolean;
-  /** Device class previewed in the canvas: size & position edits are saved for this device. */
-  device: DeviceClass;
-  onSelectPage: () => void;
+  /** Responsive breakpoint currently edited (synced with canvas viewport preset). */
+  device: ResponsiveBreakpoint;
+  /** Live computed CSS metrics of the currently selected element/group/section at the active viewport. */
+  computedMetrics?: ComputedMetrics | null;
   onSelectObject: (objectId: string) => void;
   onClearObject: () => void;
   onOpenSeoModal: () => void;
   onChangePageContent: (next: Record<string, unknown>, coalesce?: boolean) => void;
   onChangeSection: (next: SectionRecord, coalesce?: boolean) => void;
-  onMoveSection: (delta: -1 | 1) => void;
-  onDuplicateSection: () => void;
-  /** Save this section to the shared library of custom components. */
-  onSaveSectionAsComponent?: () => void;
-  onRemoveSection: () => void;
-  onToggleSectionHidden: () => void;
   onUpdateComponentStyle: (
     objectId: string,
     nextStyle: ComponentStyleOverride,
@@ -848,8 +866,28 @@ export function RightInspector({
 
   const pageColors = useMemo(() => extractPageColors(pageContent), [pageContent]);
 
+  const isGroupFocused = isGroupObjectId(selectedObjectId);
+
   const focusedLayer: LayerNode | null = useMemo(() => {
     if (!section || !selectedObjectId) return null;
+    if (isGroupObjectId(selectedObjectId)) {
+      const key = selectedObjectId.slice("__group__:".length);
+      const matchedGroup = structure.groups.find((g) => g.prop === key);
+      const label =
+        key === "row"
+          ? "Header & Media Row"
+          : key === "col"
+            ? "Content & Actions"
+            : key === "txt"
+              ? "Text Group"
+              : (matchedGroup?.label ?? humanize(key.replace(/[-_]+/g, " ")));
+      return {
+        objectId: selectedObjectId,
+        tag: "CARD",
+        label,
+        preview: "",
+      };
+    }
     const found = structure.allNodes.find((l) => l.objectId === selectedObjectId);
     if (found) return found;
     return {
@@ -859,7 +897,7 @@ export function RightInspector({
       preview: "",
       binding: section.type === "caseStudies" ? { showCollection: true } : undefined,
     };
-  }, [section, selectedObjectId, structure.allNodes]);
+  }, [section, selectedObjectId, structure.allNodes, structure.groups]);
 
   const groupedKeys = useMemo(() => {
     const buckets: Record<InspectorGroup, string[]> = {
@@ -1102,20 +1140,13 @@ export function RightInspector({
               />
             </span>
             <span className="adm-ri__kicker">
-              {isPageRoot ? "SELECTED PAGE" : "SELECTED COMPONENT"}
+              {isPageRoot
+                ? "SELECTED PAGE"
+                : isGroupFocused
+                  ? "SELECTED GROUP"
+                  : "SELECTED COMPONENT"}
             </span>
           </div>
-
-          {!isPageRoot && (
-            <button
-              type="button"
-              className="adm-ri__backpage"
-              onClick={onSelectPage}
-              title="Return to Page Settings"
-            >
-              ← Page
-            </button>
-          )}
         </div>
 
         <div className="adm-ri__head-row2">
@@ -1126,8 +1157,15 @@ export function RightInspector({
             {isPageRoot ? "Page Settings" : isComponentFocused ? focusedLayer.label : sectionLabel}
           </h2>
           {isComponentFocused && (
-            <span className={cx("adm-lp__tag", `adm-lp__tag--${focusedLayer.tag.toLowerCase()}`)}>
-              {focusedLayer.tag}
+            <span
+              className={cx(
+                "adm-lp__tag",
+                isGroupFocused
+                  ? "adm-lp__tag--pill"
+                  : `adm-lp__tag--${focusedLayer.tag.toLowerCase()}`,
+              )}
+            >
+              {isGroupFocused ? "GROUP" : focusedLayer.tag}
             </span>
           )}
         </div>
@@ -1520,6 +1558,7 @@ export function RightInspector({
               <SizePositionPanel
                 device={device}
                 value={getComponentStyle(section, focusedLayer.objectId)}
+                computed={computedMetrics}
                 onChange={(nextStyle, coalesce) =>
                   onUpdateComponentStyle(focusedLayer.objectId, nextStyle, coalesce)
                 }
@@ -1538,62 +1577,12 @@ export function RightInspector({
             </div>
           ) : (
             <div className="adm-ri__stack">
-              {/* Quick Section Controls & Visibility */}
-              <div className="adm-ri__secbar">
-                <div className="adm-studio__sectools">
-                  <button
-                    type="button"
-                    onClick={() => onMoveSection(-1)}
-                    disabled={sectionIndex === 0}
-                    title="Move section up"
-                  >
-                    ↑ Up
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onMoveSection(1)}
-                    disabled={sectionIndex === sectionCount - 1}
-                    title="Move section down"
-                  >
-                    ↓ Down
-                  </button>
-                  <button type="button" onClick={onDuplicateSection} title="Duplicate section">
-                    Duplicate
-                  </button>
-                  {onSaveSectionAsComponent && (
-                    <button
-                      type="button"
-                      onClick={onSaveSectionAsComponent}
-                      title="Save this section as a reusable component for any page"
-                    >
-                      Save as component
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="is-danger"
-                    onClick={onRemoveSection}
-                    title="Delete section"
-                  >
-                    Delete
-                  </button>
-                </div>
-
-                <label className="adm-check adm-hidetoggle">
-                  <input
-                    type="checkbox"
-                    checked={!!section.hidden}
-                    onChange={onToggleSectionHidden}
-                  />{" "}
-                  Hide section on public site
-                </label>
-              </div>
-
               {/* Section-Level Margin, Padding & Component Gap (per device) */}
               {(effectiveTab === "all" || effectiveTab === "layout") && (
                 <SizePositionPanel
                   device={device}
                   value={getComponentStyle(section, "__section__")}
+                  computed={computedMetrics}
                   onChange={(nextStyle, coalesce) =>
                     onUpdateComponentStyle("__section__", nextStyle, coalesce)
                   }
