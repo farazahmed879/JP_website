@@ -1,5 +1,6 @@
 import { sectionSchema } from "@jp/schemas";
 import { Router } from "express";
+import mongoose from "mongoose";
 import { z } from "zod";
 import { audit } from "../../lib/audit";
 import { HttpError } from "../../middleware/errors";
@@ -58,8 +59,13 @@ templatesRouter.post("/", async (req, res) => {
 
   const baseName = name.replace(/\s+v\d+$/i, "").trim() || baseLabel;
   const escaped = baseName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // `$regex` must be marked trusted: sanitizeFilter (db.ts) turns operators into plain values,
+  // which made this query fail. The pattern is built from the escaped name, so it is safe.
   const same = await SectionTemplate.find(
-    { baseType: section.type, name: { $regex: `^${escaped}(\\s+v\\d+)?$`, $options: "i" } },
+    {
+      baseType: section.type,
+      name: mongoose.trusted({ $regex: `^${escaped}(\\s+v\\d+)?$`, $options: "i" }),
+    },
     { version: 1 },
   ).lean();
   // "Banner v2" asks for at least v2 (a customized default template is v2 of the default).
