@@ -1876,6 +1876,12 @@
   transform: translateY(-2px);
 }
 
+.jp-cat-sub__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .jp-cat-sub__cardtitle {
   margin: 0;
   font-size: 28px;

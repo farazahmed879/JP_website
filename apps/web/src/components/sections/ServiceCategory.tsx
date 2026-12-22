@@ -244,12 +244,14 @@ export function ServiceSubServices({
             const linkLabel = item.linkLabel || "Learn More";
             const inner = (
               <>
-                {!title.omit && (
-                  <h3 {...title.props}>
-                    <Lines text={item.title} />
-                  </h3>
-                )}
-                {!body.omit && <p {...body.props}>{item.text}</p>}
+                <div className="jp-cat-sub__copy">
+                  {!title.omit && (
+                    <h3 {...title.props}>
+                      <Lines text={item.title} />
+                    </h3>
+                  )}
+                  {!body.omit && <p {...body.props}>{item.text}</p>}
+                </div>
                 <span className="jp-cat-sub__more">
                   <span>{linkLabel}</span>
                   <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">

@@ -914,7 +914,9 @@ export function RightInspector({
     for (const [key, propSchema] of Object.entries(sectionSchema.properties)) {
       if (SKIP_SECTION_KEYS.has(key) || propSchema.const !== undefined) continue;
       if (
-        (section?.type === "serviceCapabilities" || section?.type === "serviceFaqs") &&
+        (section?.type === "serviceCapabilities" ||
+          section?.type === "serviceFaqs" ||
+          section?.type === "serviceSubServices") &&
         key === "items"
       ) {
         continue;
@@ -1374,6 +1376,132 @@ export function RightInspector({
     );
   };
 
+  const renderServiceSubServicesManager = () => {
+    if (!section || section.type !== "serviceSubServices") return null;
+    const rawItems = Array.isArray(section.items)
+      ? (section.items as Array<{
+          title?: string;
+          text?: string;
+          linkLabel?: string;
+          href?: string;
+        }>)
+      : [];
+
+    const addSubService = () => {
+      const nextIdx = rawItems.length;
+      const nextItems = [
+        ...rawItems,
+        {
+          title: `Sub-Service ${nextIdx + 1}`,
+          text: "Short description explaining the value and scope of this sub-service.",
+          linkLabel: "Learn More",
+          href: "/services",
+        },
+      ];
+      onChangeSection({ ...section, items: nextItems });
+      onSelectObject(`subservice-${nextIdx}`);
+    };
+
+    const removeSubService = (idx: number) => {
+      const nextItems = rawItems.filter((_, i) => i !== idx);
+      onChangeSection({ ...section, items: nextItems });
+      if (selectedObjectId?.startsWith(`subservice-${idx}`)) {
+        if (nextItems.length > 0) {
+          onSelectObject(`subservice-${Math.max(0, idx - 1)}`);
+        } else {
+          onClearObject();
+        }
+      }
+    };
+
+    const moveSubService = (idx: number, delta: -1 | 1) => {
+      const target = idx + delta;
+      if (target < 0 || target >= rawItems.length) return;
+      const nextItems = [...rawItems];
+      [nextItems[idx], nextItems[target]] = [nextItems[target]!, nextItems[idx]!];
+      onChangeSection({ ...section, items: nextItems });
+    };
+
+    return (
+      <section className="adm-ri__card" aria-label="Sub-Services Grid items">
+        <div className="adm-ri__cardhead">
+          <span className="adm-ri__cardtitle">
+            Sub-Services <span className="adm-lp__pill">{rawItems.length}</span>
+          </span>
+          <button
+            type="button"
+            className="adm-ri__addpill"
+            onClick={addSubService}
+            title="Add a new sub-service (title + short description)"
+          >
+            + Add Sub-Service
+          </button>
+        </div>
+        <div className="adm-ri__cardbody">
+          {rawItems.length === 0 ? (
+            <p className="adm-hint">
+              No sub-services added yet. Click <strong>+ Add Sub-Service</strong> above to create a
+              title &amp; short description group.
+            </p>
+          ) : (
+            <div className="adm-ri__itemlist">
+              {rawItems.map((item, i) => {
+                const isActive =
+                  selectedObjectId === `subservice-${i}` ||
+                  selectedObjectId?.startsWith(`subservice-${i}-`);
+                const titleText = item.title?.replace(/\s+/g, " ").trim() || `Sub-Service ${i + 1}`;
+                return (
+                  <div key={i} className={cx("adm-ri__itemrow", isActive && "is-active")}>
+                    <button
+                      type="button"
+                      className="adm-ri__itempick"
+                      onClick={() => onSelectObject(`subservice-${i}`)}
+                      title={`Edit ${titleText}`}
+                    >
+                      <span className="adm-ri__itemnum">{String(i + 1).padStart(2, "0")}</span>
+                      <span className="adm-ri__itemlabel">{titleText}</span>
+                    </button>
+                    <div className="adm-ri__itemacts">
+                      <button
+                        type="button"
+                        className="adm-lp__tool"
+                        disabled={i === 0}
+                        onClick={() => moveSubService(i, -1)}
+                        title="Move up"
+                        aria-label={`Move sub-service ${i + 1} up`}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-lp__tool"
+                        disabled={i === rawItems.length - 1}
+                        onClick={() => moveSubService(i, 1)}
+                        title="Move down"
+                        aria-label={`Move sub-service ${i + 1} down`}
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-lp__tool adm-lp__tool--danger"
+                        onClick={() => removeSubService(i)}
+                        title="Remove sub-service"
+                        aria-label={`Remove sub-service ${i + 1}`}
+                      >
+                        <Icon name="trash" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  };
+
   const renderFocusedContent = () => {
     if (!section || !sectionSchema || !focusedLayer || sectionIndex === null) return null;
 
@@ -1537,6 +1665,18 @@ export function RightInspector({
       isWhyPillarItem && Array.isArray(section.pillars)
         ? (section.pillars as Array<{ icon?: ImageAsset; title?: string; text?: string }>)
         : [];
+    const isSubServiceItem =
+      section.type === "serviceSubServices" && binding?.arrayItem?.prop === "items";
+    const subServiceIndex = isSubServiceItem ? binding.arrayItem!.index : -1;
+    const subServiceList =
+      isSubServiceItem && Array.isArray(section.items)
+        ? (section.items as Array<{
+            title?: string;
+            text?: string;
+            linkLabel?: string;
+            href?: string;
+          }>)
+        : [];
     const showWhyIconPicker =
       isWhyPillarItem &&
       whyPillarIndex >= 0 &&
@@ -1638,6 +1778,47 @@ export function RightInspector({
               >
                 <Icon name="trash" />
                 <span>Delete</span>
+              </button>
+            </div>
+          )}
+          {isSubServiceItem && subServiceIndex >= 0 && (
+            <div className="adm-ri__footacts">
+              <button
+                type="button"
+                className="adm-ri__addpill"
+                onClick={() => {
+                  const nextIdx = subServiceList.length;
+                  const nextItems = [
+                    ...subServiceList,
+                    {
+                      title: `Sub-Service ${nextIdx + 1}`,
+                      text: "Short description explaining the value and scope of this sub-service.",
+                      linkLabel: "Learn More",
+                      href: "/services",
+                    },
+                  ];
+                  onChangeSection({ ...section, items: nextItems });
+                  onSelectObject(`subservice-${nextIdx}`);
+                }}
+              >
+                + Add Sub-Service
+              </button>
+              <button
+                type="button"
+                className="adm-ri__delbtn"
+                onClick={() => {
+                  const nextItems = subServiceList.filter((_, i) => i !== subServiceIndex);
+                  onChangeSection({ ...section, items: nextItems });
+                  if (nextItems.length > 0) {
+                    onSelectObject(`subservice-${Math.max(0, subServiceIndex - 1)}`);
+                  } else {
+                    onClearObject();
+                  }
+                }}
+                title="Remove this sub-service"
+              >
+                <Icon name="trash" />
+                <span>Remove</span>
               </button>
             </div>
           )}
@@ -1933,6 +2114,11 @@ export function RightInspector({
                 renderServiceFaqsManager()}
 
               {isGroupFocused &&
+                selectedObjectId === "__group__:items" &&
+                section.type === "serviceSubServices" &&
+                renderServiceSubServicesManager()}
+
+              {isGroupFocused &&
                 selectedObjectId === "__group__:pillars" &&
                 section.type === "serviceWhyPillars" &&
                 renderServiceWhyPillarsManager()}
@@ -2194,7 +2380,9 @@ export function RightInspector({
                   />
                 )}
 
-              {/* Core Capabilities, FAQs & Why Jami Pillars Managers */}
+              {/* Core Capabilities, FAQs, Sub-Services & Why Jami Pillars Managers */}
+              {(effectiveTab === "all" || effectiveTab === "content") &&
+                renderServiceSubServicesManager()}
               {(effectiveTab === "all" || effectiveTab === "content") &&
                 renderServiceCapabilitiesManager()}
               {(effectiveTab === "all" || effectiveTab === "content") && renderServiceFaqsManager()}
