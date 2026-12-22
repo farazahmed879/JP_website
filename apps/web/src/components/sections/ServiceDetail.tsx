@@ -591,44 +591,51 @@ export function ServiceProcess({
               )}
             </div>
 
-            <ol className="jp-svc-proc__steps" data-pv-group="steps">
-              {section.steps.map((step, i) => {
-                const row = inspectable(
-                  section.componentStyles,
-                  `step-${i}`,
-                  `Step ${i + 1}`,
-                  preview,
-                  { className: "jp-svc-proc__step" },
-                );
-                if (row.omit) return null;
-                return (
-                  <li key={i} {...row.props}>
-                    <div className="jp-svc-proc__stepicon">
-                      <InspectableImg
-                        image={step.icon}
-                        alt={step.icon.alt || ""}
-                        componentStyles={section.componentStyles}
-                        objectId={`step-${i}-icon`}
-                        label={`Step ${i + 1} Icon`}
-                        preview={preview}
-                      />
-                    </div>
-                    <div className="jp-svc-proc__stepcopy">
-                      <h3>{step.title}</h3>
-                      <p>{step.text}</p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
+            <div
+              className={cx(
+                "jp-svc-proc__timeline",
+                !button.omit && "jp-svc-proc__timeline--has-cta",
+              )}
+            >
+              <ol className="jp-svc-proc__steps" data-pv-group="steps">
+                {section.steps.map((step, i) => {
+                  const row = inspectable(
+                    section.componentStyles,
+                    `step-${i}`,
+                    `Step ${i + 1}`,
+                    preview,
+                    { className: "jp-svc-proc__step" },
+                  );
+                  if (row.omit) return null;
+                  return (
+                    <li key={i} {...row.props}>
+                      <div className="jp-svc-proc__stepicon">
+                        <InspectableImg
+                          image={step.icon}
+                          alt={step.icon.alt || ""}
+                          componentStyles={section.componentStyles}
+                          objectId={`step-${i}-icon`}
+                          label={`Step ${i + 1} Icon`}
+                          preview={preview}
+                        />
+                      </div>
+                      <div className="jp-svc-proc__stepcopy">
+                        <h3>{step.title}</h3>
+                        <p>{step.text}</p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
 
-            {!button.omit && (
-              <div className="jp-svc-proc__cta">
-                <a href="#" {...button.props}>
-                  {section.buttonLabel}
-                </a>
-              </div>
-            )}
+              {!button.omit && (
+                <div className="jp-svc-proc__cta">
+                  <a href="#" {...button.props}>
+                    {section.buttonLabel}
+                  </a>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="jp-svc-proc__right">

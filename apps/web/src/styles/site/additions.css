@@ -1528,6 +1528,12 @@
   color: #1e1e1e;
 }
 
+.jp-svc-proc__timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
 .jp-svc-proc__steps {
   position: relative;
   list-style: none;
@@ -1544,7 +1550,12 @@
   left: 27px;
   top: 28px;
   bottom: 28px;
-  border-left: 2px dashed rgba(30, 30, 30, 0.28);
+  border-left: 2px dashed rgba(30, 30, 30, 0.34);
+  pointer-events: none;
+}
+
+.jp-svc-proc__timeline--has-cta .jp-svc-proc__steps::before {
+  bottom: 0;
 }
 
 .jp-svc-proc__step {
@@ -1568,7 +1579,8 @@
   justify-content: center;
 }
 
-.jp-svc-proc__stepicon img {
+.jp-svc-proc__stepicon img,
+.jp-svc-proc__stepicon .jp-lucide-icon {
   width: 28px;
   height: 28px;
   object-fit: contain;
@@ -1590,7 +1602,36 @@
 }
 
 .jp-svc-proc__cta {
+  position: relative;
+  display: flex;
+  align-items: center;
   padding-left: 80px;
+}
+
+.jp-svc-proc__timeline--has-cta .jp-svc-proc__cta::before {
+  content: "";
+  position: absolute;
+  left: 27px;
+  top: -32px;
+  bottom: calc(50% - 1px);
+  width: 31px;
+  border-left: 2px dashed rgba(30, 30, 30, 0.34);
+  border-bottom: 2px dashed rgba(30, 30, 30, 0.34);
+  border-bottom-left-radius: 14px;
+  pointer-events: none;
+}
+
+.jp-svc-proc__timeline--has-cta .jp-svc-proc__cta::after {
+  content: "";
+  position: absolute;
+  left: 55px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #5e5e5e;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
 .jp-svc-proc__btn {
@@ -1762,9 +1803,6 @@
   }
   .jp-svc-proc__left {
     padding: 32px 24px;
-  }
-  .jp-svc-proc__cta {
-    padding-left: 0;
   }
 }
 
