@@ -37,6 +37,7 @@ const log = (msg: string) => console.log(`  ${msg}`);
 const TITLES: Record<string, string> = {
   "": "Home",
   services: "Services",
+  "services/software-development": "Service Category Page - Software Development",
   "services/product-platform-development":
     "Individual Service Page - Product & Platform Development",
   "our-company": "Our Company",

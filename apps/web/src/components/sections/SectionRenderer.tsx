@@ -33,6 +33,14 @@ import {
   Purpose,
 } from "./Products";
 import {
+  ServiceCategoryGradient,
+  ServiceCategoryHero,
+  ServiceExecutionModels,
+  ServiceSplitCta,
+  ServiceStrategyBanner,
+  ServiceSubServices,
+} from "./ServiceCategory";
+import {
   ServiceBestPractices,
   ServiceCapabilities,
   ServiceChallenges,
@@ -78,6 +86,12 @@ const REGISTRY: { [T in SectionType]: ComponentType<SectionProps<T>> } = {
   serviceBestPractices: ServiceBestPractices,
   serviceProcess: ServiceProcess,
   serviceFaqs: ServiceFaqs,
+  serviceCategoryHero: ServiceCategoryHero,
+  serviceSubServices: ServiceSubServices,
+  serviceCategoryGradient: ServiceCategoryGradient,
+  serviceSplitCta: ServiceSplitCta,
+  serviceExecutionModels: ServiceExecutionModels,
+  serviceStrategyBanner: ServiceStrategyBanner,
   // clients & partners
   clientGrid: ClientGrid,
   // our company

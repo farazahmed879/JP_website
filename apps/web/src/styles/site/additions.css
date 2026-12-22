@@ -1655,3 +1655,846 @@
     padding-left: 0;
   }
 }
+
+/* ==========================================================================
+   Service Category Page (Figma: Software Development)
+   ========================================================================== */
+.jp-cat-hero {
+  position: relative;
+  min-height: 520px;
+  background: #0b111b;
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+  font-family: "IBM Plex Sans", sans-serif;
+  color: #f5f5f5;
+}
+
+.jp-cat-hero__bg {
+  position: absolute;
+  inset: 0;
+}
+
+.jp-cat-hero__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.jp-cat-hero__scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(10, 14, 22, 0.94) 0%,
+      rgba(10, 14, 22, 0.78) 48%,
+      rgba(21, 112, 239, 0.28) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(10, 14, 22, 0.55) 0%,
+      rgba(10, 14, 22, 0.2) 50%,
+      rgba(10, 14, 22, 0.72) 100%
+    );
+}
+
+.jp-cat-hero__inner {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: 24px;
+  padding-bottom: 64px;
+}
+
+.jp-cat-crumbs,
+.jp-cat-hero__copy {
+  pointer-events: auto;
+}
+
+.jp-cat-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  color: rgba(245, 245, 245, 0.85);
+}
+
+.jp-cat-crumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.jp-cat-crumbs a {
+  color: rgba(245, 245, 245, 0.85);
+  text-decoration: none;
+}
+
+.jp-cat-crumbs a:hover {
+  color: #ffffff;
+}
+
+.jp-cat-crumbs li.is-current span:last-child {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.jp-cat-crumbs__sep {
+  opacity: 0.55;
+}
+
+.jp-cat-hero__copy {
+  max-width: 680px;
+  margin-top: 72px;
+}
+
+.jp-cat-hero__eyebrow {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 245, 0.92);
+}
+
+.jp-cat-hero__title {
+  margin: 0 0 18px;
+  font-size: 46px;
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  color: #f5f5f5;
+}
+
+.jp-cat-hero__body {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.45;
+  color: rgba(245, 245, 245, 0.9);
+}
+
+/* Software Development Intro + Sub-Services Grid */
+.jp-cat-sub {
+  background: #ffffff;
+  padding: 84px 0 88px;
+  font-family: "IBM Plex Sans", sans-serif;
+  color: #1e1e1e;
+}
+
+.jp-cat-sub__top {
+  display: grid;
+  grid-template-columns: minmax(0, 0.34fr) minmax(0, 0.66fr);
+  gap: 56px;
+  align-items: start;
+  margin-bottom: 64px;
+}
+
+.jp-cat-sub__iconwrap {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 18px;
+}
+
+.jp-cat-sub__icon {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  display: block;
+}
+
+.jp-cat-sub__catname {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: #1e1e1e;
+}
+
+.jp-cat-sub__eyebrow {
+  margin: 0 0 16px;
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: #1e1e1e;
+}
+
+.jp-cat-sub__heading {
+  margin: 0 0 18px;
+  font-size: 42px;
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+  color: #1e1e1e;
+}
+
+.jp-cat-sub__intro {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.45;
+  color: #2b2b2b;
+}
+
+.jp-cat-sub__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 52px 48px;
+}
+
+.jp-cat-sub__cardlink {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.16s ease;
+}
+
+.jp-cat-sub__cardlink:hover {
+  transform: translateY(-2px);
+}
+
+.jp-cat-sub__cardtitle {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #1e1e1e;
+}
+
+.jp-cat-sub__cardtext {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.48;
+  color: #333333;
+}
+
+.jp-cat-sub__more {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(30, 30, 30, 0.55);
+  transition: color 0.16s ease;
+}
+
+.jp-cat-sub__cardlink:hover .jp-cat-sub__more {
+  color: #0ca539;
+}
+
+.jp-cat-sub__empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 24px;
+  border: 1.5px dashed #cfd4cc;
+  border-radius: 12px;
+  background: #f9faf8;
+  color: #5b625a;
+  font-size: 15px;
+  text-align: center;
+}
+
+/* Editable Category Gradient "Bridging The Gap" Section */
+.jp-cat-grad {
+  background: linear-gradient(
+    var(--jp-cat-grad-angle, 135deg),
+    var(--jp-cat-grad-start, #53b1fd) 0%,
+    var(--jp-cat-grad-end, #1570ef) 100%
+  );
+  padding: 84px 0;
+  font-family: "IBM Plex Sans", sans-serif;
+  color: #f5f5f5;
+}
+
+.jp-cat-grad__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 64px;
+  align-items: stretch;
+}
+
+.jp-cat-grad__left {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 44px;
+  padding: 28px 0;
+}
+
+.jp-cat-grad__eyebrow {
+  margin: 0 0 16px;
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  color: #f5f5f5;
+}
+
+.jp-cat-grad__heading {
+  margin: 0;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.jp-cat-grad__highlights {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.jp-cat-grad__highlights li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 20px;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.jp-cat-grad__check {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.jp-cat-grad__check img {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.jp-cat-grad__card {
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 14px 36px rgba(10, 22, 48, 0.16);
+}
+
+.jp-cat-grad__pane {
+  padding: 36px 32px;
+  color: #1e1e1e;
+}
+
+.jp-cat-grad__pane--top {
+  background: #ffffff;
+}
+
+.jp-cat-grad__pane--bot {
+  background: #f5f5f5;
+}
+
+.jp-cat-grad__colhead {
+  display: inline-block;
+  margin: 0 0 22px;
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid #1e1e1e;
+  font-size: 15px;
+  font-weight: 500;
+  color: #1e1e1e;
+}
+
+.jp-cat-grad__list {
+  list-style: disc;
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.jp-cat-grad__list li strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #1e1e1e;
+}
+
+.jp-cat-grad__list li p {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.42;
+  color: #333333;
+}
+
+/* Mid-Page Split CTA Card */
+.jp-cat-split-sec {
+  padding: 68px 0 40px;
+  font-family: "IBM Plex Sans", sans-serif;
+}
+
+.jp-cat-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  background: #f5f5f5;
+  border-radius: 24px;
+  overflow: hidden;
+}
+
+.jp-cat-split__media {
+  position: relative;
+  min-height: 380px;
+  overflow: hidden;
+  border-radius: 24px;
+}
+
+.jp-cat-split__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.jp-cat-split__content {
+  padding: 52px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  color: #1e1e1e;
+}
+
+.jp-cat-split__eyebrow {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: #1e1e1e;
+}
+
+.jp-cat-split__title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: #1e1e1e;
+}
+
+.jp-cat-split__body {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.38;
+  color: #2c2c2c;
+}
+
+.jp-cat-split__cta {
+  margin-top: 8px;
+}
+
+.jp-cat-split__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 24px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #7eba28 0%, #0ca539 80%);
+  color: #ffffff !important;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+
+.jp-cat-split__btn:hover {
+  opacity: 0.94;
+  transform: translateY(-1px);
+}
+
+/* Execution Models Comparison Cards */
+.jp-cat-models-sec {
+  padding: 52px 0 84px;
+  font-family: "IBM Plex Sans", sans-serif;
+  color: #1e1e1e;
+}
+
+.jp-cat-models__head {
+  text-align: center;
+  max-width: 720px;
+  margin: 0 auto 48px;
+}
+
+.jp-cat-models__eyebrow {
+  margin: 0 0 14px;
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #1e1e1e;
+}
+
+.jp-cat-models__heading {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #1e1e1e;
+}
+
+.jp-cat-models__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  align-items: stretch;
+}
+
+.jp-cat-model {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid rgba(30, 30, 30, 0.25);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.jp-cat-model__hero {
+  position: relative;
+  height: 300px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: 28px 30px;
+}
+
+.jp-cat-model__media {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.jp-cat-model__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Dedicated dark CSS block overlay — guarantees white text stays crisp over ANY uploaded image */
+.jp-cat-model__scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 85% 95% at 10% 100%, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0) 75%),
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.08) 0%,
+      rgba(0, 0, 0, 0.58) 65%,
+      rgba(0, 0, 0, 0.84) 100%
+    );
+}
+
+.jp-cat-model__herocopy {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+  max-width: 440px;
+  color: #f5f5f5;
+}
+
+.jp-cat-model__herocopy > * {
+  pointer-events: auto;
+}
+
+.jp-cat-model__title {
+  margin: 0 0 10px;
+  font-size: 52px;
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  color: #f5f5f5;
+}
+
+.jp-cat-model__subtitle {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.4;
+  color: rgba(245, 245, 245, 0.92);
+}
+
+.jp-cat-model__body {
+  flex: 1;
+  padding: 28px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.jp-cat-model__intro {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.45;
+  color: #1e1e1e;
+}
+
+.jp-cat-model__block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.jp-cat-model__kicker {
+  font-size: 14px;
+  font-weight: 500;
+  color: #555555;
+}
+
+.jp-cat-model__benefits {
+  list-style: disc;
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 16px;
+  line-height: 1.42;
+  color: #1e1e1e;
+}
+
+.jp-cat-model__benefits li strong {
+  font-weight: 600;
+  margin-right: 4px;
+}
+
+.jp-cat-model__bestfor {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.jp-cat-model__bestfor .jp-cat-model__kicker {
+  flex: none;
+  padding-top: 6px;
+  min-width: 62px;
+}
+
+.jp-cat-model__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.jp-cat-model__tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #f5f5f5;
+  font-size: 14px;
+  color: #1e1e1e;
+}
+
+.jp-cat-model__foot {
+  border-top: 1px solid rgba(30, 30, 30, 0.14);
+  padding: 22px 30px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.jp-cat-model__prompt {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.38;
+  color: #1e1e1e;
+}
+
+.jp-cat-model__btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-width: 230px;
+  padding: 15px 24px;
+  border-radius: 8px;
+  background: #f5f5f5;
+  color: #1e1e1e !important;
+  font-size: 16.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.jp-cat-model__btn:hover {
+  background: #e9ece8;
+}
+
+/* Dark Full-Bleed Strategy Callout Banner with Email Input */
+.jp-cat-strat {
+  background:
+    linear-gradient(-45deg, rgba(254, 254, 254, 0.12) 0%, rgba(0, 0, 0, 0.2) 100%), #1e1e1e;
+  color: #f5f5f5;
+  font-family: "IBM Plex Sans", sans-serif;
+  overflow: hidden;
+}
+
+.jp-cat-strat__inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  min-height: 460px;
+}
+
+.jp-cat-strat__left {
+  padding: 72px 48px 72px 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 36px;
+}
+
+.jp-cat-strat__eyebrow {
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: #f5f5f5;
+}
+
+.jp-cat-strat__title {
+  margin: 0 0 18px;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.jp-cat-strat__body {
+  margin: 0;
+  max-width: 520px;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: rgba(245, 245, 245, 0.88);
+}
+
+.jp-cat-strat__form {
+  display: flex;
+  align-items: stretch;
+  max-width: 560px;
+  background: #ffffff;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.jp-cat-strat__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 14px 20px;
+  font-size: 16px;
+  font-family: inherit;
+  color: #1e1e1e;
+  background: transparent;
+  outline: none;
+}
+
+.jp-cat-strat__btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 22px;
+  background: linear-gradient(90deg, #7eba28 0%, #0ca539 80%);
+  color: #ffffff !important;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.jp-cat-strat__right {
+  position: relative;
+  min-height: 360px;
+  overflow: hidden;
+}
+
+.jp-cat-strat__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+@media (max-width: 1024px) {
+  .jp-cat-sub__top,
+  .jp-cat-grad__grid,
+  .jp-cat-split,
+  .jp-cat-models__grid,
+  .jp-cat-strat__inner {
+    grid-template-columns: 1fr;
+  }
+  .jp-cat-sub__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .jp-cat-strat__left {
+    padding: 56px 28px;
+  }
+}
+
+@media (max-width: 767px) {
+  .jp-cat-hero__title,
+  .jp-cat-sub__heading,
+  .jp-cat-grad__heading {
+    font-size: 30px;
+  }
+  .jp-cat-sub__grid {
+    grid-template-columns: 1fr;
+  }
+  .jp-cat-split__content {
+    padding: 32px 24px;
+  }
+  .jp-cat-model__title {
+    font-size: 38px;
+  }
+  .jp-cat-model__foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .jp-cat-model__btn {
+    min-width: 0;
+  }
+  .jp-cat-strat__form {
+    flex-direction: column;
+  }
+}

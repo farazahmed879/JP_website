@@ -468,6 +468,107 @@ export const serviceFaqsSection = z.object({
   items: z.array(z.object({ question: z.string(), answer: multiline })),
 });
 
+// ---------- service category page ----------
+
+export const serviceCategoryGradientPresetSchema = z.enum([
+  "software-blue",
+  "platform-green",
+  "augmentation-violet",
+  "enterprise-slate",
+  "advisory-amber",
+  "custom",
+]);
+
+export const serviceCategoryHeroSection = z.object({
+  ...base,
+  type: z.literal("serviceCategoryHero"),
+  crumbs: z.array(z.object({ label: z.string(), href: safeHref })),
+  eyebrow: z.string(),
+  title: multiline,
+  text: multiline,
+  image: imageSchema,
+});
+
+export const serviceSubServicesSection = z.object({
+  ...base,
+  type: z.literal("serviceSubServices"),
+  anchor,
+  categoryIcon: imageSchema,
+  categoryName: multiline,
+  eyebrow: z.string(),
+  heading: multiline,
+  text: multiline,
+  items: z.array(
+    z.object({
+      title: multiline,
+      text: z.string(),
+      linkLabel: z.string().optional(),
+      href: safeHref.optional(),
+    }),
+  ),
+});
+
+export const serviceCategoryGradientSection = z.object({
+  ...base,
+  type: z.literal("serviceCategoryGradient"),
+  anchor,
+  gradientTheme: serviceCategoryGradientPresetSchema.optional(),
+  gradientStart: z.string().max(40).optional(),
+  gradientEnd: z.string().max(40).optional(),
+  gradientAngle: z.number().int().min(0).max(360).optional(),
+  eyebrow: z.string(),
+  heading: multiline,
+  highlightIcon: imageSchema.optional(),
+  highlights: z.array(z.string()),
+  challengesTitle: z.string(),
+  challenges: z.array(z.object({ title: z.string(), text: z.string() })),
+  solutionsTitle: z.string(),
+  solutions: z.array(z.object({ title: z.string(), text: z.string() })),
+});
+
+export const serviceSplitCtaSection = z.object({
+  ...base,
+  type: z.literal("serviceSplitCta"),
+  image: imageSchema,
+  eyebrow: z.string(),
+  heading: multiline,
+  text: multiline,
+  buttonLabel: z.string(),
+});
+
+export const serviceExecutionModelsSection = z.object({
+  ...base,
+  type: z.literal("serviceExecutionModels"),
+  anchor,
+  eyebrow: z.string(),
+  heading: multiline,
+  models: z.array(
+    z.object({
+      image: imageSchema,
+      title: multiline,
+      subtitle: multiline,
+      intro: multiline,
+      benefitsTitle: z.string(),
+      benefits: z.array(z.object({ title: z.string(), text: z.string().optional() })),
+      bestForTitle: z.string(),
+      bestFor: z.array(z.string()),
+      footerPrompt: multiline,
+      buttonLabel: z.string(),
+    }),
+  ),
+});
+
+export const serviceStrategyBannerSection = z.object({
+  ...base,
+  type: z.literal("serviceStrategyBanner"),
+  eyebrow: z.string(),
+  heading: multiline,
+  text: multiline,
+  emailPlaceholder: z.string(),
+  buttonLabel: z.string(),
+  image: imageSchema,
+});
+
 export const innerSections = [
   pageBannerSection,
   productBannerSection,
@@ -502,4 +603,10 @@ export const innerSections = [
   serviceBestPracticesSection,
   serviceProcessSection,
   serviceFaqsSection,
+  serviceCategoryHeroSection,
+  serviceSubServicesSection,
+  serviceCategoryGradientSection,
+  serviceSplitCtaSection,
+  serviceExecutionModelsSection,
+  serviceStrategyBannerSection,
 ] as const;

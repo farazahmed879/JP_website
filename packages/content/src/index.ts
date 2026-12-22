@@ -8,6 +8,7 @@ import { idcPage } from "./pages/idc";
 import { pmsPage } from "./pages/pms";
 import { productPlatformDevPage } from "./pages/product-platform-dev";
 import { servicesPage } from "./pages/services";
+import { softwareDevelopmentPage } from "./pages/software-development";
 
 /**
  * Initial content, copied from the live site. Used once to seed the database
@@ -16,6 +17,7 @@ import { servicesPage } from "./pages/services";
 export const seedPages: Page[] = [
   homePage,
   servicesPage,
+  softwareDevelopmentPage,
   productPlatformDevPage,
   companyPage,
   clientsPage,

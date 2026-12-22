@@ -1286,21 +1286,30 @@ export function LeftPanel({
                                                                   ? "benefit"
                                                                   : group.prop === "steps"
                                                                     ? "step"
-                                                                    : group.prop === "items" &&
-                                                                        section.type ===
-                                                                          "serviceCapabilities"
-                                                                      ? "capability"
+                                                                    : group.prop === "models"
+                                                                      ? "model"
                                                                       : group.prop === "items" &&
                                                                           section.type ===
-                                                                            "serviceBestPractices"
-                                                                        ? "practice"
+                                                                            "serviceSubServices"
+                                                                        ? "subservice"
                                                                         : group.prop === "items" &&
                                                                             section.type ===
-                                                                              "serviceFaqs"
-                                                                          ? "faq"
-                                                                          : group.prop === "tabs"
-                                                                            ? `tab-${nextIdx}-heading`
-                                                                            : "item";
+                                                                              "serviceCapabilities"
+                                                                          ? "capability"
+                                                                          : group.prop ===
+                                                                                "items" &&
+                                                                              section.type ===
+                                                                                "serviceBestPractices"
+                                                                            ? "practice"
+                                                                            : group.prop ===
+                                                                                  "items" &&
+                                                                                section.type ===
+                                                                                  "serviceFaqs"
+                                                                              ? "faq"
+                                                                              : group.prop ===
+                                                                                  "tabs"
+                                                                                ? `tab-${nextIdx}-heading`
+                                                                                : "item";
                                         const nextObjectId =
                                           group.prop === "tabs"
                                             ? `tab-${nextIdx}-heading`
