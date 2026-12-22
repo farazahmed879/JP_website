@@ -1,7 +1,7 @@
 import type { SectionOf } from "@jp/schemas";
 import { Lines } from "@/components/ui/Lines";
 import { cx } from "@/lib/cx";
-import { inspectable } from "./componentStyle";
+import { inspectable, resolveBackgroundImageFraming } from "./componentStyle";
 
 const POPUP_CLASS = { general: "generalFormBtn", partner: "defaultBtn partnerFormBtn" } as const;
 
@@ -28,6 +28,7 @@ export function FocusBanner({
       style={{
         backgroundImage: `url(${section.background})`,
         height: section.sectionHeight,
+        ...resolveBackgroundImageFraming(section.componentStyles, "__section__"),
       }}
     >
       <div className="container">

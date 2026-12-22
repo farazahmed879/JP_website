@@ -872,7 +872,14 @@ function Box({
     <div className={box.column}>
       <div {...card.props}>
         <div className="boxImg">
-          <Img image={box.image} alt="" />
+          <InspectableImg
+            image={box.image}
+            alt=""
+            componentStyles={componentStyles}
+            objectId={`${objectId}-image`}
+            label={`${label} Image`}
+            preview={preview}
+          />
         </div>
         {box.title && (
           <div className="boxInfo">

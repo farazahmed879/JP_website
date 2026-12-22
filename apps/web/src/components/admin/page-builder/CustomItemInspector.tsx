@@ -20,6 +20,7 @@ import { MediaPicker } from "../MediaPicker";
 import { Button } from "../ui";
 import { makeComponentId } from "./componentCatalog";
 import { FigmaColorControl } from "./FigmaColorControl";
+import { ImageFrameControl } from "./ImageFrameControl";
 
 const SHADOW_OPTIONS: readonly { value: CustomShadow; label: string }[] = [
   { value: "none", label: "None" },
@@ -361,6 +362,17 @@ export function CustomItemInspector({
                   ))}
                 </div>
               </div>
+
+              {/* Scale & Position within Frame */}
+              <ImageFrameControl
+                value={{
+                  imageScale: item.imageScale,
+                  imagePosX: item.imagePosX,
+                  imagePosY: item.imagePosY,
+                }}
+                disabled={disabled}
+                onChange={(nextFrame, coalesce) => onChange({ ...item, ...nextFrame }, coalesce)}
+              />
 
               {/* Corner Radius & Opacity */}
               <div className="adm-ri__numgrid">
@@ -1045,6 +1057,17 @@ export function CustomItemInspector({
                   )}
                 </div>
               </div>
+              {item.image && (
+                <ImageFrameControl
+                  value={{
+                    imageScale: item.imageScale,
+                    imagePosX: item.imagePosX,
+                    imagePosY: item.imagePosY,
+                  }}
+                  disabled={disabled}
+                  onChange={(nextFrame, coalesce) => onChange({ ...item, ...nextFrame }, coalesce)}
+                />
+              )}
               <div className="adm-ri__num">
                 <span>Corner Radius</span>
                 <div className="adm-ri__numbox">

@@ -3,7 +3,7 @@ import { preload } from "react-dom";
 import { Lines } from "@/components/ui/Lines";
 import { cx } from "@/lib/cx";
 import { Breadcrumb } from "./Breadcrumb";
-import { inspectable } from "./componentStyle";
+import { inspectable, resolveBackgroundImageFraming } from "./componentStyle";
 
 /** Inner-page banner with breadcrumb (.servBanner). */
 export function PageBanner({
@@ -30,7 +30,10 @@ export function PageBanner({
   return (
     <section
       className={cx("servBanner", section.variant)}
-      style={{ backgroundImage: `url(${section.background})` }}
+      style={{
+        backgroundImage: `url(${section.background})`,
+        ...resolveBackgroundImageFraming(section.componentStyles, "__section__"),
+      }}
     >
       <div className="container">
         <div className={cx("row", section.alignCenter && "align-items-center")}>

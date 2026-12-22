@@ -9,6 +9,7 @@ import type {
   ComponentTypography,
   ComponentVariant,
   CustomBlockItem,
+  ImageAsset,
 } from "@jp/schemas";
 import { useMemo, useState } from "react";
 import { isGroupObjectId } from "@/components/sections/responsiveCss";
@@ -22,8 +23,12 @@ import type { SectionCollection } from "../PageEditor";
 import { CollectionManager } from "../screens/CollectionManager";
 import { humanize, type JsonSchema, SchemaField } from "../SchemaForm";
 import { Button, Empty, formatDate } from "../ui";
+import type { CategoryGradientPresetKey } from "@/components/sections/ServiceCategory";
+import { CategoryGradientControl } from "./CategoryGradientControl";
 import { CustomItemInspector } from "./CustomItemInspector";
 import { extractPageColors, FigmaColorControl } from "./FigmaColorControl";
+import { ImageFrameControl } from "./ImageFrameControl";
+import { ServiceIconPicker } from "./ServiceIconPicker";
 import {
   extractSectionStructure,
   getComponentStyle,
@@ -256,6 +261,14 @@ function ComponentStylePanel({
     value.borderColor ||
     value.radius ||
     value.align ||
+    value.imageWidthMode ||
+    value.imageHeightMode ||
+    value.imageFit ||
+    (value.imageScale !== undefined && value.imageScale !== 100) ||
+    (value.imagePosX !== undefined && value.imagePosX !== 50) ||
+    (value.imagePosY !== undefined && value.imagePosY !== 50) ||
+    (value.shadow && value.shadow !== "none") ||
+    (value.opacity !== undefined && value.opacity < 100) ||
     layoutHasValues(value.layout) ||
     layoutHasValues(value.laptop) ||
     layoutHasValues(value.tablet) ||
@@ -909,19 +922,53 @@ export function RightInspector({
     if (!sectionSchema?.properties) return buckets;
     for (const [key, propSchema] of Object.entries(sectionSchema.properties)) {
       if (SKIP_SECTION_KEYS.has(key) || propSchema.const !== undefined) continue;
+      if (
+        (section?.type === "serviceCapabilities" ||
+          section?.type === "serviceFaqs" ||
+          section?.type === "serviceSubServices") &&
+        key === "items"
+      ) {
+        continue;
+      }
+      if (section?.type === "serviceWhyPillars" && key === "pillars") {
+        continue;
+      }
+      if (section?.type === "serviceExecutionModels" && key === "models") {
+        continue;
+      }
+      if (
+        (section?.type === "serviceCategoryGradient" || section?.type === "serviceCapabilities") &&
+        (key === "gradientTheme" ||
+          key === "gradientStart" ||
+          key === "gradientEnd" ||
+          key === "gradientAngle")
+      ) {
+        continue;
+      }
       buckets[classifyField(key)].push(key);
     }
     return buckets;
-  }, [sectionSchema]);
+  }, [sectionSchema, section?.type]);
 
   const sectionLabel = section ? sectionDisplayName(section.type) : "Page Settings";
   const isPageRoot = sectionIndex === null || !section;
   const isComponentFocused = !isPageRoot && focusedLayer !== null;
 
+  const hasGradientStyle =
+    section?.type === "serviceCategoryGradient" || section?.type === "serviceCapabilities";
+  const hasSectionBackgroundImage =
+    section?.type === "pageBanner" ||
+    section?.type === "focusBanner" ||
+    section?.type === "productBanner" ||
+    section?.type === "cta" ||
+    section?.type === "joinTeam" ||
+    section?.type === "heroSlider";
+
   const effectiveTab: InspectorTab =
     activeTab !== "all" &&
     groupedKeys[activeTab].length === 0 &&
-    !(activeTab === "content" && collection)
+    !(activeTab === "content" && collection) &&
+    !(activeTab === "style" && (hasGradientStyle || hasSectionBackgroundImage))
       ? "all"
       : activeTab;
 
@@ -964,6 +1011,578 @@ export function RightInspector({
         optional={!required.has(key)}
         parent={section}
       />
+    );
+  };
+
+  const renderServiceCapabilitiesManager = () => {
+    if (!section || section.type !== "serviceCapabilities") return null;
+    const rawItems = Array.isArray(section.items)
+      ? (section.items as Array<{ title?: string; text?: string }>)
+      : [];
+
+    const addCapability = () => {
+      const nextIdx = rawItems.length;
+      const nextItems = [
+        ...rawItems,
+        {
+          title: `Capability ${nextIdx + 1}`,
+          text: "Describe this core service capability and the business value it delivers.",
+        },
+      ];
+      onChangeSection({ ...section, items: nextItems });
+      onSelectObject(`capability-${nextIdx}`);
+    };
+
+    const removeCapability = (idx: number) => {
+      const nextItems = rawItems.filter((_, i) => i !== idx);
+      onChangeSection({ ...section, items: nextItems });
+      if (selectedObjectId?.startsWith(`capability-${idx}`)) {
+        if (nextItems.length > 0) {
+          onSelectObject(`capability-${Math.max(0, idx - 1)}`);
+        } else {
+          onClearObject();
+        }
+      }
+    };
+
+    const moveCapability = (idx: number, delta: -1 | 1) => {
+      const target = idx + delta;
+      if (target < 0 || target >= rawItems.length) return;
+      const nextItems = [...rawItems];
+      [nextItems[idx], nextItems[target]] = [nextItems[target]!, nextItems[idx]!];
+      onChangeSection({ ...section, items: nextItems });
+    };
+
+    return (
+      <section className="adm-ri__card" aria-label="Core Capabilities items">
+        <div className="adm-ri__cardhead">
+          <span className="adm-ri__cardtitle">
+            Core Capabilities <span className="adm-lp__pill">{rawItems.length}</span>
+          </span>
+          <button
+            type="button"
+            className="adm-ri__addpill"
+            onClick={addCapability}
+            title="Add a new core capability to this service"
+          >
+            + Add
+          </button>
+        </div>
+        <div className="adm-ri__cardbody">
+          {rawItems.length === 0 ? (
+            <p className="adm-hint">
+              No capabilities added for this service yet. Click <strong>+ Add</strong> above to
+              create one.
+            </p>
+          ) : (
+            <div className="adm-ri__itemlist">
+              {rawItems.map((item, i) => {
+                const isActive =
+                  selectedObjectId === `capability-${i}` ||
+                  selectedObjectId?.startsWith(`capability-${i}-`);
+                return (
+                  <div key={i} className={cx("adm-ri__itemrow", isActive && "is-active")}>
+                    <button
+                      type="button"
+                      className="adm-ri__itempick"
+                      onClick={() => onSelectObject(`capability-${i}`)}
+                      title={`Edit ${item.title || `Capability ${i + 1}`}`}
+                    >
+                      <span className="adm-ri__itemnum">{String(i + 1).padStart(2, "0")}</span>
+                      <span className="adm-ri__itemlabel">
+                        {item.title?.trim() || `Capability ${i + 1}`}
+                      </span>
+                    </button>
+                    <div className="adm-ri__itemacts">
+                      <button
+                        type="button"
+                        className="adm-lp__tool"
+                        disabled={i === 0}
+                        onClick={() => moveCapability(i, -1)}
+                        title="Move up"
+                        aria-label={`Move capability ${i + 1} up`}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-lp__tool"
+                        disabled={i === rawItems.length - 1}
+                        onClick={() => moveCapability(i, 1)}
+                        title="Move down"
+                        aria-label={`Move capability ${i + 1} down`}
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-lp__tool adm-lp__tool--danger"
+                        onClick={() => removeCapability(i)}
+                        title="Delete capability"
+                        aria-label={`Delete capability ${i + 1}`}
+                      >
+                        <Icon name="trash" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  };
+
+  const renderServiceFaqsManager = () => {
+    if (!section || section.type !== "serviceFaqs") return null;
+    const rawItems = Array.isArray(section.items)
+      ? (section.items as Array<{ question?: string; answer?: string }>)
+      : [];
+
+    const addFaq = () => {
+      const nextIdx = rawItems.length;
+      const nextItems = [
+        ...rawItems,
+        {
+          question: `New Frequently Asked Question ${nextIdx + 1}?`,
+          answer: "Provide a clear, concise answer for prospective clients.",
+        },
+      ];
+      onChangeSection({ ...section, items: nextItems });
+      onSelectObject(`faq-${nextIdx}`);
+    };
+
+    const removeFaq = (idx: number) => {
+      const nextItems = rawItems.filter((_, i) => i !== idx);
+      onChangeSection({ ...section, items: nextItems });
+      if (selectedObjectId?.startsWith(`faq-${idx}`)) {
+        if (nextItems.length > 0) {
+          onSelectObject(`faq-${Math.max(0, idx - 1)}`);
+        } else {
+          onClearObject();
+        }
+      }
+    };
+
+    const moveFaq = (idx: number, delta: -1 | 1) => {
+      const target = idx + delta;
+      if (target < 0 || target >= rawItems.length) return;
+      const nextItems = [...rawItems];
+      [nextItems[idx], nextItems[target]] = [nextItems[target]!, nextItems[idx]!];
+      onChangeSection({ ...section, items: nextItems });
+    };
+
+    return (
+      <section className="adm-ri__card" aria-label="FAQ Accordion items">
+        <div className="adm-ri__cardhead">
+          <span className="adm-ri__cardtitle">
+            FAQs Accordion <span className="adm-lp__pill">{rawItems.length}</span>
+          </span>
+          <button
+            type="button"
+            className="adm-ri__addpill"
+            onClick={addFaq}
+            title="Add a new FAQ question and answer"
+          >
+            + Add FAQ
+          </button>
+        </div>
+        <div className="adm-ri__cardbody">
+          {rawItems.length === 0 ? (
+            <p className="adm-hint">
+              No FAQs added yet. Click <strong>+ Add FAQ</strong> above to create a question and
+              answer.
+            </p>
+          ) : (
+            <div className="adm-ri__itemlist">
+              {rawItems.map((item, i) => {
+                const isActive =
+                  selectedObjectId === `faq-${i}` || selectedObjectId?.startsWith(`faq-${i}-`);
+                return (
+                  <div key={i} className={cx("adm-ri__itemrow", isActive && "is-active")}>
+                    <button
+                      type="button"
+                      className="adm-ri__itempick"
+                      onClick={() => onSelectObject(`faq-${i}`)}
+                      title={`Edit ${item.question || `FAQ ${i + 1}`}`}
+                    >
+                      <span className="adm-ri__itemnum">{String(i + 1).padStart(2, "0")}</span>
+                      <span className="adm-ri__itemlabel">
+                        {item.question?.trim() || `FAQ ${i + 1}`}
+                      </span>
+                    </button>
+                    <div className="adm-ri__itemacts">
+                      <button
+                        type="button"
+                        className="adm-lp__tool"
+                        disabled={i === 0}
+                        onClick={() => moveFaq(i, -1)}
+                        title="Move up"
+                        aria-label={`Move FAQ ${i + 1} up`}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-lp__tool"
+                        disabled={i === rawItems.length - 1}
+                        onClick={() => moveFaq(i, 1)}
+                        title="Move down"
+                        aria-label={`Move FAQ ${i + 1} down`}
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-lp__tool adm-lp__tool--danger"
+                        onClick={() => removeFaq(i)}
+                        title="Delete FAQ"
+                        aria-label={`Delete FAQ ${i + 1}`}
+                      >
+                        <Icon name="trash" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  };
+
+  const renderServiceWhyPillarsManager = () => {
+    if (!section || section.type !== "serviceWhyPillars") return null;
+    const rawPillars = Array.isArray(section.pillars)
+      ? (section.pillars as Array<{ icon?: ImageAsset; title?: string; text?: string }>)
+      : [];
+
+    const addPillar = () => {
+      const nextIdx = rawPillars.length;
+      const nextPillars = [
+        ...rawPillars,
+        {
+          icon: {
+            src: "/images/services/product-platform/why-1-architecture.svg",
+            width: 40,
+            height: 40,
+            alt: "Value pillar icon",
+          },
+          title: `Value Pillar ${nextIdx + 1}`,
+          text: "Describe how Jami Partners delivers measurable value in this area.",
+        },
+      ];
+      onChangeSection({ ...section, pillars: nextPillars });
+      onSelectObject(`pillar-${nextIdx}`);
+    };
+
+    const removePillar = (idx: number) => {
+      const nextPillars = rawPillars.filter((_, i) => i !== idx);
+      onChangeSection({ ...section, pillars: nextPillars });
+      if (selectedObjectId?.startsWith(`pillar-${idx}`)) {
+        if (nextPillars.length > 0) {
+          onSelectObject(`pillar-${Math.max(0, idx - 1)}`);
+        } else {
+          onClearObject();
+        }
+      }
+    };
+
+    const movePillar = (idx: number, delta: -1 | 1) => {
+      const target = idx + delta;
+      if (target < 0 || target >= rawPillars.length) return;
+      const nextPillars = [...rawPillars];
+      [nextPillars[idx], nextPillars[target]] = [nextPillars[target]!, nextPillars[idx]!];
+      onChangeSection({ ...section, pillars: nextPillars });
+    };
+
+    return (
+      <section className="adm-ri__card" aria-label="Why Jami Partners pillars">
+        <div className="adm-ri__cardhead">
+          <span className="adm-ri__cardtitle">
+            Why Jami Pillars <span className="adm-lp__pill">{rawPillars.length}</span>
+          </span>
+          <button
+            type="button"
+            className="adm-ri__addpill"
+            onClick={addPillar}
+            title="Add a new value pillar"
+          >
+            + Add Pillar
+          </button>
+        </div>
+        <div className="adm-ri__cardbody">
+          {rawPillars.length === 0 ? (
+            <p className="adm-hint">
+              No pillars added yet. Click <strong>+ Add Pillar</strong> above to create one.
+            </p>
+          ) : (
+            <div className="adm-ri__itemlist">
+              {rawPillars.map((pillar, i) => {
+                const isActive =
+                  selectedObjectId === `pillar-${i}` ||
+                  selectedObjectId?.startsWith(`pillar-${i}-`);
+                return (
+                  <div key={i} className={cx("adm-ri__itemrow", isActive && "is-active")}>
+                    <button
+                      type="button"
+                      className="adm-ri__itemthumb"
+                      onClick={() => onSelectObject(`pillar-${i}-icon`)}
+                      title={`Change icon for ${pillar.title || `Pillar ${i + 1}`}`}
+                      aria-label={`Change icon for pillar ${i + 1}`}
+                    >
+                      {pillar.icon?.src ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- local pillar icon thumbnail
+                        <img src={pillar.icon.src} alt="" />
+                      ) : (
+                        <span>+</span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      className="adm-ri__itempick"
+                      onClick={() => onSelectObject(`pillar-${i}`)}
+                      title={`Edit ${pillar.title || `Pillar ${i + 1}`}`}
+                    >
+                      <span className="adm-ri__itemlabel">
+                        {pillar.title?.trim() || `Pillar ${i + 1}`}
+                      </span>
+                    </button>
+                    <div className="adm-ri__itemacts">
+                      <button
+                        type="button"
+                        className="adm-lp__tool"
+                        disabled={i === 0}
+                        onClick={() => movePillar(i, -1)}
+                        title="Move up"
+                        aria-label={`Move pillar ${i + 1} up`}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-lp__tool"
+                        disabled={i === rawPillars.length - 1}
+                        onClick={() => movePillar(i, 1)}
+                        title="Move down"
+                        aria-label={`Move pillar ${i + 1} down`}
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-lp__tool adm-lp__tool--danger"
+                        onClick={() => removePillar(i)}
+                        title="Delete pillar"
+                        aria-label={`Delete pillar ${i + 1}`}
+                      >
+                        <Icon name="trash" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <small className="adm-hint">
+            Click any pillar&apos;s icon thumbnail to swap its icon from the library or upload a
+            custom one.
+          </small>
+        </div>
+      </section>
+    );
+  };
+
+  const renderServiceSubServicesManager = () => {
+    if (!section || section.type !== "serviceSubServices") return null;
+    const rawItems = Array.isArray(section.items)
+      ? (section.items as Array<{
+          title?: string;
+          text?: string;
+          linkLabel?: string;
+          href?: string;
+        }>)
+      : [];
+
+    const addSubService = () => {
+      const nextIdx = rawItems.length;
+      const nextItems = [
+        ...rawItems,
+        {
+          title: `Sub-Service ${nextIdx + 1}`,
+          text: "Short description explaining the value and scope of this sub-service.",
+          linkLabel: "Learn More",
+          href: "/services",
+        },
+      ];
+      onChangeSection({ ...section, items: nextItems });
+      onSelectObject(`subservice-${nextIdx}`);
+    };
+
+    const removeSubService = (idx: number) => {
+      const nextItems = rawItems.filter((_, i) => i !== idx);
+      onChangeSection({ ...section, items: nextItems });
+      if (selectedObjectId?.startsWith(`subservice-${idx}`)) {
+        if (nextItems.length > 0) {
+          onSelectObject(`subservice-${Math.max(0, idx - 1)}`);
+        } else {
+          onClearObject();
+        }
+      }
+    };
+
+    const moveSubService = (idx: number, delta: -1 | 1) => {
+      const target = idx + delta;
+      if (target < 0 || target >= rawItems.length) return;
+      const nextItems = [...rawItems];
+      [nextItems[idx], nextItems[target]] = [nextItems[target]!, nextItems[idx]!];
+      onChangeSection({ ...section, items: nextItems });
+    };
+
+    return (
+      <section className="adm-ri__card" aria-label="Sub-Services Grid items">
+        <div className="adm-ri__cardhead">
+          <span className="adm-ri__cardtitle">
+            Sub-Services <span className="adm-lp__pill">{rawItems.length}</span>
+          </span>
+          <button
+            type="button"
+            className="adm-ri__addpill"
+            onClick={addSubService}
+            title="Add a new sub-service (title + short description)"
+          >
+            + Add Sub-Service
+          </button>
+        </div>
+        <div className="adm-ri__cardbody">
+          {rawItems.length === 0 ? (
+            <p className="adm-hint">
+              No sub-services added yet. Click <strong>+ Add Sub-Service</strong> above to create a
+              title &amp; short description group.
+            </p>
+          ) : (
+            <div className="adm-ri__itemlist">
+              {rawItems.map((item, i) => {
+                const isActive =
+                  selectedObjectId === `subservice-${i}` ||
+                  selectedObjectId?.startsWith(`subservice-${i}-`);
+                const titleText = item.title?.replace(/\s+/g, " ").trim() || `Sub-Service ${i + 1}`;
+                return (
+                  <div key={i} className={cx("adm-ri__itemrow", isActive && "is-active")}>
+                    <button
+                      type="button"
+                      className="adm-ri__itempick"
+                      onClick={() => onSelectObject(`subservice-${i}`)}
+                      title={`Edit ${titleText}`}
+                    >
+                      <span className="adm-ri__itemnum">{String(i + 1).padStart(2, "0")}</span>
+                      <span className="adm-ri__itemlabel">{titleText}</span>
+                    </button>
+                    <div className="adm-ri__itemacts">
+                      <button
+                        type="button"
+                        className="adm-lp__tool"
+                        disabled={i === 0}
+                        onClick={() => moveSubService(i, -1)}
+                        title="Move up"
+                        aria-label={`Move sub-service ${i + 1} up`}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-lp__tool"
+                        disabled={i === rawItems.length - 1}
+                        onClick={() => moveSubService(i, 1)}
+                        title="Move down"
+                        aria-label={`Move sub-service ${i + 1} down`}
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-lp__tool adm-lp__tool--danger"
+                        onClick={() => removeSubService(i)}
+                        title="Remove sub-service"
+                        aria-label={`Remove sub-service ${i + 1}`}
+                      >
+                        <Icon name="trash" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  };
+
+  const renderServiceExecutionModelsManager = () => {
+    if (!section || section.type !== "serviceExecutionModels") return null;
+    const rawModels = Array.isArray(section.models)
+      ? (section.models as Array<{ image?: ImageAsset; title?: string; subtitle?: string }>)
+      : [];
+
+    return (
+      <section className="adm-ri__card" aria-label="Execution Models cards">
+        <div className="adm-ri__cardhead">
+          <span className="adm-ri__cardtitle">
+            Execution Models <span className="adm-lp__pill">{rawModels.length}</span>
+          </span>
+        </div>
+        <div className="adm-ri__cardbody">
+          <div className="adm-ri__itemlist">
+            {rawModels.map((model, i) => {
+              const titleText = model.title?.replace(/\s+/g, " ").trim() || `Model ${i + 1}`;
+              const isActive =
+                selectedObjectId === `model-${i}` || selectedObjectId?.startsWith(`model-${i}-`);
+              return (
+                <div key={i} className={cx("adm-ri__itemrow", isActive && "is-active")}>
+                  <button
+                    type="button"
+                    className="adm-ri__modelthumb"
+                    onClick={() => onSelectObject(`model-${i}-image`)}
+                    title={`Change header image for ${titleText}`}
+                    aria-label={`Change header image for ${titleText}`}
+                  >
+                    {model.image?.src ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- model header photo preview
+                      <img src={model.image.src} alt="" />
+                    ) : (
+                      <span>+</span>
+                    )}
+                    <span className="adm-ri__modelthumb-scrim" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="adm-ri__itempick"
+                    onClick={() => onSelectObject(`model-${i}`)}
+                    title={`Edit ${titleText}`}
+                  >
+                    <span className="adm-ri__itemlabel">{titleText}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="adm-ri__crumb-btn"
+                    onClick={() => onSelectObject(`model-${i}-image`)}
+                    title={`Replace header photo for ${titleText}`}
+                  >
+                    Photo
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          <small className="adm-hint">
+            Click any model&apos;s photo thumbnail (or the photo on the canvas) to swap the header
+            image. The dark overlay is applied automatically in CSS for contrast.
+          </small>
+        </div>
+      </section>
     );
   };
 
@@ -1110,6 +1729,43 @@ export function RightInspector({
     }
 
     const showCol = Boolean(binding?.showCollection && collection);
+    const isCapItem =
+      section.type === "serviceCapabilities" && binding?.arrayItem?.prop === "items";
+    const capIndex = isCapItem ? binding.arrayItem!.index : -1;
+    const capList =
+      isCapItem && Array.isArray(section.items)
+        ? (section.items as Array<{ title?: string; text?: string }>)
+        : [];
+    const isFaqItem = section.type === "serviceFaqs" && binding?.arrayItem?.prop === "items";
+    const faqIndex = isFaqItem ? binding.arrayItem!.index : -1;
+    const faqList =
+      isFaqItem && Array.isArray(section.items)
+        ? (section.items as Array<{ question?: string; answer?: string }>)
+        : [];
+    const isWhyPillarItem =
+      section.type === "serviceWhyPillars" && binding?.arrayItem?.prop === "pillars";
+    const whyPillarIndex = isWhyPillarItem ? binding.arrayItem!.index : -1;
+    const whyPillarList =
+      isWhyPillarItem && Array.isArray(section.pillars)
+        ? (section.pillars as Array<{ icon?: ImageAsset; title?: string; text?: string }>)
+        : [];
+    const isSubServiceItem =
+      section.type === "serviceSubServices" && binding?.arrayItem?.prop === "items";
+    const subServiceIndex = isSubServiceItem ? binding.arrayItem!.index : -1;
+    const subServiceList =
+      isSubServiceItem && Array.isArray(section.items)
+        ? (section.items as Array<{
+            title?: string;
+            text?: string;
+            linkLabel?: string;
+            href?: string;
+          }>)
+        : [];
+    const showWhyIconPicker =
+      isWhyPillarItem &&
+      whyPillarIndex >= 0 &&
+      (!binding?.arrayItem?.subKeys?.length || binding.arrayItem.subKeys.includes("icon"));
+
     if (nodes.length === 0 && !showCol) return null;
 
     return (
@@ -1118,7 +1774,138 @@ export function RightInspector({
           <span className="adm-ri__cardtitle">Content</span>
         </div>
         <div className="adm-ri__cardbody">
+          {showWhyIconPicker && whyPillarList[whyPillarIndex] && (
+            <ServiceIconPicker
+              value={whyPillarList[whyPillarIndex]?.icon}
+              disabled={locked}
+              onChange={(nextIcon) => {
+                const nextPillars = whyPillarList.map((entry, idx) =>
+                  idx === whyPillarIndex ? { ...entry, icon: nextIcon } : entry,
+                );
+                onChangeSection({ ...section, pillars: nextPillars });
+              }}
+            />
+          )}
           {nodes}
+          {isCapItem && capIndex >= 0 && (
+            <div className="adm-ri__footacts">
+              <button
+                type="button"
+                className="adm-ri__addpill"
+                onClick={() => {
+                  const nextIdx = capList.length;
+                  const nextItems = [
+                    ...capList,
+                    {
+                      title: `Capability ${nextIdx + 1}`,
+                      text: "Describe this core service capability and the business value it delivers.",
+                    },
+                  ];
+                  onChangeSection({ ...section, items: nextItems });
+                  onSelectObject(`capability-${nextIdx}`);
+                }}
+              >
+                + Add Capability
+              </button>
+              <button
+                type="button"
+                className="adm-ri__delbtn"
+                onClick={() => {
+                  const nextItems = capList.filter((_, i) => i !== capIndex);
+                  onChangeSection({ ...section, items: nextItems });
+                  if (nextItems.length > 0) {
+                    onSelectObject(`capability-${Math.max(0, capIndex - 1)}`);
+                  } else {
+                    onClearObject();
+                  }
+                }}
+                title="Delete this capability from Core Capabilities"
+              >
+                <Icon name="trash" />
+                <span>Delete</span>
+              </button>
+            </div>
+          )}
+          {isFaqItem && faqIndex >= 0 && (
+            <div className="adm-ri__footacts">
+              <button
+                type="button"
+                className="adm-ri__addpill"
+                onClick={() => {
+                  const nextIdx = faqList.length;
+                  const nextItems = [
+                    ...faqList,
+                    {
+                      question: `New Frequently Asked Question ${nextIdx + 1}?`,
+                      answer: "Provide a clear, concise answer for prospective clients.",
+                    },
+                  ];
+                  onChangeSection({ ...section, items: nextItems });
+                  onSelectObject(`faq-${nextIdx}`);
+                }}
+              >
+                + Add FAQ
+              </button>
+              <button
+                type="button"
+                className="adm-ri__delbtn"
+                onClick={() => {
+                  const nextItems = faqList.filter((_, i) => i !== faqIndex);
+                  onChangeSection({ ...section, items: nextItems });
+                  if (nextItems.length > 0) {
+                    onSelectObject(`faq-${Math.max(0, faqIndex - 1)}`);
+                  } else {
+                    onClearObject();
+                  }
+                }}
+                title="Delete this FAQ item"
+              >
+                <Icon name="trash" />
+                <span>Delete</span>
+              </button>
+            </div>
+          )}
+          {isSubServiceItem && subServiceIndex >= 0 && (
+            <div className="adm-ri__footacts">
+              <button
+                type="button"
+                className="adm-ri__addpill"
+                onClick={() => {
+                  const nextIdx = subServiceList.length;
+                  const nextItems = [
+                    ...subServiceList,
+                    {
+                      title: `Sub-Service ${nextIdx + 1}`,
+                      text: "Short description explaining the value and scope of this sub-service.",
+                      linkLabel: "Learn More",
+                      href: "/services",
+                    },
+                  ];
+                  onChangeSection({ ...section, items: nextItems });
+                  onSelectObject(`subservice-${nextIdx}`);
+                }}
+              >
+                + Add Sub-Service
+              </button>
+              <button
+                type="button"
+                className="adm-ri__delbtn"
+                onClick={() => {
+                  const nextItems = subServiceList.filter((_, i) => i !== subServiceIndex);
+                  onChangeSection({ ...section, items: nextItems });
+                  if (nextItems.length > 0) {
+                    onSelectObject(`subservice-${Math.max(0, subServiceIndex - 1)}`);
+                  } else {
+                    onClearObject();
+                  }
+                }}
+                title="Remove this sub-service"
+              >
+                <Icon name="trash" />
+                <span>Remove</span>
+              </button>
+            </div>
+          )}
           {showCol && collection && (
             <div className="adm-embed">
               <CollectionManager key={section.type} embedded {...collection} />
@@ -1227,8 +2014,12 @@ export function RightInspector({
                   ? groupedKeys.content.length +
                     groupedKeys.layout.length +
                     groupedKeys.style.length +
-                    (collection ? 1 : 0)
-                  : groupedKeys[tab.id].length + (tab.id === "content" && collection ? 1 : 0);
+                    (collection ? 1 : 0) +
+                    (hasGradientStyle ? 1 : 0) +
+                    (hasSectionBackgroundImage ? 1 : 0)
+                  : groupedKeys[tab.id].length +
+                    (tab.id === "content" && collection ? 1 : 0) +
+                    (tab.id === "style" && (hasGradientStyle || hasSectionBackgroundImage) ? 1 : 0);
               const disabled = tab.id !== "all" && count === 0;
               const active = effectiveTab === tab.id;
               return (
@@ -1397,160 +2188,214 @@ export function RightInspector({
 
               {renderFocusedContent()}
 
-              {/* Image Box Fit, Shadow & Opacity controls for any native section IMG layer */}
-              {focusedLayer.tag === "IMG" &&
+              {isGroupFocused &&
+                selectedObjectId === "__group__:items" &&
+                section.type === "serviceCapabilities" &&
+                renderServiceCapabilitiesManager()}
+
+              {isGroupFocused &&
+                selectedObjectId === "__group__:items" &&
+                section.type === "serviceFaqs" &&
+                renderServiceFaqsManager()}
+
+              {isGroupFocused &&
+                selectedObjectId === "__group__:items" &&
+                section.type === "serviceSubServices" &&
+                renderServiceSubServicesManager()}
+
+              {isGroupFocused &&
+                selectedObjectId === "__group__:pillars" &&
+                section.type === "serviceWhyPillars" &&
+                renderServiceWhyPillarsManager()}
+
+              {isGroupFocused &&
+                selectedObjectId === "__group__:models" &&
+                section.type === "serviceExecutionModels" &&
+                renderServiceExecutionModelsManager()}
+
+              {/* Image Box Fit, Scale/Position Framing, Shadow & Opacity for ANY IMG or background-image layer */}
+              {(focusedLayer.tag === "IMG" ||
+                (section.type === "cta" && focusedLayer.objectId === "banner") ||
+                (section.type === "heroSlider" && /^slide-\d+$/.test(focusedLayer.objectId))) &&
                 !focusedLayer.isExtraItem &&
                 section.type !== "customBlock" &&
                 (() => {
                   const st = getComponentStyle(section, focusedLayer.objectId);
                   const patchImg = (partial: Partial<ComponentStyleOverride>, coalesce = false) =>
                     onUpdateComponentStyle(focusedLayer.objectId, { ...st, ...partial }, coalesce);
+                  const isBgLayer = focusedLayer.tag !== "IMG";
                   return (
-                    <section className="adm-ri__card" aria-label="Image Box and Fit">
+                    <section className="adm-ri__card" aria-label="Image Box and Framing">
                       <div className="adm-ri__cardhead">
-                        <span className="adm-ri__cardtitle">Image Box &amp; Fit</span>
+                        <span className="adm-ri__cardtitle">
+                          {isBgLayer ? "Background Image Framing" : "Image Box & Framing"}
+                        </span>
                       </div>
                       <div className="adm-ri__cardbody">
-                        <div className="adm-ri__ctrl">
-                          <div className="adm-ri__ctrlhead">
-                            <span className="adm-ri__ctrllabel">Width Sizing</span>
-                          </div>
-                          <div className="adm-ri__segrow adm-ri__segrow--3">
-                            {(
-                              [
-                                { value: "fill", label: "Fill" },
-                                { value: "fixed", label: "Fixed" },
-                                { value: "hug", label: "Hug" },
-                              ] as const
-                            ).map((opt) => {
-                              const active = st.imageWidthMode === opt.value;
-                              return (
-                                <button
-                                  key={opt.value}
-                                  type="button"
-                                  className={cx("adm-ri__segbtn", active && "is-active")}
-                                  onClick={() =>
-                                    patchImg({
-                                      imageWidthMode: active ? undefined : opt.value,
-                                    })
-                                  }
-                                >
-                                  {opt.label}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
+                        <ImageFrameControl
+                          value={{
+                            imageScale: st.imageScale,
+                            imagePosX: st.imagePosX,
+                            imagePosY: st.imagePosY,
+                          }}
+                          disabled={locked}
+                          onChange={(nextFrame, coalesce) => patchImg(nextFrame, coalesce)}
+                        />
 
-                        <div className="adm-ri__ctrl">
-                          <div className="adm-ri__ctrlhead">
-                            <span className="adm-ri__ctrllabel">Height Sizing</span>
-                          </div>
-                          <div className="adm-ri__segrow adm-ri__segrow--2">
-                            {(
-                              [
-                                { value: "hug", label: "Auto (Hug)" },
-                                { value: "fixed", label: "Fixed Height" },
-                              ] as const
-                            ).map((opt) => {
-                              const active = (st.imageHeightMode ?? "hug") === opt.value;
-                              return (
-                                <button
-                                  key={opt.value}
-                                  type="button"
-                                  className={cx("adm-ri__segbtn", active && "is-active")}
-                                  onClick={() =>
-                                    patchImg({
-                                      imageHeightMode: opt.value === "hug" ? undefined : "fixed",
-                                      imageHeight:
-                                        opt.value === "fixed" ? (st.imageHeight ?? 260) : undefined,
-                                    })
-                                  }
-                                >
-                                  {opt.label}
-                                </button>
-                              );
-                            })}
-                          </div>
-                          {st.imageHeightMode === "fixed" && (
-                            <div className="adm-ri__numbox">
-                              <input
-                                type="number"
-                                min={24}
-                                max={2000}
-                                value={st.imageHeight ?? 260}
-                                onChange={(e) =>
-                                  patchImg(
-                                    { imageHeight: Math.max(24, Number(e.target.value) || 24) },
-                                    true,
-                                  )
-                                }
-                              />
-                              <em>px</em>
+                        {!isBgLayer && (
+                          <>
+                            <div className="adm-ri__ctrl">
+                              <div className="adm-ri__ctrlhead">
+                                <span className="adm-ri__ctrllabel">Width Sizing</span>
+                              </div>
+                              <div className="adm-ri__segrow adm-ri__segrow--3">
+                                {(
+                                  [
+                                    { value: "fill", label: "Fill" },
+                                    { value: "fixed", label: "Fixed" },
+                                    { value: "hug", label: "Hug" },
+                                  ] as const
+                                ).map((opt) => {
+                                  const active = st.imageWidthMode === opt.value;
+                                  return (
+                                    <button
+                                      key={opt.value}
+                                      type="button"
+                                      className={cx("adm-ri__segbtn", active && "is-active")}
+                                      onClick={() =>
+                                        patchImg({
+                                          imageWidthMode: active ? undefined : opt.value,
+                                        })
+                                      }
+                                    >
+                                      {opt.label}
+                                    </button>
+                                  );
+                                })}
+                              </div>
                             </div>
-                          )}
-                        </div>
 
-                        <div className="adm-ri__ctrl">
-                          <div className="adm-ri__ctrlhead">
-                            <span className="adm-ri__ctrllabel">Image Fit</span>
-                          </div>
-                          <div className="adm-ri__segrow adm-ri__segrow--3">
-                            {(["cover", "contain", "fill"] as const).map((fit) => {
-                              const active = st.imageFit === fit;
-                              return (
-                                <button
-                                  key={fit}
-                                  type="button"
-                                  className={cx("adm-ri__segbtn", active && "is-active")}
-                                  onClick={() => patchImg({ imageFit: active ? undefined : fit })}
-                                >
-                                  {fit.charAt(0).toUpperCase() + fit.slice(1)}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
+                            <div className="adm-ri__ctrl">
+                              <div className="adm-ri__ctrlhead">
+                                <span className="adm-ri__ctrllabel">Height Sizing</span>
+                              </div>
+                              <div className="adm-ri__segrow adm-ri__segrow--2">
+                                {(
+                                  [
+                                    { value: "hug", label: "Auto (Hug)" },
+                                    { value: "fixed", label: "Fixed Height" },
+                                  ] as const
+                                ).map((opt) => {
+                                  const active = (st.imageHeightMode ?? "hug") === opt.value;
+                                  return (
+                                    <button
+                                      key={opt.value}
+                                      type="button"
+                                      className={cx("adm-ri__segbtn", active && "is-active")}
+                                      onClick={() =>
+                                        patchImg({
+                                          imageHeightMode:
+                                            opt.value === "hug" ? undefined : "fixed",
+                                          imageHeight:
+                                            opt.value === "fixed"
+                                              ? (st.imageHeight ?? 260)
+                                              : undefined,
+                                        })
+                                      }
+                                    >
+                                      {opt.label}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                              {st.imageHeightMode === "fixed" && (
+                                <div className="adm-ri__numbox">
+                                  <input
+                                    type="number"
+                                    min={24}
+                                    max={2000}
+                                    value={st.imageHeight ?? 260}
+                                    onChange={(e) =>
+                                      patchImg(
+                                        {
+                                          imageHeight: Math.max(24, Number(e.target.value) || 24),
+                                        },
+                                        true,
+                                      )
+                                    }
+                                  />
+                                  <em>px</em>
+                                </div>
+                              )}
+                            </div>
 
-                        <div className="adm-ri__ctrl">
-                          <div className="adm-ri__ctrlhead">
-                            <span className="adm-ri__ctrllabel">Drop Shadow</span>
-                          </div>
-                          <div className="adm-ri__segrow adm-ri__segrow--5">
-                            {(["none", "sm", "md", "lg", "xl"] as const).map((sh) => {
-                              const active = (st.shadow ?? "none") === sh;
-                              return (
-                                <button
-                                  key={sh}
-                                  type="button"
-                                  className={cx("adm-ri__segbtn", active && "is-active")}
-                                  onClick={() =>
-                                    patchImg({ shadow: sh === "none" ? undefined : sh })
-                                  }
-                                >
-                                  {sh === "none" ? "None" : sh.toUpperCase()}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
+                            <div className="adm-ri__ctrl">
+                              <div className="adm-ri__ctrlhead">
+                                <span className="adm-ri__ctrllabel">Image Fit</span>
+                              </div>
+                              <div className="adm-ri__segrow adm-ri__segrow--3">
+                                {(["cover", "contain", "fill"] as const).map((fit) => {
+                                  const active = st.imageFit === fit;
+                                  return (
+                                    <button
+                                      key={fit}
+                                      type="button"
+                                      className={cx("adm-ri__segbtn", active && "is-active")}
+                                      onClick={() =>
+                                        patchImg({ imageFit: active ? undefined : fit })
+                                      }
+                                    >
+                                      {fit.charAt(0).toUpperCase() + fit.slice(1)}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
 
-                        <div className="adm-ri__num">
-                          <span>Opacity</span>
-                          <div className="adm-ri__numbox">
-                            <input
-                              type="number"
-                              min={0}
-                              max={100}
-                              value={st.opacity ?? 100}
-                              onChange={(e) => {
-                                const val = Math.min(100, Math.max(0, Number(e.target.value) || 0));
-                                patchImg({ opacity: val === 100 ? undefined : val }, true);
-                              }}
-                            />
-                            <em>%</em>
-                          </div>
-                        </div>
+                            <div className="adm-ri__ctrl">
+                              <div className="adm-ri__ctrlhead">
+                                <span className="adm-ri__ctrllabel">Drop Shadow</span>
+                              </div>
+                              <div className="adm-ri__segrow adm-ri__segrow--5">
+                                {(["none", "sm", "md", "lg", "xl"] as const).map((sh) => {
+                                  const active = (st.shadow ?? "none") === sh;
+                                  return (
+                                    <button
+                                      key={sh}
+                                      type="button"
+                                      className={cx("adm-ri__segbtn", active && "is-active")}
+                                      onClick={() =>
+                                        patchImg({ shadow: sh === "none" ? undefined : sh })
+                                      }
+                                    >
+                                      {sh === "none" ? "None" : sh.toUpperCase()}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            <div className="adm-ri__num">
+                              <span>Opacity</span>
+                              <div className="adm-ri__numbox">
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={100}
+                                  value={st.opacity ?? 100}
+                                  onChange={(e) => {
+                                    const val = Math.min(
+                                      100,
+                                      Math.max(0, Number(e.target.value) || 0),
+                                    );
+                                    patchImg({ opacity: val === 100 ? undefined : val }, true);
+                                  }}
+                                />
+                                <em>%</em>
+                              </div>
+                            </div>
+                          </>
+                        )}
                       </div>
                     </section>
                   );
@@ -1617,6 +2462,84 @@ export function RightInspector({
                   </div>
                 </section>
               )}
+
+              {/* Background Image Scale & Position Framing for banner/background-image sections */}
+              {(effectiveTab === "all" || effectiveTab === "style") &&
+                hasSectionBackgroundImage &&
+                (() => {
+                  const secStyle = getComponentStyle(section, "__section__");
+                  return (
+                    <section className="adm-ri__card" aria-label="Background Image Framing">
+                      <div className="adm-ri__cardhead">
+                        <span className="adm-ri__cardtitle">Background Image Framing</span>
+                      </div>
+                      <div className="adm-ri__cardbody">
+                        <ImageFrameControl
+                          value={{
+                            imageScale: secStyle.imageScale,
+                            imagePosX: secStyle.imagePosX,
+                            imagePosY: secStyle.imagePosY,
+                          }}
+                          disabled={locked}
+                          onChange={(nextFrame, coalesce) =>
+                            onUpdateComponentStyle(
+                              "__section__",
+                              { ...secStyle, ...nextFrame },
+                              coalesce,
+                            )
+                          }
+                        />
+                      </div>
+                    </section>
+                  );
+                })()}
+
+              {/* Editable Category Gradient Theme (Service Category & Core Capabilities) */}
+              {(effectiveTab === "all" || effectiveTab === "style") &&
+                (section.type === "serviceCategoryGradient" ||
+                  section.type === "serviceCapabilities") && (
+                  <CategoryGradientControl
+                    value={{
+                      gradientTheme: section.gradientTheme as CategoryGradientPresetKey | undefined,
+                      gradientStart:
+                        typeof section.gradientStart === "string"
+                          ? section.gradientStart
+                          : undefined,
+                      gradientEnd:
+                        typeof section.gradientEnd === "string" ? section.gradientEnd : undefined,
+                      gradientAngle:
+                        typeof section.gradientAngle === "number"
+                          ? section.gradientAngle
+                          : undefined,
+                    }}
+                    pageColors={pageColors}
+                    disabled={locked}
+                    onChange={(nextGrad, coalesce) => {
+                      const nextSec: SectionRecord = { ...section };
+                      for (const k of [
+                        "gradientTheme",
+                        "gradientStart",
+                        "gradientEnd",
+                        "gradientAngle",
+                      ] as const) {
+                        if (nextGrad[k] === undefined) delete nextSec[k];
+                        else nextSec[k] = nextGrad[k];
+                      }
+                      onChangeSection(nextSec, coalesce);
+                    }}
+                  />
+                )}
+
+              {/* Core Capabilities, FAQs, Sub-Services & Why Jami Pillars Managers */}
+              {(effectiveTab === "all" || effectiveTab === "content") &&
+                renderServiceSubServicesManager()}
+              {(effectiveTab === "all" || effectiveTab === "content") &&
+                renderServiceCapabilitiesManager()}
+              {(effectiveTab === "all" || effectiveTab === "content") && renderServiceFaqsManager()}
+              {(effectiveTab === "all" || effectiveTab === "content") &&
+                renderServiceWhyPillarsManager()}
+              {(effectiveTab === "all" || effectiveTab === "content") &&
+                renderServiceExecutionModelsManager()}
 
               {/* Grouped Fields: Content | Layout | Style */}
               {GROUPS.map((group) => {

@@ -66,7 +66,7 @@ export function ProductNav({
     ];
   });
   return (
-    <section className="pmsBanBotTab">
+    <section className={section.variant === "service" ? "pmsBanBotTab jp-svc-nav" : "pmsBanBotTab"}>
       <div className="container">
         <div className="row">
           <div className="col-sm-12">

@@ -1,7 +1,7 @@
 import type { SectionOf } from "@jp/schemas";
 import { backgroundStyle } from "@/lib/background";
 import { Icon } from "@/components/ui/Icon";
-import { inspectable } from "./componentStyle";
+import { inspectable, resolveBackgroundImageFraming } from "./componentStyle";
 
 /** Dark call-to-action strip (.ctaSec); the button opens the contact popup. */
 export function Cta({
@@ -13,7 +13,11 @@ export function Cta({
 }) {
   const banner = inspectable(section.componentStyles, "banner", "CTA Strip", preview, {
     className: "row align-items-center",
-    style: backgroundStyle(section.background),
+    style: {
+      ...backgroundStyle(section.background),
+      ...resolveBackgroundImageFraming(section.componentStyles, "__section__"),
+      ...resolveBackgroundImageFraming(section.componentStyles, "banner"),
+    },
   });
   if (banner.omit) return null;
   const text = inspectable(section.componentStyles, "text", "CTA Heading", preview);

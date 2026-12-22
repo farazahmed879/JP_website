@@ -344,15 +344,29 @@ function renderItem(
         maxWidth: "100%",
         opacity: item.opacity !== undefined ? item.opacity / 100 : undefined,
       };
-      const imgStyle: CSSProperties = {
+      const frameStyle: CSSProperties = {
         width: item.widthMode === "hug" ? "auto" : "100%",
         height: item.heightMode === "fixed" && item.heightPx ? `${item.heightPx}px` : "auto",
-        objectFit: item.objectFit,
         borderRadius: `${item.radiusPx ?? 0}px`,
         border:
           item.borderWidth && item.borderWidth > 0
             ? `${item.borderWidth}px solid ${item.borderColor || "#d0d5cd"}`
             : undefined,
+      };
+      const posX = item.imagePosX ?? 50;
+      const posY = item.imagePosY ?? 50;
+      const scale = item.imageScale ?? 100;
+      const imgStyle: CSSProperties = {
+        width: item.widthMode === "hug" ? "auto" : "100%",
+        height: item.heightMode === "fixed" && item.heightPx ? "100%" : "auto",
+        objectFit: item.objectFit,
+        ...(item.imagePosX !== undefined || item.imagePosY !== undefined || scale !== 100
+          ? {
+              objectPosition: `${posX}% ${posY}%`,
+              transformOrigin: `${posX}% ${posY}%`,
+              ...(scale !== 100 ? { transform: `scale(${scale / 100})` } : {}),
+            }
+          : {}),
       };
       const binding = inspectable(componentStyles, item.id, "Image", preview, {
         className: cx("jp-cb-imgwrap", `jp-cb-imgwrap--${item.widthMode}`),
@@ -361,12 +375,20 @@ function renderItem(
       if (binding.omit) return null;
       return (
         <figure {...binding.props}>
-          <Img
-            image={item.image}
-            alt={item.alt ?? item.image.alt ?? ""}
-            className={cx("jp-cb-img", item.shadow !== "none" && `jp-cb-shadow-${item.shadow}`)}
-            style={imgStyle}
-          />
+          <div
+            className={cx(
+              "jp-cb-imgframe",
+              item.shadow !== "none" && `jp-cb-shadow-${item.shadow}`,
+            )}
+            style={frameStyle}
+          >
+            <Img
+              image={item.image}
+              alt={item.alt ?? item.image.alt ?? ""}
+              className="jp-cb-img"
+              style={imgStyle}
+            />
+          </div>
           {item.caption && <figcaption className="jp-cb-figcaption">{item.caption}</figcaption>}
         </figure>
       );
@@ -440,11 +462,22 @@ function renderItem(
         style: cardStyle,
       });
       if (binding.omit) return null;
+      const cardPosX = item.imagePosX ?? 50;
+      const cardPosY = item.imagePosY ?? 50;
+      const cardScale = item.imageScale ?? 100;
+      const cardImgStyle: CSSProperties | undefined =
+        item.imagePosX !== undefined || item.imagePosY !== undefined || cardScale !== 100
+          ? {
+              objectPosition: `${cardPosX}% ${cardPosY}%`,
+              transformOrigin: `${cardPosX}% ${cardPosY}%`,
+              ...(cardScale !== 100 ? { transform: `scale(${cardScale / 100})` } : {}),
+            }
+          : undefined;
       return (
         <article {...binding.props}>
           {item.image && (
             <div className="jp-cb-card-media">
-              <Img image={item.image} alt={item.image.alt ?? item.title} />
+              <Img image={item.image} alt={item.image.alt ?? item.title} style={cardImgStyle} />
             </div>
           )}
           <div className="jp-cb-card-body">

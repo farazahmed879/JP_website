@@ -66,11 +66,14 @@ export const componentStyleOverrideSchema = z.object({
   borderColor: safeColor.optional(),
   radius: componentRadiusSchema.optional(),
   align: componentAlignSchema.optional(),
-  /** Image box fit & visual effects for any IMG component across all sections. */
+  /** Image box fit, framing (scale/position) & visual effects for any IMG or background image. */
   imageWidthMode: customImageWidthModeSchema.optional(),
   imageHeightMode: customImageHeightModeSchema.optional(),
   imageHeight: z.number().int().min(24).max(2000).optional(),
   imageFit: customImageFitSchema.optional(),
+  imageScale: z.number().int().min(50).max(250).optional(),
+  imagePosX: z.number().int().min(0).max(100).optional(),
+  imagePosY: z.number().int().min(0).max(100).optional(),
   shadow: customShadowSchema.optional(),
   opacity: z.number().int().min(0).max(100).optional(),
   /** Size & position: applies at every width unless smaller breakpoints override it. */

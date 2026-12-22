@@ -109,6 +109,8 @@ const LABELS: Record<string, string> = {
   slider: "Slider & logo size",
   background: "Background picture",
   photo: "Side picture",
+  benefitIcon: "Benefit icon",
+  itemIcon: "Checklist icon",
   secondsPerLogo: "Speed on desktop (seconds per logo)",
   mobileSecondsPerLogo: "Speed on phones (seconds per logo)",
   logoHeight: "Logo height on desktop (px)",
@@ -136,7 +138,17 @@ export function summarize(value: Value): string {
   if (Array.isArray(value)) return value.length ? summarize(value[0]) : "";
   if (value && typeof value === "object") {
     const o = value as Obj;
-    for (const k of ["title", "heading", "label", "name", "client", "text", "eyebrow", "value"]) {
+    for (const k of [
+      "title",
+      "question",
+      "heading",
+      "label",
+      "name",
+      "client",
+      "text",
+      "eyebrow",
+      "value",
+    ]) {
       if (typeof o[k] === "string" && o[k]) return plain(o[k] as string).slice(0, 70);
     }
     if (o.image && typeof o.image === "object") return summarize((o.image as Obj).alt ?? "");

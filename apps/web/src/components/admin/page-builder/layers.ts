@@ -126,6 +126,20 @@ const SECTION_LABELS: Partial<Record<string, string>> = {
   focusBanner: "Strategy Callout Banner",
   contactBlock: "Partner Contact Form",
   contactPageForm: "Headquarters Contact Form",
+  serviceHero: "Service Hero",
+  serviceWhyPillars: "Why Jami Partners",
+  serviceCtaBanner: "Service CTA Banner",
+  serviceChallenges: "Challenges & Solutions",
+  serviceCapabilities: "Core Capabilities",
+  serviceBestPractices: "Best Practices",
+  serviceProcess: "Our Approach",
+  serviceFaqs: "FAQs Accordion",
+  serviceCategoryHero: "Service Category Hero",
+  serviceSubServices: "Sub-Services Grid",
+  serviceCategoryGradient: "Category Gradient & Challenges",
+  serviceSplitCta: "Split Feature CTA",
+  serviceExecutionModels: "Execution Models",
+  serviceStrategyBanner: "Strategy Email Banner",
 };
 
 export function sectionDisplayName(type: string): string {
@@ -219,6 +233,44 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
         { target: "capabilities", label: "Core Capabilities" },
         { target: "outcomes", label: "Outcomes" },
       ],
+    }),
+  },
+  {
+    type: "serviceHero",
+    label: "Service Hero",
+    category: "Hero & Headers",
+    description: "Light editorial service hero with breadcrumb trail and full-width visual.",
+    create: (id) => ({
+      id,
+      type: "serviceHero",
+      crumbs: [
+        { label: "Services", href: "/services" },
+        { label: "Software Development", href: "/services?tab=tab1" },
+        { label: "Product & Platform Dev.", href: "/services/product-platform-development" },
+      ],
+      eyebrow: "Let’s Build Your Digital Product",
+      title: "Product & Platform Development Engineered for Scale and Impact",
+      text: "From complex enterprise platforms to high-performance SaaS products, we develop scalable, robust, and secure digital solutions.",
+      image: asset("/images/services/product-platform/hero-bg.png", 2752, 1536),
+    }),
+  },
+  {
+    type: "serviceCategoryHero",
+    label: "Service Category Hero",
+    category: "Hero & Headers",
+    description:
+      "Dark service category hero with breadcrumb overlay and replaceable photo backdrop.",
+    create: (id) => ({
+      id,
+      type: "serviceCategoryHero",
+      crumbs: [
+        { label: "Services", href: "/services" },
+        { label: "Software Development", href: "/services/software-development" },
+      ],
+      eyebrow: "Innovate & Build Future-Ready Digital Solutions",
+      title: "Transform Ideas into Scalable Technology",
+      text: "From AI-powered applications to high-performance platforms, we build technology that drives growth, enhances user experiences, and ensures future scalability.",
+      image: asset("/images/services/software-development/hero-bg.png", 1656, 891),
     }),
   },
 
@@ -984,6 +1036,367 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
     }),
   },
 
+  {
+    type: "serviceWhyPillars",
+    label: "Why Jami Partners",
+    category: "Value & Proof",
+    description: "Centered header with a 3-column value pillars grid and customizable SVG icons.",
+    create: (id) => ({
+      id,
+      type: "serviceWhyPillars",
+      anchor: "why-jami-partners",
+      eyebrow: "Your Partner for Enterprise-Grade Product Development",
+      heading: "Engineering Excellence, Strategic Alignment, and Scalable Execution",
+      pillars: [
+        {
+          icon: asset("/images/services/product-platform/why-1-architecture.svg", 40, 40),
+          title: "Future-Ready Architecture",
+          text: "We build modular, extensible platforms designed to evolve and scale seamlessly with your growing business demands.",
+        },
+        {
+          icon: asset("/images/services/product-platform/why-2-speed.svg", 29, 40),
+          title: "Accelerated Time-to-Market",
+          text: "Our agile execution models ensure rapid prototyping, testing, and deployment without compromising on quality.",
+        },
+        {
+          icon: asset("/images/services/product-platform/why-3-domain.svg", 39, 39),
+          title: "Cross-Domain Expertise",
+          text: "We leverage deep industry knowledge to design products that solve specific business challenges across enterprise sectors.",
+        },
+      ],
+    }),
+  },
+  {
+    type: "serviceChallenges",
+    label: "Challenges & Solutions",
+    category: "Value & Proof",
+    description:
+      "Two-column challenge vs. solution comparison cards paired with a 4-column benefits strip.",
+    create: (id) => ({
+      id,
+      type: "serviceChallenges",
+      anchor: "challenges-we-solve",
+      eyebrow: "Overcoming Platform Development Bottlenecks",
+      heading: "We Eliminate the Roadblocks Between Your Vision and Execution",
+      challengesTitle: "The Challenge We Solve",
+      challenges: [
+        {
+          title: "Fragmented System Architecture",
+          text: "Disconnected legacy systems that slow down innovation and limit overall operational efficiency.",
+        },
+        {
+          title: "Poor Scalability",
+          text: "Products that fail or degrade in performance under increasing user loads or expanding market demands.",
+        },
+      ],
+      solutionsTitle: "How We Solve It",
+      solutions: [
+        {
+          title: "Unified Platform Engineering",
+          text: "Consolidating disparate systems into a cohesive, centralized, and highly efficient digital ecosystem.",
+        },
+        {
+          title: "Cloud-Native Scalability",
+          text: "Leveraging modern cloud infrastructure to ensure your platform handles exponential growth seamlessly.",
+        },
+      ],
+      benefitIcon: asset("/images/services/product-platform/benefit-check.svg", 26, 28),
+      benefits: [
+        {
+          title: "Market-Ready Innovation",
+          text: "Rapidly deploy competitive, feature-rich products that resonate with your target audience.",
+        },
+        {
+          title: "Seamless Interoperability",
+          text: "Platforms designed to integrate flawlessly with your existing enterprise tools and APIs.",
+        },
+      ],
+    }),
+  },
+  {
+    type: "serviceCapabilities",
+    label: "Core Capabilities",
+    category: "Grids & Deliverables",
+    description: "Gradient blue capabilities showcase with dynamic add/delete capability cards.",
+    create: (id) => ({
+      id,
+      type: "serviceCapabilities",
+      anchor: "core-capabilities",
+      eyebrow: "End-to-End Product & Platform Development Services",
+      heading: "Building Scalable, High-Performance Platforms for Enterprise Growth",
+      tagline: "Innovate.\nIntegrate.\nScale.",
+      caption: "The Services That\nDrive Your Success",
+      items: [
+        {
+          title: "SaaS Product Development",
+          text: "We engineer secure, multi-tenant SaaS platforms equipped with automated billing, user management, and seamless scalability.",
+        },
+        {
+          title: "Custom Enterprise Platforms",
+          text: "Custom-built, large-scale enterprise solutions designed to automate complex workflows and unify data.",
+        },
+        {
+          title: "API & Microservices Architecture",
+          text: "We decouple monolithic systems into agile microservices for faster updates and seamless third-party integrations.",
+        },
+      ],
+    }),
+  },
+  {
+    type: "serviceBestPractices",
+    label: "Best Practices",
+    category: "Grids & Deliverables",
+    description: "Split engineering practices grid with replaceable showcase photography.",
+    create: (id) => ({
+      id,
+      type: "serviceBestPractices",
+      anchor: "best-practices",
+      eyebrow: "Engineering Best Practices for Platform Success",
+      heading: "Built For Resilience, Scalability, And Uninterrupted Performance",
+      image: asset("/images/services/product-platform/best-practices.png", 4000, 2666),
+      itemIcon: asset("/images/services/product-platform/practice-check.svg", 26, 31),
+      items: [
+        {
+          title: "Microservices Architecture",
+          text: "Breaking down complex systems into manageable, independent services for faster updates and resilient scaling.",
+        },
+        {
+          title: "Automated CI/CD Pipelines",
+          text: "Streamlining code integration, automated testing, and deployment to ensure rapid, error-free software releases.",
+        },
+      ],
+    }),
+  },
+  {
+    type: "serviceProcess",
+    label: "Our Approach",
+    category: "Process & FAQs",
+    description:
+      "3-step vertical delivery timeline with elevated icons, CTA button, and team photo.",
+    create: (id) => ({
+      id,
+      type: "serviceProcess",
+      anchor: "our-approach",
+      eyebrow: "Three Steps To A Market-Leading Product",
+      heading: "Strategy, Engineering, and Continuous Evolution",
+      image: asset("/images/services/product-platform/approach-team.png", 2752, 1536),
+      buttonLabel: "Schedule A Call",
+      steps: [
+        {
+          icon: asset("/images/services/product-platform/step-1-discover.svg", 28, 28),
+          title: "1. Discover & Architect",
+          text: "Define business goals, technical architecture, and a clear product roadmap aligned with growth targets.",
+        },
+        {
+          icon: asset("/images/services/product-platform/step-2-engineer.svg", 28, 25),
+          title: "2. Engineer & Validate",
+          text: "Build iteratively in agile sprints with rigorous QA, API integration, and security validation.",
+        },
+        {
+          icon: asset("/images/services/product-platform/step-3-deploy.svg", 28, 25),
+          title: "3. Deploy & Optimize",
+          text: "Launch seamlessly into production, monitor live metrics, and continuously evolve features with user data.",
+        },
+      ],
+    }),
+  },
+  {
+    type: "serviceFaqs",
+    label: "FAQs Accordion",
+    category: "Process & FAQs",
+    description: "Single-question expandable FAQ accordion with add/delete support.",
+    create: (id) => ({
+      id,
+      type: "serviceFaqs",
+      anchor: "faqs",
+      heading: "FAQs",
+      items: [
+        {
+          question: "How Do You Ensure The Platform Can Scale As Our User Base Grows?",
+          answer:
+            "We utilize cloud-native architectures, microservices, and load-tested databases to ensure your platform handles increased traffic without performance degradation.",
+        },
+        {
+          question: "Do You Provide Post-Launch Support And Maintenance?",
+          answer:
+            "Yes. We offer ongoing monitoring, performance optimization, security patching, and feature evolution to secure long-term platform reliability.",
+        },
+      ],
+    }),
+  },
+  {
+    type: "serviceCtaBanner",
+    label: "Service CTA Banner",
+    category: "CTAs & Forms",
+    description: "Dark charcoal mid-page CTA strip with replaceable image thumbnail and button.",
+    create: (id) => ({
+      id,
+      type: "serviceCtaBanner",
+      image: asset("/images/services/product-platform/cta-thumb.png", 4096, 2731),
+      heading: "Build Scalable Products That Drive Business Value with Jami Partners.",
+      buttonLabel: "Lets Get Started",
+    }),
+  },
+  {
+    type: "serviceSubServices",
+    label: "Sub-Services Grid",
+    category: "Grids & Deliverables",
+    description:
+      "Category intro header paired with a 3-column add/remove sub-services showcase grid.",
+    create: (id) => ({
+      id,
+      type: "serviceSubServices",
+      anchor: "sub-services",
+      categoryIcon: asset("/images/services/software-development/category-icon.svg", 46, 46),
+      categoryName: "Software\nDevelopment",
+      eyebrow: "Innovate, Build, and Scale with Custom Technology Solutions",
+      heading: "Digital Innovation & Technology Development Services for Scalable\nBusiness Growth",
+      text: "We develop scalable digital solutions, from AI-powered applications to fintech platforms, ensuring seamless integrations and user-centric designs.",
+      items: [
+        {
+          title: "Product/Platform Development",
+          text: "Custom software solutions for enterprise, cloud, and SaaS applications, ensuring security, scalability, and performance.",
+          linkLabel: "Learn More",
+          href: "/services/product-platform-development",
+        },
+        {
+          title: "Web & Mobile App Development",
+          text: "Native and cross-platform mobile apps for iOS & Android, focusing on performance, UX, and security.",
+          linkLabel: "Learn More",
+          href: "/services",
+        },
+        {
+          title: "AI Use Case Development",
+          text: "AI-driven solutions, including machine learning, NLP, and automation to optimize operations and decision-making.",
+          linkLabel: "Learn More",
+          href: "/services",
+        },
+      ],
+    }),
+  },
+  {
+    type: "serviceCategoryGradient",
+    label: "Category Gradient & Challenges",
+    category: "Value & Proof",
+    description:
+      "Editable service-category gradient banner paired with highlights and Challenge/Solution card.",
+    create: (id) => ({
+      id,
+      type: "serviceCategoryGradient",
+      anchor: "challenges-we-solve",
+      gradientTheme: "software-blue",
+      eyebrow: "Bridging the Gap Between Ideas & Execution",
+      heading: "Building Scalable,\nHigh-Performance\nDigital Solutions That\nDrives Growth",
+      highlightIcon: asset("/images/services/software-development/gradient-check.svg", 26, 26),
+      highlights: ["Custom-Built & Scalable", "AI & Automation-Powered", "User-Centric & Secure"],
+      challengesTitle: "The Challenge We Solve",
+      challenges: [
+        {
+          title: "Slow Development Cycles",
+          text: "Inefficient execution leading to delays and missed opportunities.",
+        },
+        {
+          title: "Lack of Scalability",
+          text: "Systems that fail to support business growth and expansion.",
+        },
+      ],
+      solutionsTitle: "How We Solve It",
+      solutions: [
+        {
+          title: "Agile Development & Rapid Deployment",
+          text: "Delivering solutions with speed and precision.",
+        },
+        {
+          title: "Future-Ready Architectures",
+          text: "Scalable and modular platforms that grow with your business.",
+        },
+      ],
+    }),
+  },
+  {
+    type: "serviceExecutionModels",
+    label: "Execution Models",
+    category: "Process & FAQs",
+    description:
+      "Side-by-side delivery model cards with photo headers, dark overlay scrim, benefits, and tags.",
+    create: (id) => ({
+      id,
+      type: "serviceExecutionModels",
+      anchor: "execution-models",
+      eyebrow: "Execution Models Tailored for Your Digital Success",
+      heading: "Structured or Scalable — Choose the\nRight Path for Your Development Needs",
+      models: [
+        {
+          image: asset("/images/services/software-development/model-focused.png", 4096, 2731),
+          title: "Focused\nExecution",
+          subtitle: "One-time application development, MVP builds,\nand feature enhancements.",
+          intro:
+            "When you need a high-impact solution within a fixed scope, our Focused Execution Model ensures precision, predictability, and timely delivery.",
+          benefitsTitle: "Key Benefits",
+          benefits: [
+            {
+              title: "Fixed Scope & Timelines:",
+              text: "Clear milestones ensure predictable results.",
+            },
+          ],
+          bestForTitle: "Best For",
+          bestFor: ["Enterprise Web & Mobile Applications", "MVP & Prototype Development"],
+          footerPrompt: "Need a structured,\nhigh-impact solution?",
+          buttonLabel: "Let’s build it together",
+        },
+        {
+          image: asset("/images/services/software-development/model-adaptive.png", 4096, 2731),
+          title: "Adaptive\nGrowth",
+          subtitle: "AI-driven platforms, SaaS products,\nand enterprise-scale development.",
+          intro:
+            "When technology needs to evolve continuously, our Adaptive Growth Model provides the flexibility to scale and innovate without limitations.",
+          benefitsTitle: "Key Benefits",
+          benefits: [
+            {
+              title: "Scalable Development Teams:",
+              text: "Expand resources as your project evolves.",
+            },
+          ],
+          bestForTitle: "Best For",
+          bestFor: ["Scalable SaaS & AI-Driven Platforms", "Continuous Application Development"],
+          footerPrompt: "Looking for a long-term\nexecution partner?",
+          buttonLabel: "Let’s scale together",
+        },
+      ],
+    }),
+  },
+  {
+    type: "serviceSplitCta",
+    label: "Split Feature CTA",
+    category: "CTAs & Forms",
+    description:
+      "Rounded split CTA card with left replaceable image and right copy + green CTA button.",
+    create: (id) => ({
+      id,
+      type: "serviceSplitCta",
+      image: asset("/images/services/software-development/split-cta.png", 1380, 920),
+      eyebrow: "Turn Challenges into Scalable Digital Solutions",
+      heading: "Let’s Build Technology That Grows with Your Business",
+      text: "Struggling with slow development, scalability, or security? Our expert-driven approach ensures future-ready, high-performance applications tailored to your needs.",
+      buttonLabel: "Start Your Project Today",
+    }),
+  },
+  {
+    type: "serviceStrategyBanner",
+    label: "Strategy Email Banner",
+    category: "CTAs & Forms",
+    description: "Dark full-width banner with inline business email capture and full-bleed photo.",
+    create: (id) => ({
+      id,
+      type: "serviceStrategyBanner",
+      eyebrow: "From Concept to Scalable Digital Excellence",
+      heading: "Let’s Build Technology That Powers Your Business Growth",
+      text: "Whether you need a structured development approach or continuous product evolution, we ensure seamless execution that meets your goals.",
+      emailPlaceholder: "Business email",
+      buttonLabel: "Schedule A Strategy Call",
+      image: asset("/images/services/software-development/strategy-cta.png", 1380, 920),
+    }),
+  },
   // ---------- 6. CTAs & Forms ----------
   {
     type: "cta",
@@ -1164,6 +1577,9 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
         const n = i + 1;
         push(`item-${i}`, "CARD", `Practice ${n}`, cleanText(item.title, `Item ${n}`), {
           arrayItem: { prop: "items", index: i, subKeys: ["image", "title", "href", "linkLabel"] },
+        });
+        push(`item-${i}-image`, "IMG", `Practice ${n} Image`, fileLabel(item.image), {
+          arrayItem: { prop: "items", index: i, subKeys: ["image"] },
         });
         push(`item-${i}-title`, "H2", `Practice ${n} Title`, cleanText(item.title), {
           arrayItem: { prop: "items", index: i, subKeys: ["title"] },
@@ -1675,6 +2091,9 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
         push(`box-${i}`, "CARD", `Benefit Box ${n}`, cleanText(box.title, "Visual tile"), {
           arrayItem: { prop: "boxes", index: i, subKeys: ["image", "title", "paragraphs"] },
         });
+        push(`box-${i}-image`, "IMG", `Benefit ${n} Image`, fileLabel(box.image), {
+          arrayItem: { prop: "boxes", index: i, subKeys: ["image"] },
+        });
         if (cleanText(box.title)) {
           push(`box-${i}-title`, "H2", `Benefit ${n} Title`, cleanText(box.title), {
             arrayItem: { prop: "boxes", index: i, subKeys: ["title"] },
@@ -1688,6 +2107,9 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
         const n = i + 1;
         push(`halfBox-${i}`, "CARD", `Half Box ${n}`, cleanText(box.title, "Feature tile"), {
           arrayItem: { prop: "halfBoxes", index: i, subKeys: ["image", "title", "paragraphs"] },
+        });
+        push(`halfBox-${i}-image`, "IMG", `Half Box ${n} Image`, fileLabel(box.image), {
+          arrayItem: { prop: "halfBoxes", index: i, subKeys: ["image"] },
         });
         if (cleanText(box.title)) {
           push(`halfBox-${i}-title`, "H2", `Half Box ${n} Title`, cleanText(box.title), {
@@ -1718,6 +2140,283 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
         push(item.id, customItemTag(item), customItemLabel(item), customItemPreview(item), {
           arrayItem: { prop: "items", index: i },
         });
+      });
+      break;
+    }
+
+    case "serviceHero": {
+      push("breadcrumb", "NOTE", "Breadcrumb", "Breadcrumb trail", { fieldKeys: ["crumbs"] });
+      push("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), { fieldKeys: ["eyebrow"] });
+      push("heading", "H1", "Heading", cleanText(section.title), { fieldKeys: ["title"] });
+      push("text", "B1", "Body Copy", cleanText(section.text), { fieldKeys: ["text"] });
+      push("image", "IMG", "Hero Image", fileLabel(section.image), { fieldKeys: ["image"] });
+      break;
+    }
+
+    case "serviceWhyPillars": {
+      push("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), { fieldKeys: ["eyebrow"] });
+      push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
+      asArray(section.pillars).forEach((p, i) => {
+        const n = i + 1;
+        push(`pillar-${i}`, "CARD", `Pillar ${n}`, cleanText(p.title, `Pillar ${n}`), {
+          arrayItem: { prop: "pillars", index: i, subKeys: ["icon", "title", "text"] },
+        });
+        push(`pillar-${i}-icon`, "IMG", `Pillar ${n} Icon`, fileLabel(p.icon, "Icon"), {
+          arrayItem: { prop: "pillars", index: i, subKeys: ["icon"] },
+        });
+        push(`pillar-${i}-title`, "H2", `Pillar ${n} Title`, cleanText(p.title), {
+          arrayItem: { prop: "pillars", index: i, subKeys: ["title"] },
+        });
+        push(`pillar-${i}-text`, "B1", `Pillar ${n} Text`, cleanText(p.text), {
+          arrayItem: { prop: "pillars", index: i, subKeys: ["text"] },
+        });
+      });
+      break;
+    }
+
+    case "serviceCtaBanner": {
+      push("image", "IMG", "Banner Image", fileLabel(section.image), { fieldKeys: ["image"] });
+      push("heading", "H2", "CTA Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
+      push("button", "BTN", "CTA Button", cleanText(section.buttonLabel), {
+        fieldKeys: ["buttonLabel"],
+      });
+      break;
+    }
+
+    case "serviceChallenges": {
+      push("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), { fieldKeys: ["eyebrow"] });
+      push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
+      push("challengesTitle", "H2", "Challenges Heading", cleanText(section.challengesTitle), {
+        fieldKeys: ["challengesTitle"],
+      });
+      push("solutionsTitle", "H2", "Solutions Heading", cleanText(section.solutionsTitle), {
+        fieldKeys: ["solutionsTitle"],
+      });
+      push("benefitIcon", "IMG", "Benefit Icon", fileLabel(section.benefitIcon, "Benefit Icon"), {
+        fieldKeys: ["benefitIcon"],
+      });
+      asArray(section.challenges).forEach((c, i) => {
+        push(`challenge-${i}`, "CARD", `Challenge ${i + 1}`, cleanText(c.title), {
+          arrayItem: { prop: "challenges", index: i, subKeys: ["title", "text"] },
+        });
+      });
+      asArray(section.solutions).forEach((s, i) => {
+        push(`solution-${i}`, "CARD", `Solution ${i + 1}`, cleanText(s.title), {
+          arrayItem: { prop: "solutions", index: i, subKeys: ["title", "text"] },
+        });
+      });
+      asArray(section.benefits).forEach((b, i) => {
+        push(`benefit-${i}`, "CARD", `Benefit ${i + 1}`, cleanText(b.title), {
+          arrayItem: { prop: "benefits", index: i, subKeys: ["title", "text"] },
+        });
+      });
+      break;
+    }
+
+    case "serviceCapabilities": {
+      push("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), { fieldKeys: ["eyebrow"] });
+      push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
+      push("tagline", "H2", "Right Tagline", cleanText(section.tagline), {
+        fieldKeys: ["tagline"],
+      });
+      push("caption", "B1", "Right Caption", cleanText(section.caption), {
+        fieldKeys: ["caption"],
+      });
+      asArray(section.items).forEach((item, i) => {
+        const n = i + 1;
+        push(`capability-${i}`, "CARD", `Capability ${n}`, cleanText(item.title), {
+          arrayItem: { prop: "items", index: i, subKeys: ["title", "text"] },
+        });
+        push(`capability-${i}-title`, "H2", `Capability ${n} Title`, cleanText(item.title), {
+          arrayItem: { prop: "items", index: i, subKeys: ["title"] },
+        });
+        push(`capability-${i}-text`, "B1", `Capability ${n} Text`, cleanText(item.text), {
+          arrayItem: { prop: "items", index: i, subKeys: ["text"] },
+        });
+      });
+      break;
+    }
+
+    case "serviceBestPractices": {
+      push("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), { fieldKeys: ["eyebrow"] });
+      push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
+      push("image", "IMG", "Best Practices Image", fileLabel(section.image), {
+        fieldKeys: ["image"],
+      });
+      push("itemIcon", "IMG", "Practice Icon", fileLabel(section.itemIcon, "Check Icon"), {
+        fieldKeys: ["itemIcon"],
+      });
+      asArray(section.items).forEach((item, i) => {
+        push(`practice-${i}`, "CARD", `Practice ${i + 1}`, cleanText(item.title), {
+          arrayItem: { prop: "items", index: i, subKeys: ["title", "text"] },
+        });
+      });
+      break;
+    }
+
+    case "serviceProcess": {
+      push("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), { fieldKeys: ["eyebrow"] });
+      push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
+      push("button", "BTN", "CTA Button", cleanText(section.buttonLabel), {
+        fieldKeys: ["buttonLabel"],
+      });
+      push("image", "IMG", "Process Image", fileLabel(section.image), { fieldKeys: ["image"] });
+      asArray(section.steps).forEach((step, i) => {
+        const n = i + 1;
+        push(`step-${i}`, "CARD", `Step ${n}`, cleanText(step.title), {
+          arrayItem: { prop: "steps", index: i, subKeys: ["icon", "title", "text"] },
+        });
+        push(`step-${i}-icon`, "IMG", `Step ${n} Icon`, fileLabel(step.icon, "Icon"), {
+          arrayItem: { prop: "steps", index: i, subKeys: ["icon"] },
+        });
+      });
+      break;
+    }
+
+    case "serviceFaqs": {
+      push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
+      asArray(section.items).forEach((item, i) => {
+        const n = i + 1;
+        push(`faq-${i}`, "CARD", `FAQ ${n}`, cleanText(item.question, `FAQ ${n}`), {
+          arrayItem: { prop: "items", index: i, subKeys: ["question", "answer"] },
+        });
+        push(`faq-${i}-question`, "H2", `FAQ ${n} Question`, cleanText(item.question), {
+          arrayItem: { prop: "items", index: i, subKeys: ["question"] },
+        });
+        push(`faq-${i}-answer`, "B1", `FAQ ${n} Answer`, cleanText(item.answer), {
+          arrayItem: { prop: "items", index: i, subKeys: ["answer"] },
+        });
+      });
+      break;
+    }
+
+    case "serviceCategoryHero": {
+      push("breadcrumb", "NOTE", "Breadcrumb", "Breadcrumb trail", { fieldKeys: ["crumbs"] });
+      push("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), { fieldKeys: ["eyebrow"] });
+      push("heading", "H1", "Heading", cleanText(section.title), { fieldKeys: ["title"] });
+      push("text", "B1", "Body Copy", cleanText(section.text), { fieldKeys: ["text"] });
+      push("image", "IMG", "Hero Image", fileLabel(section.image), { fieldKeys: ["image"] });
+      break;
+    }
+
+    case "serviceSubServices": {
+      push("categoryIcon", "IMG", "Category Icon", fileLabel(section.categoryIcon, "Icon"), {
+        fieldKeys: ["categoryIcon"],
+      });
+      push("categoryName", "H2", "Category Name", cleanText(section.categoryName), {
+        fieldKeys: ["categoryName"],
+      });
+      push("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), { fieldKeys: ["eyebrow"] });
+      push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
+      push("text", "B1", "Intro Copy", cleanText(section.text), { fieldKeys: ["text"] });
+      asArray(section.items).forEach((item, i) => {
+        const n = i + 1;
+        push(`subservice-${i}`, "CARD", `Sub-Service ${n}`, cleanText(item.title), {
+          arrayItem: { prop: "items", index: i, subKeys: ["title", "text", "linkLabel", "href"] },
+        });
+        push(`subservice-${i}-title`, "H2", `Sub-Service ${n} Title`, cleanText(item.title), {
+          arrayItem: { prop: "items", index: i, subKeys: ["title"] },
+        });
+        push(`subservice-${i}-text`, "B1", `Sub-Service ${n} Description`, cleanText(item.text), {
+          arrayItem: { prop: "items", index: i, subKeys: ["text"] },
+        });
+      });
+      break;
+    }
+
+    case "serviceCategoryGradient": {
+      push("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), { fieldKeys: ["eyebrow"] });
+      push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
+      push(
+        "highlightIcon",
+        "IMG",
+        "Highlight Icon",
+        fileLabel(section.highlightIcon, "Check Icon"),
+        {
+          fieldKeys: ["highlightIcon"],
+        },
+      );
+      push("challengesTitle", "H2", "Challenges Heading", cleanText(section.challengesTitle), {
+        fieldKeys: ["challengesTitle"],
+      });
+      push("solutionsTitle", "H2", "Solutions Heading", cleanText(section.solutionsTitle), {
+        fieldKeys: ["solutionsTitle"],
+      });
+      asArray(section.challenges).forEach((c, i) => {
+        push(`challenge-${i}`, "CARD", `Challenge ${i + 1}`, cleanText(c.title), {
+          arrayItem: { prop: "challenges", index: i, subKeys: ["title", "text"] },
+        });
+      });
+      asArray(section.solutions).forEach((s, i) => {
+        push(`solution-${i}`, "CARD", `Solution ${i + 1}`, cleanText(s.title), {
+          arrayItem: { prop: "solutions", index: i, subKeys: ["title", "text"] },
+        });
+      });
+      break;
+    }
+
+    case "serviceSplitCta": {
+      push("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), { fieldKeys: ["eyebrow"] });
+      push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
+      push("text", "B1", "Body Copy", cleanText(section.text), { fieldKeys: ["text"] });
+      push("button", "BTN", "CTA Button", cleanText(section.buttonLabel), {
+        fieldKeys: ["buttonLabel"],
+      });
+      push("image", "IMG", "Feature Photo", fileLabel(section.image), { fieldKeys: ["image"] });
+      break;
+    }
+
+    case "serviceExecutionModels": {
+      push("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), { fieldKeys: ["eyebrow"] });
+      push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
+      asArray(section.models).forEach((m, i) => {
+        const n = i + 1;
+        push(`model-${i}`, "CARD", `Model ${n}`, cleanText(m.title, `Model ${n}`), {
+          arrayItem: {
+            prop: "models",
+            index: i,
+            subKeys: [
+              "image",
+              "title",
+              "subtitle",
+              "intro",
+              "benefitsTitle",
+              "benefits",
+              "bestForTitle",
+              "bestFor",
+              "footerPrompt",
+              "buttonLabel",
+            ],
+          },
+        });
+        push(`model-${i}-image`, "IMG", `Model ${n} Header Image`, fileLabel(m.image), {
+          arrayItem: { prop: "models", index: i, subKeys: ["image"] },
+        });
+        push(`model-${i}-title`, "H2", `Model ${n} Title`, cleanText(m.title), {
+          arrayItem: { prop: "models", index: i, subKeys: ["title"] },
+        });
+        push(`model-${i}-subtitle`, "B1", `Model ${n} Subtitle`, cleanText(m.subtitle), {
+          arrayItem: { prop: "models", index: i, subKeys: ["subtitle"] },
+        });
+        push(`model-${i}-intro`, "B1", `Model ${n} Intro`, cleanText(m.intro), {
+          arrayItem: { prop: "models", index: i, subKeys: ["intro"] },
+        });
+        push(`model-${i}-button`, "BTN", `Model ${n} Button`, cleanText(m.buttonLabel), {
+          arrayItem: { prop: "models", index: i, subKeys: ["buttonLabel"] },
+        });
+      });
+      break;
+    }
+
+    case "serviceStrategyBanner": {
+      push("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), { fieldKeys: ["eyebrow"] });
+      push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
+      push("text", "B1", "Body Copy", cleanText(section.text), { fieldKeys: ["text"] });
+      push("button", "BTN", "CTA Button", cleanText(section.buttonLabel), {
+        fieldKeys: ["emailPlaceholder", "buttonLabel"],
+      });
+      push("image", "IMG", "Strategy Banner Photo", fileLabel(section.image), {
+        fieldKeys: ["image"],
       });
       break;
     }
@@ -1934,6 +2633,13 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
               },
             },
             children: [
+              {
+                objectId: `item-${i}-image`,
+                tag: "IMG",
+                label: `Practice ${n} Image`,
+                preview: fileLabel(item.image),
+                binding: { arrayItem: { prop: "items", index: i, subKeys: ["image"] } },
+              },
               {
                 objectId: `item-${i}-title`,
                 tag: "H2",
@@ -2430,26 +3136,33 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
             binding: {
               arrayItem: { prop: "boxes", index: i, subKeys: ["image", "title", "paragraphs"] },
             },
-            ...(cleanText(box.title)
-              ? {
-                  children: [
+            children: [
+              {
+                objectId: `box-${i}-image`,
+                tag: "IMG",
+                label: `Benefit ${n} Image`,
+                preview: fileLabel(box.image),
+                binding: { arrayItem: { prop: "boxes", index: i, subKeys: ["image"] } },
+              },
+              ...(cleanText(box.title)
+                ? [
                     {
                       objectId: `box-${i}-title`,
-                      tag: "H2",
+                      tag: "H2" as const,
                       label: `Benefit ${n} Title`,
                       preview: cleanText(box.title),
                       binding: { arrayItem: { prop: "boxes", index: i, subKeys: ["title"] } },
                     },
                     {
                       objectId: `box-${i}-text`,
-                      tag: "B1",
+                      tag: "B1" as const,
                       label: `Benefit ${n} Copy`,
                       preview: "Benefit paragraphs",
                       binding: { arrayItem: { prop: "boxes", index: i, subKeys: ["paragraphs"] } },
                     },
-                  ],
-                }
-              : {}),
+                  ]
+                : []),
+            ],
           };
         }),
         createItem: (idx) => ({
@@ -2475,28 +3188,35 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
             binding: {
               arrayItem: { prop: "halfBoxes", index: i, subKeys: ["image", "title", "paragraphs"] },
             },
-            ...(cleanText(box.title)
-              ? {
-                  children: [
+            children: [
+              {
+                objectId: `halfBox-${i}-image`,
+                tag: "IMG",
+                label: `Half Box ${n} Image`,
+                preview: fileLabel(box.image),
+                binding: { arrayItem: { prop: "halfBoxes", index: i, subKeys: ["image"] } },
+              },
+              ...(cleanText(box.title)
+                ? [
                     {
                       objectId: `halfBox-${i}-title`,
-                      tag: "H2",
+                      tag: "H2" as const,
                       label: `Half Box ${n} Title`,
                       preview: cleanText(box.title),
                       binding: { arrayItem: { prop: "halfBoxes", index: i, subKeys: ["title"] } },
                     },
                     {
                       objectId: `halfBox-${i}-text`,
-                      tag: "B1",
+                      tag: "B1" as const,
                       label: `Half Box ${n} Copy`,
                       preview: "Feature paragraphs",
                       binding: {
                         arrayItem: { prop: "halfBoxes", index: i, subKeys: ["paragraphs"] },
                       },
                     },
-                  ],
-                }
-              : {}),
+                  ]
+                : []),
+            ],
           };
         }),
         createItem: (idx) => ({
@@ -2626,6 +3346,601 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
       break;
     }
 
+    case "serviceHero": {
+      pushPrimary("breadcrumb", "NOTE", "Breadcrumb", "Breadcrumb trail", {
+        fieldKeys: ["crumbs"],
+      });
+      pushPrimary("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), {
+        fieldKeys: ["eyebrow"],
+      });
+      pushPrimary("heading", "H1", "Heading", cleanText(section.title), { fieldKeys: ["title"] });
+      pushPrimary("text", "B1", "Body Copy", cleanText(section.text), { fieldKeys: ["text"] });
+      pushPrimary("image", "IMG", "Hero Image", fileLabel(section.image), {
+        fieldKeys: ["image"],
+      });
+      break;
+    }
+
+    case "serviceWhyPillars": {
+      pushPrimary("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), {
+        fieldKeys: ["eyebrow"],
+      });
+      pushPrimary("heading", "H2", "Heading", cleanText(section.heading), {
+        fieldKeys: ["heading"],
+      });
+      const pillars = asArray(section.pillars);
+      pushGroup({
+        prop: "pillars",
+        label: "Why Jami Pillars",
+        items: pillars.map((p, i) => {
+          const n = i + 1;
+          return {
+            objectId: `pillar-${i}`,
+            index: i,
+            label: `Pillar ${n}`,
+            preview: cleanText(p.title, `Pillar ${n}`),
+            hasDomObject: true,
+            binding: {
+              arrayItem: { prop: "pillars", index: i, subKeys: ["icon", "title", "text"] },
+            },
+            children: [
+              {
+                objectId: `pillar-${i}-icon`,
+                tag: "IMG",
+                label: `Pillar ${n} Icon`,
+                preview: fileLabel(p.icon, "Icon"),
+                binding: { arrayItem: { prop: "pillars", index: i, subKeys: ["icon"] } },
+              },
+              {
+                objectId: `pillar-${i}-title`,
+                tag: "H2",
+                label: `Pillar ${n} Title`,
+                preview: cleanText(p.title),
+                binding: { arrayItem: { prop: "pillars", index: i, subKeys: ["title"] } },
+              },
+              {
+                objectId: `pillar-${i}-text`,
+                tag: "B1",
+                label: `Pillar ${n} Text`,
+                preview: cleanText(p.text),
+                binding: { arrayItem: { prop: "pillars", index: i, subKeys: ["text"] } },
+              },
+            ],
+          };
+        }),
+        createItem: (idx) => ({
+          icon: asset("/images/services/product-platform/why-1-architecture.svg", 40, 40),
+          title: `Value Pillar ${idx + 1}`,
+          text: "Describe how Jami Partners delivers measurable value in this area.",
+        }),
+      });
+      break;
+    }
+
+    case "serviceCtaBanner": {
+      pushPrimary("heading", "H2", "CTA Heading", cleanText(section.heading), {
+        fieldKeys: ["heading"],
+      });
+      pushPrimary("button", "BTN", "CTA Button", cleanText(section.buttonLabel), {
+        fieldKeys: ["buttonLabel"],
+      });
+      pushPrimary("image", "IMG", "Banner Image", fileLabel(section.image), {
+        fieldKeys: ["image"],
+      });
+      break;
+    }
+
+    case "serviceChallenges": {
+      pushPrimary("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), {
+        fieldKeys: ["eyebrow"],
+      });
+      pushPrimary("heading", "H2", "Heading", cleanText(section.heading), {
+        fieldKeys: ["heading"],
+      });
+      pushPrimary("challengesTitle", "H2", "Challenges Title", cleanText(section.challengesTitle), {
+        fieldKeys: ["challengesTitle"],
+      });
+      pushPrimary("solutionsTitle", "H2", "Solutions Title", cleanText(section.solutionsTitle), {
+        fieldKeys: ["solutionsTitle"],
+      });
+      pushPrimary(
+        "benefitIcon",
+        "IMG",
+        "Benefit Icon",
+        fileLabel(section.benefitIcon, "Benefit Icon"),
+        { fieldKeys: ["benefitIcon"] },
+      );
+      const challenges = asArray(section.challenges);
+      pushGroup({
+        prop: "challenges",
+        label: "Challenges",
+        items: challenges.map((item, i) => ({
+          objectId: `challenge-${i}`,
+          index: i,
+          label: `Challenge ${i + 1}`,
+          preview: cleanText(item.title, `Challenge ${i + 1}`),
+          hasDomObject: true,
+          binding: { arrayItem: { prop: "challenges", index: i, subKeys: ["title", "text"] } },
+        })),
+        createItem: (idx) => ({
+          title: `Challenge ${idx + 1}`,
+          text: "Describe the key business or technical bottleneck.",
+        }),
+      });
+      const solutions = asArray(section.solutions);
+      pushGroup({
+        prop: "solutions",
+        label: "Solutions",
+        items: solutions.map((item, i) => ({
+          objectId: `solution-${i}`,
+          index: i,
+          label: `Solution ${i + 1}`,
+          preview: cleanText(item.title, `Solution ${i + 1}`),
+          hasDomObject: true,
+          binding: { arrayItem: { prop: "solutions", index: i, subKeys: ["title", "text"] } },
+        })),
+        createItem: (idx) => ({
+          title: `Solution ${idx + 1}`,
+          text: "Describe how Jami Partners solves this challenge.",
+        }),
+      });
+      const benefits = asArray(section.benefits);
+      pushGroup({
+        prop: "benefits",
+        label: "Benefits",
+        items: benefits.map((item, i) => ({
+          objectId: `benefit-${i}`,
+          index: i,
+          label: `Benefit ${i + 1}`,
+          preview: cleanText(item.title, `Benefit ${i + 1}`),
+          hasDomObject: true,
+          binding: { arrayItem: { prop: "benefits", index: i, subKeys: ["title", "text"] } },
+        })),
+        createItem: (idx) => ({
+          title: `Benefit ${idx + 1}`,
+          text: "Describe the measurable outcome delivered to clients.",
+        }),
+      });
+      break;
+    }
+
+    case "serviceCapabilities": {
+      pushPrimary("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), {
+        fieldKeys: ["eyebrow"],
+      });
+      pushPrimary("heading", "H2", "Heading", cleanText(section.heading), {
+        fieldKeys: ["heading"],
+      });
+      pushPrimary("tagline", "H2", "Right Tagline", cleanText(section.tagline), {
+        fieldKeys: ["tagline"],
+      });
+      pushPrimary("caption", "B1", "Right Caption", cleanText(section.caption), {
+        fieldKeys: ["caption"],
+      });
+      const items = asArray(section.items);
+      pushGroup({
+        prop: "items",
+        label: "Core Capabilities",
+        items: items.map((item, i) => {
+          const n = i + 1;
+          return {
+            objectId: `capability-${i}`,
+            index: i,
+            label: `Capability ${n}`,
+            preview: cleanText(item.title, `Capability ${n}`),
+            hasDomObject: true,
+            binding: { arrayItem: { prop: "items", index: i, subKeys: ["title", "text"] } },
+            children: [
+              {
+                objectId: `capability-${i}-title`,
+                tag: "H2",
+                label: `Capability ${n} Title`,
+                preview: cleanText(item.title),
+                binding: { arrayItem: { prop: "items", index: i, subKeys: ["title"] } },
+              },
+              {
+                objectId: `capability-${i}-text`,
+                tag: "B1",
+                label: `Capability ${n} Text`,
+                preview: cleanText(item.text),
+                binding: { arrayItem: { prop: "items", index: i, subKeys: ["text"] } },
+              },
+            ],
+          };
+        }),
+        createItem: (idx) => ({
+          title: `Capability ${idx + 1}`,
+          text: "Describe this core service capability and the business value it delivers.",
+        }),
+      });
+      break;
+    }
+
+    case "serviceBestPractices": {
+      pushPrimary("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), {
+        fieldKeys: ["eyebrow"],
+      });
+      pushPrimary("heading", "H2", "Heading", cleanText(section.heading), {
+        fieldKeys: ["heading"],
+      });
+      pushPrimary("image", "IMG", "Best Practices Image", fileLabel(section.image), {
+        fieldKeys: ["image"],
+      });
+      pushPrimary("itemIcon", "IMG", "Practice Icon", fileLabel(section.itemIcon, "Check Icon"), {
+        fieldKeys: ["itemIcon"],
+      });
+      const items = asArray(section.items);
+      pushGroup({
+        prop: "items",
+        label: "Best Practices",
+        items: items.map((item, i) => ({
+          objectId: `practice-${i}`,
+          index: i,
+          label: `Practice ${i + 1}`,
+          preview: cleanText(item.title, `Practice ${i + 1}`),
+          hasDomObject: true,
+          binding: { arrayItem: { prop: "items", index: i, subKeys: ["title", "text"] } },
+        })),
+        createItem: (idx) => ({
+          title: `Best Practice ${idx + 1}`,
+          text: "Describe the engineering standard and operational impact.",
+        }),
+      });
+      break;
+    }
+
+    case "serviceProcess": {
+      pushPrimary("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), {
+        fieldKeys: ["eyebrow"],
+      });
+      pushPrimary("heading", "H2", "Heading", cleanText(section.heading), {
+        fieldKeys: ["heading"],
+      });
+      pushPrimary("button", "BTN", "CTA Button", cleanText(section.buttonLabel), {
+        fieldKeys: ["buttonLabel"],
+      });
+      pushPrimary("image", "IMG", "Process Image", fileLabel(section.image), {
+        fieldKeys: ["image"],
+      });
+      const steps = asArray(section.steps);
+      pushGroup({
+        prop: "steps",
+        label: "Process Steps",
+        items: steps.map((step, i) => {
+          const n = i + 1;
+          return {
+            objectId: `step-${i}`,
+            index: i,
+            label: `Step ${n}`,
+            preview: cleanText(step.title, `Step ${n}`),
+            hasDomObject: true,
+            binding: {
+              arrayItem: { prop: "steps", index: i, subKeys: ["icon", "title", "text"] },
+            },
+            children: [
+              {
+                objectId: `step-${i}-icon`,
+                tag: "IMG",
+                label: `Step ${n} Icon`,
+                preview: fileLabel(step.icon, "Icon"),
+                binding: { arrayItem: { prop: "steps", index: i, subKeys: ["icon"] } },
+              },
+            ],
+          };
+        }),
+        createItem: (idx) => ({
+          icon: asset("/images/services/product-platform/step-1-discover.svg", 28, 28),
+          title: `${idx + 1}. New Step`,
+          text: "Describe what happens during this phase of delivery.",
+        }),
+      });
+      break;
+    }
+
+    case "serviceFaqs": {
+      pushPrimary("heading", "H2", "Heading", cleanText(section.heading), {
+        fieldKeys: ["heading"],
+      });
+      const items = asArray(section.items);
+      pushGroup({
+        prop: "items",
+        label: "FAQs",
+        items: items.map((item, i) => {
+          const n = i + 1;
+          return {
+            objectId: `faq-${i}`,
+            index: i,
+            label: `FAQ ${n}`,
+            preview: cleanText(item.question, `FAQ ${n}`),
+            hasDomObject: true,
+            binding: { arrayItem: { prop: "items", index: i, subKeys: ["question", "answer"] } },
+            children: [
+              {
+                objectId: `faq-${i}-question`,
+                tag: "H2",
+                label: `FAQ ${n} Question`,
+                preview: cleanText(item.question),
+                binding: { arrayItem: { prop: "items", index: i, subKeys: ["question"] } },
+              },
+              {
+                objectId: `faq-${i}-answer`,
+                tag: "B1",
+                label: `FAQ ${n} Answer`,
+                preview: cleanText(item.answer),
+                binding: { arrayItem: { prop: "items", index: i, subKeys: ["answer"] } },
+              },
+            ],
+          };
+        }),
+        createItem: (idx) => ({
+          question: `New Frequently Asked Question ${idx + 1}?`,
+          answer: "Provide a clear, concise answer for prospective clients.",
+        }),
+      });
+      break;
+    }
+
+    case "serviceCategoryHero": {
+      pushPrimary("breadcrumb", "NOTE", "Breadcrumb", "Breadcrumb trail", {
+        fieldKeys: ["crumbs"],
+      });
+      pushPrimary("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), {
+        fieldKeys: ["eyebrow"],
+      });
+      pushPrimary("heading", "H1", "Heading", cleanText(section.title), { fieldKeys: ["title"] });
+      pushPrimary("text", "B1", "Body Copy", cleanText(section.text), { fieldKeys: ["text"] });
+      pushPrimary("image", "IMG", "Hero Image", fileLabel(section.image), {
+        fieldKeys: ["image"],
+      });
+      break;
+    }
+
+    case "serviceSubServices": {
+      pushPrimary("categoryIcon", "IMG", "Category Icon", fileLabel(section.categoryIcon, "Icon"), {
+        fieldKeys: ["categoryIcon"],
+      });
+      pushPrimary("categoryName", "H2", "Category Name", cleanText(section.categoryName), {
+        fieldKeys: ["categoryName"],
+      });
+      pushPrimary("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), {
+        fieldKeys: ["eyebrow"],
+      });
+      pushPrimary("heading", "H2", "Heading", cleanText(section.heading), {
+        fieldKeys: ["heading"],
+      });
+      pushPrimary("text", "B1", "Intro Copy", cleanText(section.text), { fieldKeys: ["text"] });
+      const items = asArray(section.items);
+      pushGroup({
+        prop: "items",
+        label: "Sub-Services",
+        items: items.map((item, i) => {
+          const n = i + 1;
+          return {
+            objectId: `subservice-${i}`,
+            index: i,
+            label: `Sub-Service ${n}`,
+            preview: cleanText(item.title, `Sub-Service ${n}`),
+            hasDomObject: true,
+            binding: {
+              arrayItem: {
+                prop: "items",
+                index: i,
+                subKeys: ["title", "text", "linkLabel", "href"],
+              },
+            },
+            children: [
+              {
+                objectId: `subservice-${i}-title`,
+                tag: "H2",
+                label: `Sub-Service ${n} Title`,
+                preview: cleanText(item.title),
+                binding: { arrayItem: { prop: "items", index: i, subKeys: ["title"] } },
+              },
+              {
+                objectId: `subservice-${i}-text`,
+                tag: "B1",
+                label: `Sub-Service ${n} Description`,
+                preview: cleanText(item.text),
+                binding: { arrayItem: { prop: "items", index: i, subKeys: ["text"] } },
+              },
+            ],
+          };
+        }),
+        createItem: (idx) => ({
+          title: `Sub-Service ${idx + 1}`,
+          text: "Short description explaining the value and scope of this sub-service.",
+          linkLabel: "Learn More",
+          href: "/services",
+        }),
+      });
+      break;
+    }
+
+    case "serviceCategoryGradient": {
+      pushPrimary("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), {
+        fieldKeys: ["eyebrow"],
+      });
+      pushPrimary("heading", "H2", "Heading", cleanText(section.heading), {
+        fieldKeys: ["heading"],
+      });
+      pushPrimary(
+        "highlightIcon",
+        "IMG",
+        "Highlight Icon",
+        fileLabel(section.highlightIcon, "Check Icon"),
+        { fieldKeys: ["highlightIcon"] },
+      );
+      pushPrimary("challengesTitle", "H2", "Challenges Title", cleanText(section.challengesTitle), {
+        fieldKeys: ["challengesTitle"],
+      });
+      pushPrimary("solutionsTitle", "H2", "Solutions Title", cleanText(section.solutionsTitle), {
+        fieldKeys: ["solutionsTitle"],
+      });
+      const challenges = asArray(section.challenges);
+      pushGroup({
+        prop: "challenges",
+        label: "Challenges",
+        items: challenges.map((c, i) => ({
+          objectId: `challenge-${i}`,
+          index: i,
+          label: `Challenge ${i + 1}`,
+          preview: cleanText(c.title, `Challenge ${i + 1}`),
+          hasDomObject: true,
+          binding: { arrayItem: { prop: "challenges", index: i, subKeys: ["title", "text"] } },
+        })),
+        createItem: (idx) => ({
+          title: `Challenge ${idx + 1}`,
+          text: "Describe the key business or technology bottleneck.",
+        }),
+      });
+      const solutions = asArray(section.solutions);
+      pushGroup({
+        prop: "solutions",
+        label: "Solutions",
+        items: solutions.map((s, i) => ({
+          objectId: `solution-${i}`,
+          index: i,
+          label: `Solution ${i + 1}`,
+          preview: cleanText(s.title, `Solution ${i + 1}`),
+          hasDomObject: true,
+          binding: { arrayItem: { prop: "solutions", index: i, subKeys: ["title", "text"] } },
+        })),
+        createItem: (idx) => ({
+          title: `Solution ${idx + 1}`,
+          text: "Describe how Jami Partners solves this challenge.",
+        }),
+      });
+      break;
+    }
+
+    case "serviceSplitCta": {
+      pushPrimary("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), {
+        fieldKeys: ["eyebrow"],
+      });
+      pushPrimary("heading", "H2", "Heading", cleanText(section.heading), {
+        fieldKeys: ["heading"],
+      });
+      pushPrimary("text", "B1", "Body Copy", cleanText(section.text), { fieldKeys: ["text"] });
+      pushPrimary("button", "BTN", "CTA Button", cleanText(section.buttonLabel), {
+        fieldKeys: ["buttonLabel"],
+      });
+      pushPrimary("image", "IMG", "Feature Photo", fileLabel(section.image), {
+        fieldKeys: ["image"],
+      });
+      break;
+    }
+
+    case "serviceExecutionModels": {
+      pushPrimary("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), {
+        fieldKeys: ["eyebrow"],
+      });
+      pushPrimary("heading", "H2", "Heading", cleanText(section.heading), {
+        fieldKeys: ["heading"],
+      });
+      const models = asArray(section.models);
+      pushGroup({
+        prop: "models",
+        label: "Execution Models",
+        items: models.map((m, i) => {
+          const n = i + 1;
+          return {
+            objectId: `model-${i}`,
+            index: i,
+            label: `Model ${n}`,
+            preview: cleanText(m.title, `Model ${n}`),
+            hasDomObject: true,
+            binding: {
+              arrayItem: {
+                prop: "models",
+                index: i,
+                subKeys: [
+                  "image",
+                  "title",
+                  "subtitle",
+                  "intro",
+                  "benefitsTitle",
+                  "benefits",
+                  "bestForTitle",
+                  "bestFor",
+                  "footerPrompt",
+                  "buttonLabel",
+                ],
+              },
+            },
+            children: [
+              {
+                objectId: `model-${i}-image`,
+                tag: "IMG",
+                label: `Model ${n} Header Image`,
+                preview: fileLabel(m.image, "Header photo"),
+                binding: { arrayItem: { prop: "models", index: i, subKeys: ["image"] } },
+              },
+              {
+                objectId: `model-${i}-title`,
+                tag: "H2",
+                label: `Model ${n} Title`,
+                preview: cleanText(m.title),
+                binding: { arrayItem: { prop: "models", index: i, subKeys: ["title"] } },
+              },
+              {
+                objectId: `model-${i}-subtitle`,
+                tag: "B1",
+                label: `Model ${n} Subtitle`,
+                preview: cleanText(m.subtitle),
+                binding: { arrayItem: { prop: "models", index: i, subKeys: ["subtitle"] } },
+              },
+              {
+                objectId: `model-${i}-intro`,
+                tag: "B1",
+                label: `Model ${n} Intro`,
+                preview: cleanText(m.intro),
+                binding: { arrayItem: { prop: "models", index: i, subKeys: ["intro"] } },
+              },
+              {
+                objectId: `model-${i}-button`,
+                tag: "BTN",
+                label: `Model ${n} Button`,
+                preview: cleanText(m.buttonLabel),
+                binding: { arrayItem: { prop: "models", index: i, subKeys: ["buttonLabel"] } },
+              },
+            ],
+          };
+        }),
+        createItem: (idx) => ({
+          image: asset("/images/services/software-development/model-focused.png", 4096, 2731),
+          title: `Execution\nModel ${idx + 1}`,
+          subtitle: "Short summary of when to pick this model.",
+          intro: "Explain how this execution model aligns with client roadmap goals.",
+          benefitsTitle: "Key Benefits",
+          benefits: [
+            { title: "Predictable Delivery:", text: "Structured sprints and clear KPIs." },
+          ],
+          bestForTitle: "Best For",
+          bestFor: ["Enterprise Platforms"],
+          footerPrompt: "Ready to explore this model?",
+          buttonLabel: "Let’s build together",
+        }),
+      });
+      break;
+    }
+
+    case "serviceStrategyBanner": {
+      pushPrimary("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), {
+        fieldKeys: ["eyebrow"],
+      });
+      pushPrimary("heading", "H2", "Heading", cleanText(section.heading), {
+        fieldKeys: ["heading"],
+      });
+      pushPrimary("text", "B1", "Body Copy", cleanText(section.text), { fieldKeys: ["text"] });
+      pushPrimary("button", "BTN", "CTA Button", cleanText(section.buttonLabel), {
+        fieldKeys: ["emailPlaceholder", "buttonLabel"],
+      });
+      pushPrimary("image", "IMG", "Strategy Banner Photo", fileLabel(section.image), {
+        fieldKeys: ["image"],
+      });
+      break;
+    }
+
     default: {
       for (const node of extractSectionLayers(section)) {
         primary.push(node);
@@ -2714,7 +4029,39 @@ export function updateComponentStyle<T extends Record<string, unknown>>(
   if (nextOverride.borderColor) cleaned.borderColor = nextOverride.borderColor;
   if (nextOverride.radius) cleaned.radius = nextOverride.radius;
   if (nextOverride.align) cleaned.align = nextOverride.align;
-  for (const key of ["layout", "tablet", "mobile"] as const) {
+  if (nextOverride.imageWidthMode) cleaned.imageWidthMode = nextOverride.imageWidthMode;
+  if (nextOverride.imageHeightMode) cleaned.imageHeightMode = nextOverride.imageHeightMode;
+  if (typeof nextOverride.imageHeight === "number" && Number.isFinite(nextOverride.imageHeight)) {
+    cleaned.imageHeight = nextOverride.imageHeight;
+  }
+  if (nextOverride.imageFit) cleaned.imageFit = nextOverride.imageFit;
+  if (
+    typeof nextOverride.imageScale === "number" &&
+    Number.isFinite(nextOverride.imageScale) &&
+    nextOverride.imageScale !== 100
+  ) {
+    cleaned.imageScale = nextOverride.imageScale;
+  }
+  const hasCustomPos =
+    (typeof nextOverride.imagePosX === "number" && nextOverride.imagePosX !== 50) ||
+    (typeof nextOverride.imagePosY === "number" && nextOverride.imagePosY !== 50);
+  if (hasCustomPos) {
+    if (typeof nextOverride.imagePosX === "number" && Number.isFinite(nextOverride.imagePosX)) {
+      cleaned.imagePosX = nextOverride.imagePosX;
+    }
+    if (typeof nextOverride.imagePosY === "number" && Number.isFinite(nextOverride.imagePosY)) {
+      cleaned.imagePosY = nextOverride.imagePosY;
+    }
+  }
+  if (nextOverride.shadow && nextOverride.shadow !== "none") cleaned.shadow = nextOverride.shadow;
+  if (
+    typeof nextOverride.opacity === "number" &&
+    Number.isFinite(nextOverride.opacity) &&
+    nextOverride.opacity < 100
+  ) {
+    cleaned.opacity = nextOverride.opacity;
+  }
+  for (const key of ["layout", "laptop", "tablet", "mobile", "mobileSm"] as const) {
     const layout = pruneLayout(nextOverride[key]);
     if (layout) cleaned[key] = layout;
   }

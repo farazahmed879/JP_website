@@ -4,7 +4,7 @@ import { Slider } from "@/components/ui/Slider";
 import { preload } from "react-dom";
 import { backgroundStyle } from "@/lib/background";
 import { cx } from "@/lib/cx";
-import { inspectable } from "./componentStyle";
+import { inspectable, resolveBackgroundImageFraming } from "./componentStyle";
 
 /** Home hero (.bannerSlider): Slick settings copied from the theme's scripts.js. */
 export function HeroSlider({
@@ -55,7 +55,14 @@ export function HeroSlider({
           `slide-${i}`,
           `Slide ${i + 1}`,
           preview,
-          { className: cx("bannerSec", slide.variant), style: backgroundStyle(slide.background) },
+          {
+            className: cx("bannerSec", slide.variant),
+            style: {
+              ...backgroundStyle(slide.background),
+              ...resolveBackgroundImageFraming(section.componentStyles, "__section__"),
+              ...resolveBackgroundImageFraming(section.componentStyles, `slide-${i}`),
+            },
+          },
         );
         if (slideBox.omit) return null;
         return (

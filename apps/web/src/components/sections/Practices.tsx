@@ -1,8 +1,8 @@
 import type { ComponentStylesMap, SectionOf } from "@jp/schemas";
 import Link from "next/link";
-import { Img } from "@/components/ui/Img";
 import { Lines } from "@/components/ui/Lines";
 import { inspectable } from "./componentStyle";
+import { InspectableImg } from "./InspectableImg";
 
 type Item = SectionOf<"practices">["items"][number];
 
@@ -39,7 +39,14 @@ function PracticeCard({
   );
   return (
     <div {...card.props}>
-      <Img image={item.image} alt="" />
+      <InspectableImg
+        image={item.image}
+        alt=""
+        componentStyles={componentStyles}
+        objectId={`item-${index}-image`}
+        label={`Practice ${index + 1} Image`}
+        preview={preview}
+      />
       {!title.omit && (
         <div className="contArea">
           <h3 {...title.props}>

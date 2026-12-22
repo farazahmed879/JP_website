@@ -219,6 +219,11 @@
   text-align: inherit;
 }
 
+.featuredServImg,
+.boxImg,
+.jp-cb-card-media {
+  overflow: hidden;
+}
 .featuredServImg .contArea {
   z-index: 2;
 }
@@ -397,6 +402,10 @@
 }
 .jp-cb-imgwrap--fill {
   display: block;
+}
+.jp-cb-imgframe {
+  overflow: hidden;
+  max-width: 100%;
 }
 .jp-cb-img {
   display: block;
@@ -783,5 +792,1736 @@
   }
   .jp-cb-tabs--align-stretch .jp-cb-tablist {
     grid-auto-flow: row;
+  }
+}
+
+/* ==========================================================================
+   Individual Service Page (Figma: Product & Platform Development)
+   ========================================================================== */
+.jp-svc-hero {
+  position: relative;
+  min-height: 520px;
+  background: #f5f5f5;
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+  font-family: "IBM Plex Sans", sans-serif;
+}
+
+.jp-svc-hero__bg {
+  position: absolute;
+  inset: 0;
+}
+
+.jp-svc-hero__img {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 68%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.jp-svc-hero__fade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    #f5f5f5 0%,
+    #f5f5f5 38%,
+    rgba(245, 245, 245, 0.88) 52%,
+    rgba(245, 245, 245, 0.2) 72%,
+    rgba(245, 245, 245, 0) 100%
+  );
+}
+
+.jp-svc-hero__inner {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: 24px;
+  padding-bottom: 56px;
+}
+
+.jp-svc-crumbs,
+.jp-svc-hero__copy {
+  pointer-events: auto;
+}
+
+.jp-svc-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  color: #1e1e1e;
+}
+
+.jp-svc-crumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.jp-svc-crumbs__home img {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+.jp-svc-crumbs__sep {
+  opacity: 0.55;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.jp-svc-crumbs a {
+  color: #1e1e1e;
+  text-decoration: none;
+}
+
+.jp-svc-crumbs a:hover {
+  color: #0ca539;
+}
+
+.jp-svc-crumbs li.is-current span:last-child {
+  font-weight: 700;
+}
+
+.jp-svc-hero__copy {
+  max-width: 650px;
+  margin-top: 56px;
+  color: #1e1e1e;
+}
+
+.jp-svc-hero__eyebrow {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #1e1e1e;
+}
+
+.jp-svc-hero__title {
+  margin: 0 0 18px;
+  font-size: 46px;
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: #1e1e1e;
+}
+
+.jp-svc-hero__body {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.45;
+  color: #2b2b2b;
+}
+
+/* Service variant of ProductNav (Figma rounded light sticky anchor tabs) */
+.jp-svc-nav {
+  background: #f5f5f5;
+  border-radius: 0 0 24px 24px;
+  box-shadow: 0 8px 18px rgba(30, 30, 30, 0.08);
+  padding: 0;
+  position: relative;
+  z-index: 4;
+}
+
+.jp-svc-nav nav ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jp-svc-nav nav ul li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 12px;
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 500;
+  color: #1e1e1e;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.jp-svc-nav nav ul li:hover {
+  background: rgba(30, 30, 30, 0.05);
+}
+
+.jp-svc-nav nav ul li.active {
+  background: #1e1e1e;
+}
+
+.jp-svc-nav nav ul li.active span {
+  background: linear-gradient(90deg, #7eba28 0%, #0ca539 80%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 700;
+}
+
+/* Shared section typography for Individual Service Page */
+.jp-svc-sec {
+  padding: 72px 0;
+  font-family: "IBM Plex Sans", sans-serif;
+  color: #1e1e1e;
+}
+
+.jp-svc-eyebrow {
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: #1e1e1e;
+}
+
+.jp-svc-eyebrow--center {
+  text-align: center;
+}
+
+.jp-svc-eyebrow--upper {
+  text-transform: uppercase;
+}
+
+.jp-svc-h2 {
+  margin: 0;
+  font-size: 42px;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: #1e1e1e;
+}
+
+.jp-svc-h2--center {
+  text-align: center;
+}
+
+/* Why Jami Partners 3x2 Pillar Grid */
+.jp-svc-why__head {
+  max-width: 960px;
+  margin: 0 auto 56px;
+  text-align: center;
+}
+
+.jp-svc-why__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 52px 44px;
+}
+
+.jp-svc-why__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.jp-svc-why__iconwrap {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+
+.jp-svc-why__icon {
+  max-width: 40px;
+  max-height: 40px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.jp-svc-why__title {
+  margin: 0 0 10px;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #1e1e1e;
+}
+
+.jp-svc-why__text {
+  margin: 0;
+  max-width: 340px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: #333333;
+}
+
+/* Mid-page Dark CTA Strip */
+.jp-svc-ctaban-sec {
+  padding: 12px 0 24px;
+  font-family: "IBM Plex Sans", sans-serif;
+}
+
+.jp-svc-ctaban {
+  display: flex;
+  align-items: stretch;
+  border-radius: 14px;
+  overflow: hidden;
+  background: linear-gradient(90deg, #1e1e1e 0%, #2f2f2f 100%);
+  min-height: 142px;
+}
+
+.jp-svc-ctaban__media {
+  flex: 0 0 220px;
+  position: relative;
+  overflow: hidden;
+}
+
+.jp-svc-ctaban__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.jp-svc-ctaban__content {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 32px 44px 32px 28px;
+}
+
+.jp-svc-ctaban__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #f5f5f5;
+}
+
+.jp-svc-ctaban__btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 15px 26px;
+  border-radius: 8px;
+  background: #f5f5f5;
+  color: #1e1e1e !important;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease;
+}
+
+.jp-svc-ctaban__btn:hover {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* Challenges We Solve + Benefits Strip */
+.jp-svc-chal__top {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 56px;
+  align-items: start;
+}
+
+.jp-svc-chal__left {
+  padding-top: 24px;
+}
+
+.jp-svc-chal__cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid #f0f0f0;
+}
+
+.jp-svc-chal__card {
+  padding: 30px 28px;
+}
+
+.jp-svc-chal__card--light {
+  background: #ffffff;
+}
+
+.jp-svc-chal__card--tint {
+  background: #f5f5f5;
+}
+
+.jp-svc-chal__colhead {
+  display: inline-block;
+  margin: 0 0 20px;
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid #1e1e1e;
+  font-size: 15px;
+  font-weight: 500;
+  color: #1e1e1e;
+}
+
+.jp-svc-chal__list {
+  list-style: disc;
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.jp-svc-chal__list li strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #1e1e1e;
+}
+
+.jp-svc-chal__list li p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+  color: #3a3a3a;
+}
+
+.jp-svc-divider {
+  border: 0;
+  border-top: 1px solid #e2e2e2;
+  margin: 48px 0 36px;
+}
+
+.jp-svc-benefits {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px;
+}
+
+.jp-svc-benefit {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.jp-svc-benefit__icon {
+  flex: none;
+  width: 24px;
+  padding-top: 2px;
+}
+
+.jp-svc-benefit__icon img {
+  width: 22px;
+  height: auto;
+  display: block;
+}
+
+.jp-svc-benefit__copy h4 {
+  margin: 0 0 6px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #1e1e1e;
+}
+
+.jp-svc-benefit__copy p {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #333333;
+}
+
+/* Core Capabilities Blue Gradient Section */
+.jp-svc-cap-wrap {
+  padding: 16px 0;
+  font-family: "IBM Plex Sans", sans-serif;
+}
+
+.jp-svc-cap {
+  background: radial-gradient(circle at 86% 18%, #53b1fd 0%, #1570ef 65%, #0044db 100%);
+  border-radius: 24px;
+  padding: 72px 0;
+  color: #f5f5f5;
+}
+
+.jp-svc-cap--themed {
+  background: linear-gradient(
+    var(--jp-svc-cap-angle, 135deg),
+    var(--jp-svc-cap-start, #53b1fd) 0%,
+    var(--jp-svc-cap-end, #1570ef) 100%
+  );
+}
+
+.jp-svc-cap__top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 36px;
+}
+
+.jp-svc-cap__left {
+  max-width: 780px;
+}
+
+.jp-svc-cap__eyebrow {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: #f5f5f5;
+}
+
+.jp-svc-cap__title {
+  margin: 0;
+  font-size: 42px;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.jp-svc-cap__right {
+  text-align: right;
+  flex: none;
+}
+
+.jp-svc-cap__tagline {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #ffffff;
+  margin-bottom: 10px;
+}
+
+.jp-svc-cap__caption {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: rgba(245, 245, 245, 0.88);
+}
+
+.jp-svc-cap__divider {
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.35);
+  margin: 44px 0 48px;
+}
+
+.jp-svc-cap__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 44px 40px;
+}
+
+.jp-svc-cap__item-title {
+  margin: 0 0 14px;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.22;
+  color: #ffffff;
+}
+
+.jp-svc-cap__item-text {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.48;
+  color: rgba(245, 245, 245, 0.92);
+}
+
+.jp-svc-cap__empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 24px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 15px;
+  text-align: center;
+}
+
+/* Engineering Best Practices */
+.jp-svc-bp {
+  background: #f5f5f5;
+}
+
+.jp-svc-bp__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 64px;
+  align-items: start;
+}
+
+.jp-svc-bp__media {
+  margin-top: 32px;
+  border-radius: 0 24px 24px 0;
+  overflow: hidden;
+  max-height: 240px;
+}
+
+.jp-svc-bp__img {
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+  display: block;
+}
+
+.jp-svc-bp__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px 32px;
+}
+
+.jp-svc-bp__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.jp-svc-bp__icon {
+  flex: none;
+  width: 24px;
+  padding-top: 2px;
+}
+
+.jp-svc-bp__icon img {
+  width: 22px;
+  height: auto;
+  display: block;
+}
+
+.jp-svc-bp__copy h3 {
+  margin: 0 0 4px;
+  font-size: 17.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #1e1e1e;
+}
+
+.jp-svc-bp__copy p {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.45;
+  color: rgba(30, 30, 30, 0.8);
+}
+
+/* Our Approach / 3-Step Process Card */
+.jp-svc-proc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  background: #f5f5f5;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.jp-svc-proc__left {
+  padding: 52px 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.jp-svc-proc__title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #1e1e1e;
+}
+
+.jp-svc-proc__steps {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.jp-svc-proc__steps::before {
+  content: "";
+  position: absolute;
+  left: 27px;
+  top: 28px;
+  bottom: 28px;
+  border-left: 2px dashed rgba(30, 30, 30, 0.28);
+}
+
+.jp-svc-proc__step {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.jp-svc-proc__stepicon {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: #f8f8f8;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.jp-svc-proc__stepicon img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.jp-svc-proc__stepcopy h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #1e1e1e;
+}
+
+.jp-svc-proc__stepcopy p {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #333333;
+}
+
+.jp-svc-proc__cta {
+  padding-left: 80px;
+}
+
+.jp-svc-proc__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 15px 28px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #7eba28 0%, #0ca539 80%);
+  color: #ffffff !important;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+
+.jp-svc-proc__btn:hover {
+  opacity: 0.94;
+  transform: translateY(-1px);
+}
+
+.jp-svc-proc__right {
+  min-height: 420px;
+  overflow: hidden;
+}
+
+.jp-svc-proc__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* FAQs Accordion */
+.jp-svc-faqs__list {
+  margin-top: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.jp-svc-faq {
+  background: #f5f5f5;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: background 0.15s ease;
+}
+
+.jp-svc-faq__head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 26px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: #1e1e1e;
+}
+
+.jp-svc-faq__q {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #1e1e1e;
+}
+
+.jp-svc-faq__chev {
+  flex: none;
+  color: #1e1e1e;
+  display: inline-flex;
+  transition: transform 0.2s ease;
+  transform: rotate(180deg);
+}
+
+.jp-svc-faq.is-open .jp-svc-faq__chev {
+  transform: rotate(0deg);
+}
+
+.jp-svc-faq__body {
+  padding: 0 26px 24px;
+}
+
+.jp-svc-faq__a {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.48;
+  color: rgba(30, 30, 30, 0.8);
+}
+
+.jp-svc-faqs__empty {
+  margin: 0;
+  padding: 24px;
+  border: 1.5px dashed #cfd4cc;
+  border-radius: 12px;
+  background: #f9faf8;
+  color: #5b625a;
+  font-size: 15px;
+  text-align: center;
+}
+
+@media (max-width: 1024px) {
+  .jp-svc-why__grid,
+  .jp-svc-cap__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .jp-svc-chal__top,
+  .jp-svc-bp__layout,
+  .jp-svc-proc {
+    grid-template-columns: 1fr;
+  }
+  .jp-svc-benefits {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .jp-svc-cap__top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .jp-svc-cap__right {
+    text-align: left;
+  }
+}
+
+@media (max-width: 767px) {
+  .jp-svc-hero__img {
+    width: 100%;
+    opacity: 0.25;
+  }
+  .jp-svc-hero__title,
+  .jp-svc-h2,
+  .jp-svc-cap__title {
+    font-size: 30px;
+  }
+  .jp-svc-why__grid,
+  .jp-svc-chal__cards,
+  .jp-svc-benefits,
+  .jp-svc-cap__grid,
+  .jp-svc-bp__grid {
+    grid-template-columns: 1fr;
+  }
+  .jp-svc-ctaban {
+    flex-direction: column;
+  }
+  .jp-svc-ctaban__media {
+    flex: none;
+    height: 160px;
+  }
+  .jp-svc-ctaban__content {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 24px;
+  }
+  .jp-svc-proc__left {
+    padding: 32px 24px;
+  }
+  .jp-svc-proc__cta {
+    padding-left: 0;
+  }
+}
+
+/* ==========================================================================
+   Service Category Page (Figma: Software Development)
+   ========================================================================== */
+.jp-cat-hero {
+  position: relative;
+  min-height: 520px;
+  background: #0b111b;
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+  font-family: "IBM Plex Sans", sans-serif;
+  color: #f5f5f5;
+}
+
+.jp-cat-hero__bg {
+  position: absolute;
+  inset: 0;
+}
+
+.jp-cat-hero__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.jp-cat-hero__scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(10, 14, 22, 0.94) 0%,
+      rgba(10, 14, 22, 0.78) 48%,
+      rgba(21, 112, 239, 0.28) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(10, 14, 22, 0.55) 0%,
+      rgba(10, 14, 22, 0.2) 50%,
+      rgba(10, 14, 22, 0.72) 100%
+    );
+}
+
+.jp-cat-hero__inner {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: 24px;
+  padding-bottom: 64px;
+}
+
+.jp-cat-crumbs,
+.jp-cat-hero__copy {
+  pointer-events: auto;
+}
+
+.jp-cat-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  color: rgba(245, 245, 245, 0.85);
+}
+
+.jp-cat-crumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.jp-cat-crumbs a {
+  color: rgba(245, 245, 245, 0.85);
+  text-decoration: none;
+}
+
+.jp-cat-crumbs a:hover {
+  color: #ffffff;
+}
+
+.jp-cat-crumbs li.is-current span:last-child {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.jp-cat-crumbs__sep {
+  opacity: 0.55;
+}
+
+.jp-cat-hero__copy {
+  max-width: 680px;
+  margin-top: 72px;
+}
+
+.jp-cat-hero__eyebrow {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 245, 0.92);
+}
+
+.jp-cat-hero__title {
+  margin: 0 0 18px;
+  font-size: 46px;
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  color: #f5f5f5;
+}
+
+.jp-cat-hero__body {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.45;
+  color: rgba(245, 245, 245, 0.9);
+}
+
+/* Software Development Intro + Sub-Services Grid */
+.jp-cat-sub {
+  background: #ffffff;
+  padding: 84px 0 88px;
+  font-family: "IBM Plex Sans", sans-serif;
+  color: #1e1e1e;
+}
+
+.jp-cat-sub__top {
+  display: grid;
+  grid-template-columns: minmax(0, 0.34fr) minmax(0, 0.66fr);
+  gap: 56px;
+  align-items: start;
+  margin-bottom: 64px;
+}
+
+.jp-cat-sub__iconwrap {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 18px;
+}
+
+.jp-cat-sub__icon {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  display: block;
+}
+
+.jp-cat-sub__catname {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: #1e1e1e;
+}
+
+.jp-cat-sub__eyebrow {
+  margin: 0 0 16px;
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: #1e1e1e;
+}
+
+.jp-cat-sub__heading {
+  margin: 0 0 18px;
+  font-size: 42px;
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+  color: #1e1e1e;
+}
+
+.jp-cat-sub__intro {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.45;
+  color: #2b2b2b;
+}
+
+.jp-cat-sub__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 52px 48px;
+}
+
+.jp-cat-sub__cardlink {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.16s ease;
+}
+
+.jp-cat-sub__cardlink:hover {
+  transform: translateY(-2px);
+}
+
+.jp-cat-sub__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.jp-cat-sub__cardtitle {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #1e1e1e;
+}
+
+.jp-cat-sub__cardtext {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.48;
+  color: #333333;
+}
+
+.jp-cat-sub__more {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(30, 30, 30, 0.55);
+  transition: color 0.16s ease;
+}
+
+.jp-cat-sub__cardlink:hover .jp-cat-sub__more {
+  color: #0ca539;
+}
+
+.jp-cat-sub__empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 24px;
+  border: 1.5px dashed #cfd4cc;
+  border-radius: 12px;
+  background: #f9faf8;
+  color: #5b625a;
+  font-size: 15px;
+  text-align: center;
+}
+
+/* Editable Category Gradient "Bridging The Gap" Section */
+.jp-cat-grad {
+  background: linear-gradient(
+    var(--jp-cat-grad-angle, 135deg),
+    var(--jp-cat-grad-start, #53b1fd) 0%,
+    var(--jp-cat-grad-end, #1570ef) 100%
+  );
+  padding: 84px 0;
+  font-family: "IBM Plex Sans", sans-serif;
+  color: #f5f5f5;
+}
+
+.jp-cat-grad__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 64px;
+  align-items: stretch;
+}
+
+.jp-cat-grad__left {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 44px;
+  padding: 28px 0;
+}
+
+.jp-cat-grad__eyebrow {
+  margin: 0 0 16px;
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  color: #f5f5f5;
+}
+
+.jp-cat-grad__heading {
+  margin: 0;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.jp-cat-grad__highlights {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.jp-cat-grad__highlights li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 20px;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.jp-cat-grad__check {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.jp-cat-grad__check img {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.jp-cat-grad__card {
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 14px 36px rgba(10, 22, 48, 0.16);
+}
+
+.jp-cat-grad__pane {
+  padding: 36px 32px;
+  color: #1e1e1e;
+}
+
+.jp-cat-grad__pane--top {
+  background: #ffffff;
+}
+
+.jp-cat-grad__pane--bot {
+  background: #f5f5f5;
+}
+
+.jp-cat-grad__colhead {
+  display: inline-block;
+  margin: 0 0 22px;
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid #1e1e1e;
+  font-size: 15px;
+  font-weight: 500;
+  color: #1e1e1e;
+}
+
+.jp-cat-grad__list {
+  list-style: disc;
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.jp-cat-grad__list li strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #1e1e1e;
+}
+
+.jp-cat-grad__list li p {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.42;
+  color: #333333;
+}
+
+/* Mid-Page Split CTA Card */
+.jp-cat-split-sec {
+  padding: 68px 0 40px;
+  font-family: "IBM Plex Sans", sans-serif;
+}
+
+.jp-cat-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  background: #f5f5f5;
+  border-radius: 24px;
+  overflow: hidden;
+}
+
+.jp-cat-split__media {
+  position: relative;
+  min-height: 380px;
+  overflow: hidden;
+  border-radius: 24px;
+}
+
+.jp-cat-split__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.jp-cat-split__content {
+  padding: 52px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  color: #1e1e1e;
+}
+
+.jp-cat-split__eyebrow {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: #1e1e1e;
+}
+
+.jp-cat-split__title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: #1e1e1e;
+}
+
+.jp-cat-split__body {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.38;
+  color: #2c2c2c;
+}
+
+.jp-cat-split__cta {
+  margin-top: 8px;
+}
+
+.jp-cat-split__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 24px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #7eba28 0%, #0ca539 80%);
+  color: #ffffff !important;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+
+.jp-cat-split__btn:hover {
+  opacity: 0.94;
+  transform: translateY(-1px);
+}
+
+/* Execution Models Comparison Cards */
+.jp-cat-models-sec {
+  padding: 52px 0 84px;
+  font-family: "IBM Plex Sans", sans-serif;
+  color: #1e1e1e;
+}
+
+.jp-cat-models__head {
+  text-align: center;
+  max-width: 720px;
+  margin: 0 auto 48px;
+}
+
+.jp-cat-models__eyebrow {
+  margin: 0 0 14px;
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #1e1e1e;
+}
+
+.jp-cat-models__heading {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #1e1e1e;
+}
+
+.jp-cat-models__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  align-items: stretch;
+}
+
+.jp-cat-model {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid rgba(30, 30, 30, 0.25);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.jp-cat-model__hero {
+  position: relative;
+  isolation: isolate;
+  height: 300px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: 28px 30px;
+  background: #14181f;
+}
+
+.jp-cat-model__media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.jp-cat-model__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Dedicated dark CSS block overlay — guarantees white text stays crisp over ANY uploaded image */
+.jp-cat-model__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 88% 96% at 8% 100%, rgba(0, 0, 0, 0.86) 0%, rgba(0, 0, 0, 0) 76%),
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.12) 0%,
+      rgba(0, 0, 0, 0.56) 62%,
+      rgba(0, 0, 0, 0.86) 100%
+    );
+}
+
+.jp-cat-model__herocopy {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+  max-width: 440px;
+  color: #f5f5f5;
+}
+
+.jp-cat-model__herocopy > * {
+  pointer-events: auto;
+}
+
+.jp-cat-model__title {
+  margin: 0 0 10px;
+  font-size: 52px;
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  color: #f5f5f5;
+}
+
+.jp-cat-model__subtitle {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.4;
+  color: rgba(245, 245, 245, 0.92);
+}
+
+.jp-cat-model__body {
+  flex: 1;
+  padding: 28px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.jp-cat-model__intro {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.45;
+  color: #1e1e1e;
+}
+
+.jp-cat-model__block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.jp-cat-model__kicker {
+  font-size: 14px;
+  font-weight: 500;
+  color: #555555;
+}
+
+.jp-cat-model__benefits {
+  list-style: disc;
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 16px;
+  line-height: 1.42;
+  color: #1e1e1e;
+}
+
+.jp-cat-model__benefits li strong {
+  font-weight: 600;
+  margin-right: 4px;
+}
+
+.jp-cat-model__bestfor {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.jp-cat-model__bestfor .jp-cat-model__kicker {
+  flex: none;
+  padding-top: 6px;
+  min-width: 62px;
+}
+
+.jp-cat-model__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.jp-cat-model__tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #f5f5f5;
+  font-size: 14px;
+  color: #1e1e1e;
+}
+
+.jp-cat-model__foot {
+  border-top: 1px solid rgba(30, 30, 30, 0.14);
+  padding: 22px 30px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.jp-cat-model__prompt {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.38;
+  color: #1e1e1e;
+}
+
+.jp-cat-model__btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-width: 230px;
+  padding: 15px 24px;
+  border-radius: 8px;
+  background: #f5f5f5;
+  color: #1e1e1e !important;
+  font-size: 16.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.jp-cat-model__btn:hover {
+  background: #e9ece8;
+}
+
+/* Dark Full-Bleed Strategy Callout Banner with Email Input */
+.jp-cat-strat {
+  background:
+    linear-gradient(-45deg, rgba(254, 254, 254, 0.12) 0%, rgba(0, 0, 0, 0.2) 100%), #1e1e1e;
+  color: #f5f5f5;
+  font-family: "IBM Plex Sans", sans-serif;
+  overflow: hidden;
+}
+
+.jp-cat-strat__inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  min-height: 460px;
+}
+
+.jp-cat-strat__left {
+  padding: 72px 48px 72px 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 36px;
+}
+
+.jp-cat-strat__eyebrow {
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: #f5f5f5;
+}
+
+.jp-cat-strat__title {
+  margin: 0 0 18px;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.jp-cat-strat__body {
+  margin: 0;
+  max-width: 520px;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: rgba(245, 245, 245, 0.88);
+}
+
+.jp-cat-strat__form {
+  display: flex;
+  align-items: stretch;
+  max-width: 560px;
+  background: #ffffff;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.jp-cat-strat__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 14px 20px;
+  font-size: 16px;
+  font-family: inherit;
+  color: #1e1e1e;
+  background: transparent;
+  outline: none;
+}
+
+.jp-cat-strat__btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 22px;
+  background: linear-gradient(90deg, #7eba28 0%, #0ca539 80%);
+  color: #ffffff !important;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.jp-cat-strat__right {
+  position: relative;
+  min-height: 360px;
+  overflow: hidden;
+}
+
+.jp-cat-strat__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+@media (max-width: 1024px) {
+  .jp-cat-sub__top,
+  .jp-cat-grad__grid,
+  .jp-cat-split,
+  .jp-cat-models__grid,
+  .jp-cat-strat__inner {
+    grid-template-columns: 1fr;
+  }
+  .jp-cat-sub__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .jp-cat-strat__left {
+    padding: 56px 28px;
+  }
+}
+
+@media (max-width: 767px) {
+  .jp-cat-hero__title,
+  .jp-cat-sub__heading,
+  .jp-cat-grad__heading {
+    font-size: 30px;
+  }
+  .jp-cat-sub__grid {
+    grid-template-columns: 1fr;
+  }
+  .jp-cat-split__content {
+    padding: 32px 24px;
+  }
+  .jp-cat-model__title {
+    font-size: 38px;
+  }
+  .jp-cat-model__foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .jp-cat-model__btn {
+    min-width: 0;
+  }
+  .jp-cat-strat__form {
+    flex-direction: column;
   }
 }
