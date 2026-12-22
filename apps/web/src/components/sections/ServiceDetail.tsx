@@ -406,6 +406,12 @@ export function ServiceCapabilities({
           <hr className="jp-svc-cap__divider" />
 
           <div className="jp-svc-cap__grid" data-pv-group="items">
+            {section.items.length === 0 && preview && (
+              <p className="jp-svc-cap__empty">
+                No capabilities added yet. Click <strong>+ Add</strong> in Core Capabilities to add
+                items for this service.
+              </p>
+            )}
             {section.items.map((item, i) => {
               const card = inspectable(
                 section.componentStyles,

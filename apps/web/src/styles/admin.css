@@ -7478,3 +7478,140 @@ fieldset.adm-lock:disabled {
   font-size: 13px;
   line-height: 1.5;
 }
+
+/* Service list managers (Core Capabilities, FAQs, Why Jami Pillars) */
+.adm-ri__addpill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--adm-brand);
+  border-radius: 6px;
+  background: var(--adm-brand);
+  color: #ffffff;
+  font: 600 11px/1 var(--adm-font);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease;
+}
+
+.adm-ri__addpill:hover {
+  background: var(--adm-brand-dark);
+  border-color: var(--adm-brand-dark);
+}
+
+.adm-ri__itemlist {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.adm-ri__itemrow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 5px;
+  border: 1px solid var(--adm-line);
+  border-radius: 7px;
+  background: var(--adm-surface);
+  transition:
+    border-color 0.14s ease,
+    background 0.14s ease;
+}
+
+.adm-ri__itemrow:hover {
+  border-color: #c8cfc5;
+  background: #fafbf9;
+}
+
+.adm-ri__itemrow.is-active {
+  border-color: var(--adm-brand);
+  background: rgb(12 165 57 / 0.06);
+}
+
+.adm-ri__itempick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--adm-text);
+  font: 500 12px/1.25 var(--adm-font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.adm-ri__itemnum {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #eef1ec;
+  color: var(--adm-muted);
+  font: 600 10px/1 var(--adm-mono);
+}
+
+.adm-ri__itemrow.is-active .adm-ri__itemnum {
+  background: var(--adm-brand);
+  color: #ffffff;
+}
+
+.adm-ri__itemlabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-ri__itemacts {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.adm-ri__footacts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  margin-top: 4px;
+  border-top: 1px solid #eef0ec;
+}
+
+.adm-ri__delbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid rgb(217 45 32 / 0.28);
+  border-radius: 6px;
+  background: #fff5f4;
+  color: #b42318;
+  font: 600 11px/1 var(--adm-font);
+  cursor: pointer;
+}
+
+.adm-ri__delbtn:hover {
+  background: #fee4e2;
+  border-color: rgb(217 45 32 / 0.45);
+}
+
+.adm-ri__delbtn .adm-icon {
+  width: 12px;
+  height: 12px;
+}

@@ -909,10 +909,11 @@ export function RightInspector({
     if (!sectionSchema?.properties) return buckets;
     for (const [key, propSchema] of Object.entries(sectionSchema.properties)) {
       if (SKIP_SECTION_KEYS.has(key) || propSchema.const !== undefined) continue;
+      if (section?.type === "serviceCapabilities" && key === "items") continue;
       buckets[classifyField(key)].push(key);
     }
     return buckets;
-  }, [sectionSchema]);
+  }, [sectionSchema, section?.type]);
 
   const sectionLabel = section ? sectionDisplayName(section.type) : "Page Settings";
   const isPageRoot = sectionIndex === null || !section;
@@ -964,6 +965,126 @@ export function RightInspector({
         optional={!required.has(key)}
         parent={section}
       />
+    );
+  };
+
+  const renderServiceCapabilitiesManager = () => {
+    if (!section || section.type !== "serviceCapabilities") return null;
+    const rawItems = Array.isArray(section.items)
+      ? (section.items as Array<{ title?: string; text?: string }>)
+      : [];
+
+    const addCapability = () => {
+      const nextIdx = rawItems.length;
+      const nextItems = [
+        ...rawItems,
+        {
+          title: `Capability ${nextIdx + 1}`,
+          text: "Describe this core service capability and the business value it delivers.",
+        },
+      ];
+      onChangeSection({ ...section, items: nextItems });
+      onSelectObject(`capability-${nextIdx}`);
+    };
+
+    const removeCapability = (idx: number) => {
+      const nextItems = rawItems.filter((_, i) => i !== idx);
+      onChangeSection({ ...section, items: nextItems });
+      if (selectedObjectId?.startsWith(`capability-${idx}`)) {
+        if (nextItems.length > 0) {
+          onSelectObject(`capability-${Math.max(0, idx - 1)}`);
+        } else {
+          onClearObject();
+        }
+      }
+    };
+
+    const moveCapability = (idx: number, delta: -1 | 1) => {
+      const target = idx + delta;
+      if (target < 0 || target >= rawItems.length) return;
+      const nextItems = [...rawItems];
+      [nextItems[idx], nextItems[target]] = [nextItems[target]!, nextItems[idx]!];
+      onChangeSection({ ...section, items: nextItems });
+    };
+
+    return (
+      <section className="adm-ri__card" aria-label="Core Capabilities items">
+        <div className="adm-ri__cardhead">
+          <span className="adm-ri__cardtitle">
+            Core Capabilities <span className="adm-lp__pill">{rawItems.length}</span>
+          </span>
+          <button
+            type="button"
+            className="adm-ri__addpill"
+            onClick={addCapability}
+            title="Add a new core capability to this service"
+          >
+            + Add
+          </button>
+        </div>
+        <div className="adm-ri__cardbody">
+          {rawItems.length === 0 ? (
+            <p className="adm-hint">
+              No capabilities added for this service yet. Click <strong>+ Add</strong> above to
+              create one.
+            </p>
+          ) : (
+            <div className="adm-ri__itemlist">
+              {rawItems.map((item, i) => {
+                const isActive =
+                  selectedObjectId === `capability-${i}` ||
+                  selectedObjectId?.startsWith(`capability-${i}-`);
+                return (
+                  <div key={i} className={cx("adm-ri__itemrow", isActive && "is-active")}>
+                    <button
+                      type="button"
+                      className="adm-ri__itempick"
+                      onClick={() => onSelectObject(`capability-${i}`)}
+                      title={`Edit ${item.title || `Capability ${i + 1}`}`}
+                    >
+                      <span className="adm-ri__itemnum">{String(i + 1).padStart(2, "0")}</span>
+                      <span className="adm-ri__itemlabel">
+                        {item.title?.trim() || `Capability ${i + 1}`}
+                      </span>
+                    </button>
+                    <div className="adm-ri__itemacts">
+                      <button
+                        type="button"
+                        className="adm-lp__tool"
+                        disabled={i === 0}
+                        onClick={() => moveCapability(i, -1)}
+                        title="Move up"
+                        aria-label={`Move capability ${i + 1} up`}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-lp__tool"
+                        disabled={i === rawItems.length - 1}
+                        onClick={() => moveCapability(i, 1)}
+                        title="Move down"
+                        aria-label={`Move capability ${i + 1} down`}
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-lp__tool adm-lp__tool--danger"
+                        onClick={() => removeCapability(i)}
+                        title="Delete capability"
+                        aria-label={`Delete capability ${i + 1}`}
+                      >
+                        <Icon name="trash" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
     );
   };
 
@@ -1110,6 +1231,14 @@ export function RightInspector({
     }
 
     const showCol = Boolean(binding?.showCollection && collection);
+    const isCapItem =
+      section.type === "serviceCapabilities" && binding?.arrayItem?.prop === "items";
+    const capIndex = isCapItem ? binding.arrayItem!.index : -1;
+    const capList =
+      isCapItem && Array.isArray(section.items)
+        ? (section.items as Array<{ title?: string; text?: string }>)
+        : [];
+
     if (nodes.length === 0 && !showCol) return null;
 
     return (
@@ -1119,6 +1248,45 @@ export function RightInspector({
         </div>
         <div className="adm-ri__cardbody">
           {nodes}
+          {isCapItem && capIndex >= 0 && (
+            <div className="adm-ri__footacts">
+              <button
+                type="button"
+                className="adm-ri__addpill"
+                onClick={() => {
+                  const nextIdx = capList.length;
+                  const nextItems = [
+                    ...capList,
+                    {
+                      title: `Capability ${nextIdx + 1}`,
+                      text: "Describe this core service capability and the business value it delivers.",
+                    },
+                  ];
+                  onChangeSection({ ...section, items: nextItems });
+                  onSelectObject(`capability-${nextIdx}`);
+                }}
+              >
+                + Add Capability
+              </button>
+              <button
+                type="button"
+                className="adm-ri__delbtn"
+                onClick={() => {
+                  const nextItems = capList.filter((_, i) => i !== capIndex);
+                  onChangeSection({ ...section, items: nextItems });
+                  if (nextItems.length > 0) {
+                    onSelectObject(`capability-${Math.max(0, capIndex - 1)}`);
+                  } else {
+                    onClearObject();
+                  }
+                }}
+                title="Delete this capability from Core Capabilities"
+              >
+                <Icon name="trash" />
+                <span>Delete</span>
+              </button>
+            </div>
+          )}
           {showCol && collection && (
             <div className="adm-embed">
               <CollectionManager key={section.type} embedded {...collection} />
@@ -1397,6 +1565,11 @@ export function RightInspector({
 
               {renderFocusedContent()}
 
+              {isGroupFocused &&
+                selectedObjectId === "__group__:items" &&
+                section.type === "serviceCapabilities" &&
+                renderServiceCapabilitiesManager()}
+
               {/* Image Box Fit, Shadow & Opacity controls for any native section IMG layer */}
               {focusedLayer.tag === "IMG" &&
                 !focusedLayer.isExtraItem &&
@@ -1617,6 +1790,10 @@ export function RightInspector({
                   </div>
                 </section>
               )}
+
+              {/* Core Capabilities Add / Reorder / Delete Manager */}
+              {(effectiveTab === "all" || effectiveTab === "content") &&
+                renderServiceCapabilitiesManager()}
 
               {/* Grouped Fields: Content | Layout | Style */}
               {GROUPS.map((group) => {
