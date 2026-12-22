@@ -260,7 +260,12 @@ pagesRouter.post("/publish", async (req, res) => {
   const menus = firstPublish ? await applyPendingNav({ slug, pendingNav }, req.user!.id) : null;
   await audit(req, "page.publish", `page:${slug}`, { meta: { version, firstPublish, menus } });
 
-  const revalidated = await revalidate(tags.page(slug), tags.pages);
+  // A first publish shows the page, so menu links to it (in the menus already) appear too.
+  const revalidated = await revalidate(
+    tags.page(slug),
+    tags.pages,
+    ...(firstPublish ? [tags.navigation] : []),
+  );
   res.json({ ok: true, version, revalidated, revision: revisionOf(page), firstPublish, menus });
 });
 
@@ -278,7 +283,8 @@ pagesRouter.post("/visibility", async (req, res) => {
   await page.save();
   if (pendingNav) await applyPendingNav({ slug, pendingNav }, req.user!.id);
   await audit(req, hidden ? "page.hide" : "page.show", `page:${slug}`);
-  const revalidated = await revalidate(tags.page(slug), tags.pages);
+  // The site's menus leave out links to hidden pages, so they change too.
+  const revalidated = await revalidate(tags.page(slug), tags.pages, tags.navigation);
   res.json({ ok: true, hidden, revalidated });
 });
 

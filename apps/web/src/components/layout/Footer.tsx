@@ -62,7 +62,7 @@ export function Footer({ footer, year }: { footer: Navigation["footer"]; year: n
                 <div key={group.title} className="col-sm-4">
                   <div className={cx("fotLinks", openGroups[group.title] && "mobActive")}>
                     <h4 onClick={onGroupHeading(group.title)}>
-                      <Link href={group.href}>{group.title}</Link>
+                      {group.href ? <Link href={group.href}>{group.title}</Link> : group.title}
                       <Icon name="chevron-down" />
                     </h4>
                     <ul>

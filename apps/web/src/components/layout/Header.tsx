@@ -149,11 +149,16 @@ export function Header({ navigation }: { navigation: Navigation }) {
                   >
                     <div className="topMenu">
                       <h4>
-                        <Link href={group.href}>
-                          {group.title}
-                          {/* eslint-disable-next-line @next/next/no-img-element -- tiny decorative svg */}
-                          <img src={ARROW} width={12} height={12} alt="" />
-                        </Link>
+                        {/* No href: the column's page is hidden, so the heading is plain text. */}
+                        {group.href ? (
+                          <Link href={group.href}>
+                            {group.title}
+                            {/* eslint-disable-next-line @next/next/no-img-element -- tiny decorative svg */}
+                            <img src={ARROW} width={12} height={12} alt="" />
+                          </Link>
+                        ) : (
+                          group.title
+                        )}
                       </h4>
                       <ul>
                         {group.items.map((item) => (

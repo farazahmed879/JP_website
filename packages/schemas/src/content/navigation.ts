@@ -165,3 +165,41 @@ export function removeNavLinks(
   next.footer.companyLists = next.footer.companyLists.map(keep);
   return { nav: next, removed };
 }
+
+/** The site path an href points to ("/a/b/?x#y" -> "/a/b"), or null for other sites, mailto: etc. */
+export function sitePathOf(href: string | undefined): string | null {
+  if (!href || !href.startsWith("/") || href.startsWith("//")) return null;
+  const path = href.split(/[?#]/)[0] ?? "";
+  return path.length > 1 ? path.replace(/\/+$/, "") : "/";
+}
+
+/**
+ * A copy of the navigation for the public site without links to pages that aren't on it (hidden
+ * pages). Nothing is stored: showing the page again brings its links back. A services column
+ * heading that points to such a page keeps its title but loses its link (`href: ""`), and a
+ * main-menu item that opens a mega-menu or popup stays, without its link.
+ */
+export function withoutHiddenLinks(nav: Navigation, hiddenPaths: ReadonlySet<string>): Navigation {
+  if (hiddenPaths.size === 0) return nav;
+  const isHidden = (href: string | undefined) => {
+    const path = sitePathOf(href);
+    return path !== null && hiddenPaths.has(path);
+  };
+  const keep = <T extends { href?: string }>(list: T[]) => list.filter((l) => !isHidden(l.href));
+  const next = JSON.parse(JSON.stringify(nav)) as Navigation;
+
+  next.mainNav = next.mainNav.flatMap((item) => {
+    if (!isHidden(item.href)) return [item];
+    if (!item.megaMenu && !item.popup) return [];
+    const { href: _href, ...rest } = item;
+    return [rest];
+  });
+  for (const group of [...next.servicesMenu, ...next.footer.serviceGroups]) {
+    if (isHidden(group.href)) group.href = "";
+    if (group.links) group.links = keep(group.links);
+  }
+  next.productsMenu = next.productsMenu.map(keep);
+  next.footer.productLists = next.footer.productLists.map(keep);
+  next.footer.companyLists = next.footer.companyLists.map(keep);
+  return next;
+}

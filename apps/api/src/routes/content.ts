@@ -1,4 +1,4 @@
-import { slugSchema } from "@jp/schemas";
+import { slugSchema, withoutHiddenLinks, type Navigation } from "@jp/schemas";
 import { Router } from "express";
 import mongoose from "mongoose";
 import { caseStudyOut, clientLogoOut } from "../lib/serialize";
@@ -52,7 +52,10 @@ contentRouter.get("/page", async (req, res) => {
 contentRouter.get("/navigation", async (_req, res) => {
   const doc = await Setting.findOne({ key: "navigation" }).lean();
   if (!doc) throw new HttpError(404, "Navigation not found");
-  res.json({ navigation: doc.value });
+  // Hidden pages are not on the site, so the menus must not link to them either.
+  const hidden = await PageModel.find({ hidden: true }, { slug: 1, _id: 0 }).lean();
+  const hiddenPaths = new Set(hidden.map((p) => `/${p.slug}`));
+  res.json({ navigation: withoutHiddenLinks(doc.value as Navigation, hiddenPaths) });
 });
 
 contentRouter.get("/case-studies", async (_req, res) => {
