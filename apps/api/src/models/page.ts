@@ -21,6 +21,8 @@ const pageSchema = new Schema(
     hidden: { type: Boolean, default: false },
     /** Created in the admin and not published yet: kept hidden until the first publish. */
     pendingFirstPublish: { type: Boolean, default: false },
+    /** Menu links chosen at creation (NavPlacement[]), added to the navigation on first publish. */
+    pendingNav: { type: Schema.Types.Mixed, default: null },
   },
   { timestamps: true, minimize: false },
 );

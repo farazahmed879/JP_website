@@ -14,6 +14,7 @@ import {
   TextInput,
   formatDate,
   useToast,
+  confirmDialog,
 } from "../ui";
 
 type Form =
@@ -75,7 +76,14 @@ export function Users() {
   }
 
   async function remove(u: AdminUser) {
-    if (!window.confirm(`Delete ${u.name} (${u.email})? They will be signed out immediately.`))
+    if (
+      !(await confirmDialog({
+        title: `Delete ${u.name}?`,
+        message: `${u.email} loses access and is signed out immediately.`,
+        confirmLabel: "Delete user",
+        tone: "danger",
+      }))
+    )
       return;
     try {
       await api(`/admin/users/${u.id}`, { method: "DELETE" });

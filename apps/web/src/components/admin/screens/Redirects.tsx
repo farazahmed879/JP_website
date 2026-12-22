@@ -13,6 +13,7 @@ import {
   TextInput,
   formatDate,
   useToast,
+  confirmDialog,
 } from "../ui";
 
 type Rule = { id: string; from: string; to: string; permanent: boolean; updatedAt: string };
@@ -53,7 +54,15 @@ export function Redirects() {
   }
 
   async function remove(rule: Rule) {
-    if (!window.confirm(`Delete the redirect from ${rule.from}?`)) return;
+    if (
+      !(await confirmDialog({
+        title: "Delete redirect?",
+        message: `Visitors to ${rule.from} will no longer be sent to ${rule.to}.`,
+        confirmLabel: "Delete redirect",
+        tone: "danger",
+      }))
+    )
+      return;
     try {
       await api(`/admin/redirects/${rule.id}`, { method: "DELETE" });
       toast("success", "Redirect deleted.");

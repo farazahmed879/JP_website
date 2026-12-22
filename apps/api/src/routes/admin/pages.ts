@@ -1,11 +1,21 @@
-import { pageContentSchema, slugSchema } from "@jp/schemas";
+import {
+  type NavPlacement,
+  applyNavPlacements,
+  navPlacementsSchema,
+  navigationSchema,
+  pageContentSchema,
+  removeNavLinks,
+  slugSchema,
+} from "@jp/schemas";
 import { Router } from "express";
 import { z } from "zod";
 import { audit } from "../../lib/audit";
 import { revalidate, tags } from "../../lib/revalidate";
 import { HttpError } from "../../middleware/errors";
 import { parseOr400 } from "../../middleware/validate";
+import { logger } from "../../logger";
 import { PageModel, PageVersion } from "../../models/page";
+import { Setting } from "../../models/setting";
 import { User } from "../../models/user";
 
 /**
@@ -23,7 +33,37 @@ const createPageSchema = z.object({
   slug: slugSchema,
   title: z.string().trim().min(1, "Title is required").max(200),
   content: pageContentSchema,
+  /** Where to link the page in the menus once it is published. */
+  navPlacements: navPlacementsSchema.optional(),
 });
+
+/**
+ * Add the menu links chosen when the page was created (on its first publish, or when it is shown).
+ * Returns what the menus became, or null when there was nothing to add. A failure is logged and
+ * reported, never blocking the publish: the links can still be added under Menus & footer.
+ */
+async function applyPendingNav(
+  page: { slug: string; pendingNav?: unknown },
+  userId: string,
+): Promise<{ added: number; revalidated: boolean } | { error: string } | null> {
+  const parsed = navPlacementsSchema.safeParse(page.pendingNav ?? []);
+  const placements: NavPlacement[] = parsed.success ? parsed.data : [];
+  if (placements.length === 0) return null;
+  try {
+    const doc = await Setting.findOne({ key: "navigation" });
+    if (!doc) return { error: "Menus not found" };
+    const current = navigationSchema.parse(doc.value);
+    const value = navigationSchema.parse(applyNavPlacements(current, `/${page.slug}`, placements));
+    doc.value = value;
+    doc.updatedBy = userId as never;
+    doc.markModified("value");
+    await doc.save();
+    return { added: placements.length, revalidated: await revalidate(tags.navigation) };
+  } catch (err) {
+    logger.error({ err, slug: page.slug }, "adding the new page to the menus failed");
+    return { error: "The page could not be added to the menus" };
+  }
+}
 
 function duplicateSlugError(slug: string) {
   return new HttpError(409, `A page at "/${slug}" already exists`, {
@@ -102,7 +142,7 @@ pagesRouter.get("/", async (_req, res) => {
  * the draft: the editor opens it ready to edit, and the first publish puts it on the site.
  */
 pagesRouter.post("/", async (req, res) => {
-  const { slug, title, content } = parseOr400(createPageSchema, req.body);
+  const { slug, title, content, navPlacements } = parseOr400(createPageSchema, req.body);
   const firstSegment = slug.split("/")[0];
   if (firstSegment && RESERVED_SLUGS.has(firstSegment)) {
     throw new HttpError(400, "Invalid data", { slug: "This URL prefix is reserved." });
@@ -124,6 +164,7 @@ pagesRouter.post("/", async (req, res) => {
       draftUpdatedBy: req.user!.id as never,
       hidden: true,
       pendingFirstPublish: true,
+      pendingNav: navPlacements?.length ? navPlacements : null,
     });
   } catch (err) {
     if (typeof err === "object" && err && (err as { code?: number }).code === 11000) {
@@ -139,7 +180,9 @@ pagesRouter.post("/", async (req, res) => {
     publishedAt: now,
     publishedBy: req.user!.id,
   });
-  await audit(req, "page.create", `page:${slug}`, { meta: { title, version: 1 } });
+  await audit(req, "page.create", `page:${slug}`, {
+    meta: { title, version: 1, menus: navPlacements?.map((p) => p.area) ?? [] },
+  });
 
   const revalidated = await revalidate(tags.page(slug), tags.pages);
   res.status(201).json({
@@ -206,15 +249,19 @@ pagesRouter.post("/publish", async (req, res) => {
   page.draft = null;
   page.draftUpdatedAt = null;
   const firstPublish = page.pendingFirstPublish === true;
+  const pendingNav = page.pendingNav;
   if (firstPublish) {
     page.hidden = false; // a new page goes on the site with its first publish
     page.pendingFirstPublish = false;
+    page.pendingNav = null;
   }
   await page.save();
-  await audit(req, "page.publish", `page:${slug}`, { meta: { version, firstPublish } });
+  // ...and its menu links with it.
+  const menus = firstPublish ? await applyPendingNav({ slug, pendingNav }, req.user!.id) : null;
+  await audit(req, "page.publish", `page:${slug}`, { meta: { version, firstPublish, menus } });
 
   const revalidated = await revalidate(tags.page(slug), tags.pages);
-  res.json({ ok: true, version, revalidated, revision: revisionOf(page), firstPublish });
+  res.json({ ok: true, version, revalidated, revision: revisionOf(page), firstPublish, menus });
 });
 
 /** Hide a page from the site or show it again. Its content and history are kept. */
@@ -223,28 +270,56 @@ pagesRouter.post("/visibility", async (req, res) => {
   const { hidden } = parseOr400(z.object({ hidden: z.boolean() }), req.body);
   if (slug === "" && hidden) throw new HttpError(409, "The home page can't be hidden");
   const page = await findPage(slug);
+  // Showing a new page before its first publish puts it on the site, so its menu links go too.
+  const pendingNav = !hidden && page.pendingFirstPublish ? page.pendingNav : null;
   page.hidden = hidden;
   page.pendingFirstPublish = false; // shown or hidden on purpose: publishing no longer changes it
+  page.pendingNav = null;
   await page.save();
+  if (pendingNav) await applyPendingNav({ slug, pendingNav }, req.user!.id);
   await audit(req, hidden ? "page.hide" : "page.show", `page:${slug}`);
   const revalidated = await revalidate(tags.page(slug), tags.pages);
   res.json({ ok: true, hidden, revalidated });
 });
 
 /**
- * Delete a page and its history. Only a hidden page (so a live page is never deleted by one click)
- * and never the home page. Menu links to it are left for the admin to remove.
+ * Delete a page with its draft and history, and take its links out of the menus so nothing
+ * points to a missing page. Never the home page. The admin confirms first (a live page by typing
+ * its address); links inside other pages' content are not changed.
  */
 pagesRouter.delete("/", async (req, res) => {
   const slug = slugOf(req.query);
   if (slug === "") throw new HttpError(409, "The home page can't be deleted");
   const page = await findPage(slug);
-  if (!page.hidden) throw new HttpError(409, "Hide the page before deleting it");
   await PageModel.deleteOne({ _id: page._id });
   await PageVersion.deleteMany({ slug });
-  await audit(req, "page.delete", `page:${slug}`, { meta: { title: page.title } });
-  const revalidated = await revalidate(tags.page(slug), tags.pages);
-  res.json({ ok: true, revalidated });
+
+  let menuLinksRemoved = 0;
+  try {
+    const doc = await Setting.findOne({ key: "navigation" });
+    if (doc) {
+      const { nav, removed } = removeNavLinks(navigationSchema.parse(doc.value), `/${slug}`);
+      if (removed > 0) {
+        doc.value = navigationSchema.parse(nav);
+        doc.updatedBy = req.user!.id as never;
+        doc.markModified("value");
+        await doc.save();
+        menuLinksRemoved = removed;
+      }
+    }
+  } catch (err) {
+    logger.error({ err, slug }, "removing a deleted page from the menus failed");
+  }
+
+  await audit(req, "page.delete", `page:${slug}`, {
+    meta: { title: page.title, wasLive: !page.hidden, menuLinksRemoved },
+  });
+  const revalidated = await revalidate(
+    tags.page(slug),
+    tags.pages,
+    ...(menuLinksRemoved > 0 ? [tags.navigation] : []),
+  );
+  res.json({ ok: true, revalidated, menuLinksRemoved });
 });
 
 pagesRouter.get("/versions", async (req, res) => {

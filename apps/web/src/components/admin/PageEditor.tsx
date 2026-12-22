@@ -13,7 +13,12 @@ import {
   type BlueprintId,
   buildBlueprintContent,
 } from "./page-builder/blueprints";
-import { NewPageModal, type PageSummary, SeoModal } from "./page-builder/EditorModals";
+import {
+  DeletePageModal,
+  NewPageModal,
+  type PageSummary,
+  SeoModal,
+} from "./page-builder/EditorModals";
 import { COMPONENT_CATALOG, createCustomBlockSection } from "./page-builder/componentCatalog";
 import {
   type CustomTemplateEntry,
@@ -44,7 +49,9 @@ import {
   Notice,
   formatDate,
   useToast,
+  confirmDialog,
   confirmLeave,
+  promptDialog,
   useUnsavedWarning,
 } from "./ui";
 
@@ -60,6 +67,21 @@ type PageDoc = {
   draftUpdatedAt: string | null;
   /** Server revision this copy was loaded at; sent back so the server can refuse stale writes. */
   revision: string;
+  /** Hidden from the site (404). */
+  hidden?: boolean;
+  /** Created in the admin and never published: the first publish puts it on the site. */
+  pendingFirstPublish?: boolean;
+  /** Menu links (NavPlacement[]) added with the first publish. */
+  pendingNav?: { area: string; label: string }[] | null;
+};
+
+const MENU_AREA_NAMES: Record<string, string> = {
+  mainNav: "the main menu",
+  servicesMenu: "the Services menu",
+  productsMenu: "the Products menu",
+  footerServices: "the footer services",
+  footerProducts: "the footer Products list",
+  footerCompany: "the footer Our Company list",
 };
 
 /** The server's answer when someone else changed the page since this editor loaded it. */
@@ -452,6 +474,7 @@ export function PageEditor({
   const [pageQuery, setPageQuery] = useState("");
   const [seoOpen, setSeoOpen] = useState(false);
   const [newPageOpen, setNewPageOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [leaveModalOpen, setLeaveModalOpen] = useState(false);
   // Shared component library (MongoDB). Templates an older build kept in this browser are
@@ -647,10 +670,15 @@ export function PageEditor({
           saved = await put(false);
         } catch (err) {
           if (!isConflict(err)) throw err;
-          const overwrite = window.confirm(
-            `${conflictText(err)}\n\nOK: save your version anyway and replace their changes.\n` +
-              "Cancel: don't save. Reload the page to see their changes (your unsaved changes would be lost).",
-          );
+          const overwrite = await confirmDialog({
+            title: "This page was changed by someone else",
+            message:
+              `${conflictText(err)}\n\nSave anyway: your version replaces their changes.\n` +
+              "Don't save: reload the page to see their changes (your unsaved changes would be lost).",
+            confirmLabel: "Save anyway",
+            cancelLabel: "Don't save",
+            tone: "danger",
+          });
           if (!overwrite) {
             toast(
               "error",
@@ -745,18 +773,31 @@ export function PageEditor({
 
   async function publish() {
     if (dirty && !(await save(true))) return;
+    const first = page?.pendingFirstPublish === true;
+    const menus = first
+      ? (page?.pendingNav ?? []).map((p) => MENU_AREA_NAMES[p.area] ?? p.area)
+      : [];
     if (
-      !window.confirm(
-        `Publish these changes to ${pathOf(slug)}? Visitors will see them right away.`,
-      )
+      !(await confirmDialog({
+        title: first ? "Publish this new page?" : "Publish changes?",
+        message: first
+          ? `${pathOf(slug)} goes live on the site and visitors can open it right away.` +
+            (menus.length ? `\n\nIt will also be linked in ${menus.join(", ")}.` : "")
+          : `Publish these changes to ${pathOf(slug)}? Visitors will see them right away.`,
+        confirmLabel: first ? "Publish page" : "Publish",
+      }))
     )
       return;
     setBusy("publish");
     try {
-      const r = await api<{ version: number; revalidated: boolean; revision: string }>(
-        `/admin/pages/publish?${q(slug)}&base=${encodeURIComponent(revisionRef.current)}`,
-        { method: "POST" },
-      );
+      const r = await api<{
+        version: number;
+        revalidated: boolean;
+        revision: string;
+        menus?: { added: number } | { error: string } | null;
+      }>(`/admin/pages/publish?${q(slug)}&base=${encodeURIComponent(revisionRef.current)}`, {
+        method: "POST",
+      });
       revisionRef.current = r.revision;
       setKeepEdits(true); // what was published is what we have: keep edits made meanwhile
       await Promise.all([reload(), reloadPages()]);
@@ -766,6 +807,14 @@ export function PageEditor({
           ? `Published (version ${r.version}). The site is updated.`
           : `Published (version ${r.version}), but the site cache could not be refreshed immediately.`,
       );
+      if (r.menus && "error" in r.menus) {
+        toast("error", `${r.menus.error}. Add the links under Menus & footer.`);
+      } else if (r.menus) {
+        toast(
+          "success",
+          `Added to the menus (${r.menus.added} link${r.menus.added > 1 ? "s" : ""}).`,
+        );
+      }
     } catch (err) {
       toast(
         "error",
@@ -780,7 +829,15 @@ export function PageEditor({
 
   async function discard() {
     setOpenMenu(null);
-    if (!window.confirm("Throw away the draft and revert to the published version?")) return;
+    if (
+      !(await confirmDialog({
+        title: "Discard draft?",
+        message: "Throw away the draft and revert to the published version?",
+        confirmLabel: "Discard draft",
+        tone: "danger",
+      }))
+    )
+      return;
     setBusy("discard");
     try {
       if (page?.draft) {
@@ -804,12 +861,18 @@ export function PageEditor({
     }
   }
 
-  function navigateToSlug(nextSlug: string) {
+  async function navigateToSlug(nextSlug: string) {
     setOpenMenu(null);
     if (nextSlug === slug) return;
     if (
       dirty &&
-      !window.confirm("You have unsaved changes on this page. Switch pages without saving?")
+      !(await confirmDialog({
+        title: "Switch pages without saving?",
+        message: "You have unsaved changes on this page. They will be lost.",
+        confirmLabel: "Switch without saving",
+        cancelLabel: "Stay",
+        tone: "danger",
+      }))
     ) {
       return;
     }
@@ -818,14 +881,16 @@ export function PageEditor({
     );
   }
 
-  function loadBlueprint(blueprintId: BlueprintId, name: string) {
+  async function loadBlueprint(blueprintId: BlueprintId, name: string) {
     if (!content) return;
     setOpenMenu(null);
     if (
       content.sections.length > 0 &&
-      !window.confirm(
-        `Replace current sections with the "${name}" blueprint? (You can press Ctrl+Z to undo.)`,
-      )
+      !(await confirmDialog({
+        title: `Use the “${name}” blueprint?`,
+        message: "It replaces the current sections. You can press Ctrl+Z to undo.",
+        confirmLabel: "Replace sections",
+      }))
     ) {
       return;
     }
@@ -1076,7 +1141,16 @@ export function PageEditor({
 
   const handleDeleteCustomTemplate = async (id: string) => {
     const entry = customTemplates.find((t) => t.id === id);
-    if (!window.confirm(`Delete “${entry?.name ?? "this component"}” for everyone?`)) return;
+    if (
+      !(await confirmDialog({
+        title: `Delete “${entry?.name ?? "this component"}”?`,
+        message:
+          "It is removed from the library for every admin. Pages already using it are unchanged.",
+        confirmLabel: "Delete component",
+        tone: "danger",
+      }))
+    )
+      return;
     try {
       await deleteCustomTemplate(id);
       setCustomTemplates((list) => list.filter((t) => t.id !== id));
@@ -1094,7 +1168,13 @@ export function PageEditor({
       typeof source.templateName === "string" && source.templateName.trim()
         ? source.templateName.trim()
         : sectionDisplayName(source.type);
-    const name = window.prompt("Name this component (shown under Blocks → Templates):", suggested);
+    const name = await promptDialog({
+      title: "Save as component",
+      message: "Every admin can then add it to any page from Blocks → Templates.",
+      label: "Component name",
+      defaultValue: suggested,
+      confirmLabel: "Save component",
+    });
     if (name === null) return;
     try {
       const entry = await saveCustomTemplate(source, name);
@@ -1148,10 +1228,17 @@ export function PageEditor({
     setSections(sections.map((s, idx) => (idx === sectionIndex ? { ...s, [prop]: list } : s)));
   };
 
-  const removeSection = (i: number) => {
+  const removeSection = async (i: number) => {
     const target = sections[i];
     if (!target) return;
-    if (!window.confirm(`Remove the "${sectionDisplayName(target.type)}" section from this page?`))
+    if (
+      !(await confirmDialog({
+        title: "Remove section?",
+        message: `Remove the “${sectionDisplayName(target.type)}” section from this page? You can press Ctrl+Z to undo.`,
+        confirmLabel: "Remove section",
+        tone: "danger",
+      }))
+    )
       return;
     const next = sections.filter((_, k) => k !== i);
     setSections(next);
@@ -1260,12 +1347,19 @@ export function PageEditor({
     setSections(sections.map((s, k) => (k === sectionIndex ? updated : s)));
   };
 
-  const handleRemoveArrayItem = (sectionIndex: number, prop: string, itemIndex: number) => {
+  const handleRemoveArrayItem = async (sectionIndex: number, prop: string, itemIndex: number) => {
     const sec = sections[sectionIndex];
     if (!sec) return;
     const list = Array.isArray(sec[prop]) ? (sec[prop] as unknown[]) : [];
     if (itemIndex < 0 || itemIndex >= list.length) return;
-    if (!window.confirm("Remove this item?")) return;
+    if (
+      !(await confirmDialog({
+        title: "Remove this item?",
+        confirmLabel: "Remove",
+        tone: "danger",
+      }))
+    )
+      return;
     const updated: Section = { ...sec, [prop]: list.filter((_, idx) => idx !== itemIndex) };
     setSections(sections.map((s, k) => (k === sectionIndex ? updated : s)));
     if (selectedSection === sectionIndex) {
@@ -1620,19 +1714,31 @@ export function PageEditor({
                     <StudioIcon kind="upload" />
                     <span>Import Page JSON…</span>
                   </button>
+                  {(hasDraft || slug !== "") && <div className="adm-tb__sep" />}
                   {hasDraft && (
-                    <>
-                      <div className="adm-tb__sep" />
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className="adm-tb__menuitem adm-tb__menuitem--danger"
-                        onClick={discard}
-                        disabled={busy !== null}
-                      >
-                        <span>Discard Draft</span>
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="adm-tb__menuitem adm-tb__menuitem--danger"
+                      onClick={discard}
+                      disabled={busy !== null}
+                    >
+                      <span>Discard Draft</span>
+                    </button>
+                  )}
+                  {slug !== "" && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="adm-tb__menuitem adm-tb__menuitem--danger"
+                      onClick={() => {
+                        setOpenMenu(null);
+                        setDeleteOpen(true);
+                      }}
+                      disabled={busy !== null || !page}
+                    >
+                      <span>Delete Page…</span>
+                    </button>
                   )}
                 </div>
               )}
@@ -1866,6 +1972,23 @@ export function PageEditor({
         }}
       />
 
+      <DeletePageModal
+        page={deleteOpen && page ? page : null}
+        onClose={() => setDeleteOpen(false)}
+        onDeleted={(deleted, { menuLinksRemoved }) => {
+          setDeleteOpen(false);
+          toast(
+            "success",
+            `“${deleted.title}” was deleted.` +
+              (menuLinksRemoved > 0
+                ? ` Removed ${menuLinksRemoved} menu link${menuLinksRemoved > 1 ? "s" : ""}.`
+                : ""),
+          );
+          // Its unsaved edits are gone with it: no "leave without saving?" question.
+          router.push("/admin/pages");
+        }}
+      />
+
       <NewPageModal
         open={newPageOpen}
         onClose={() => setNewPageOpen(false)}
@@ -1873,7 +1996,7 @@ export function PageEditor({
           setNewPageOpen(false);
           await reloadPages();
           toast("success", `Created "${created.title}" (/${created.slug}).`);
-          if (!confirmLeave()) return; // stay on this page to save first
+          if (!(await confirmLeave())) return; // stay on this page to save first
           router.push(`/admin/pages/edit?slug=${encodeURIComponent(created.slug)}`);
         }}
       />
@@ -1963,7 +2086,15 @@ function HistoryModal({
 
   async function restore(version: number) {
     const warn = dirty ? " Your unsaved changes will be lost." : "";
-    if (!window.confirm(`Copy version ${version} into the draft?${warn}`)) return;
+    if (
+      !(await confirmDialog({
+        title: `Restore version ${version}?`,
+        message: `Copy version ${version} into the draft. Nothing goes live until you publish.${warn}`,
+        confirmLabel: "Restore to draft",
+        tone: dirty ? "danger" : "primary",
+      }))
+    )
+      return;
     setBusy(version);
     try {
       await api(

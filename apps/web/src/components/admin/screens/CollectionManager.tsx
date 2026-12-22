@@ -10,7 +10,17 @@ import {
   defaultFor,
   summarize,
 } from "../SchemaForm";
-import { Badge, Button, Empty, Loading, Modal, Notice, PageHeader, useToast } from "../ui";
+import {
+  Badge,
+  Button,
+  Empty,
+  Loading,
+  Modal,
+  Notice,
+  PageHeader,
+  confirmDialog,
+  useToast,
+} from "../ui";
 
 type Item = {
   _id: string;
@@ -106,7 +116,14 @@ export function CollectionManager({
   }
 
   async function remove(item: Item) {
-    if (!window.confirm(`Delete this ${noun}? This cannot be undone. (Hiding keeps it for later.)`))
+    if (
+      !(await confirmDialog({
+        title: `Delete this ${noun}?`,
+        message: "This cannot be undone. Hiding it instead keeps it for later.",
+        confirmLabel: "Delete",
+        tone: "danger",
+      }))
+    )
       return;
     try {
       await api(`${endpoint}/${item._id}`, { method: "DELETE" });

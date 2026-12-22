@@ -6,7 +6,7 @@ import { Fragment, useState } from "react";
 import { cx } from "@/lib/cx";
 import { api, errorMessage, useApi } from "../api";
 import { Icon } from "../icons";
-import { NewPageModal } from "../page-builder/EditorModals";
+import { DeletePageModal, NewPageModal } from "../page-builder/EditorModals";
 import { Badge, Button, Loading, Modal, Notice, PageHeader, formatDate, useToast } from "../ui";
 
 type PageRow = {
@@ -70,20 +70,6 @@ export function PagesList() {
         hidden ? `“${page.title}” is hidden from the site.` : `“${page.title}” is visible again.`,
       );
       setConfirmHide(null);
-    } catch (err) {
-      toast("error", errorMessage(err));
-    } finally {
-      setBusySlug(null);
-    }
-  }
-
-  async function deletePage(page: PageRow) {
-    setBusySlug(page.slug);
-    try {
-      await api(`/admin/pages?slug=${encodeURIComponent(page.slug)}`, { method: "DELETE" });
-      setData((d) => (d ? { pages: d.pages.filter((p) => p.slug !== page.slug) } : d));
-      toast("success", `“${page.title}” was deleted.`);
-      setConfirmDelete(null);
     } catch (err) {
       toast("error", errorMessage(err));
     } finally {
@@ -216,7 +202,7 @@ export function PagesList() {
                           >
                             <Icon name={p.hidden ? "eyeOff" : "eye"} />
                           </button>
-                          {!isHome && p.hidden && (
+                          {!isHome && (
                             <button
                               type="button"
                               className="adm-actionbtn"
@@ -292,33 +278,21 @@ export function PagesList() {
         }}
       />
 
-      <Modal
-        open={confirmDelete !== null}
+      <DeletePageModal
+        page={confirmDelete}
         onClose={() => setConfirmDelete(null)}
-        title={`Delete “${confirmDelete?.title ?? ""}”?`}
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setConfirmDelete(null)}>
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              busy={busySlug !== null}
-              onClick={() => confirmDelete && void deletePage(confirmDelete)}
-            >
-              Delete page
-            </Button>
-          </>
-        }
-      >
-        <p>
-          This permanently deletes <strong>/{confirmDelete?.slug}</strong>, its draft and its whole
-          version history. It can&apos;t be undone.
-        </p>
-        <p className="adm-muted">
-          Links to it in the menus or footer stay until you remove them under Menus &amp; footer.
-        </p>
-      </Modal>
+        onDeleted={(page, { menuLinksRemoved }) => {
+          setConfirmDelete(null);
+          setData((d) => (d ? { pages: d.pages.filter((x) => x.slug !== page.slug) } : d));
+          toast(
+            "success",
+            `“${page.title}” was deleted.` +
+              (menuLinksRemoved > 0
+                ? ` Removed ${menuLinksRemoved} menu link${menuLinksRemoved > 1 ? "s" : ""}.`
+                : ""),
+          );
+        }}
+      />
 
       <Modal
         open={confirmDiscard !== null}

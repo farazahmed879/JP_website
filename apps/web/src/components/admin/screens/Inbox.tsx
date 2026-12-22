@@ -15,6 +15,7 @@ import {
   formatBytes,
   formatDate,
   useToast,
+  confirmDialog,
 } from "../ui";
 
 type Status = "new" | "read" | "archived";
@@ -103,7 +104,15 @@ export function Inbox({ kind }: { kind: "leads" | "careers" }) {
   async function remove() {
     if (!open) return;
     const what = kind === "careers" ? "application and its CV" : "enquiry";
-    if (!window.confirm(`Delete this ${what} permanently?`)) return;
+    if (
+      !(await confirmDialog({
+        title: `Delete this ${what}?`,
+        message: "It is deleted permanently. This cannot be undone.",
+        confirmLabel: "Delete",
+        tone: "danger",
+      }))
+    )
+      return;
     try {
       await api(`/admin/${kind}/${open._id}`, { method: "DELETE" });
       toast("success", "Deleted.");

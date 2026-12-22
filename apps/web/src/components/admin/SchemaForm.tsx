@@ -4,7 +4,7 @@ import { createContext, useContext, useId, useState } from "react";
 import { cx } from "@/lib/cx";
 import { ImageThumb } from "./ImageThumb";
 import { MediaPicker, type PickedImage } from "./MediaPicker";
-import { Button } from "./ui";
+import { Button, confirmDialog } from "./ui";
 
 /**
  * A form generated from a JSON Schema (made on the server from the shared Zod schemas with
@@ -310,8 +310,16 @@ function ArrayField({ schema, value, onChange, path, name, label }: FieldProps) 
     update(next);
     setOpen((o) => swapIn(o, i, j));
   };
-  const remove = (i: number) => {
-    if (!window.confirm(`Remove this ${simple ? "line" : "item"}?`)) return;
+  const remove = async (i: number) => {
+    const noun = simple ? "line" : "item";
+    if (
+      !(await confirmDialog({
+        title: `Remove this ${noun}?`,
+        confirmLabel: "Remove",
+        tone: "danger",
+      }))
+    )
+      return;
     update(list.filter((_, k) => k !== i));
     setOpen((o) => new Set([...o].filter((k) => k !== i).map((k) => (k > i ? k - 1 : k))));
   };

@@ -15,6 +15,7 @@ import {
   formatBytes,
   formatDate,
   useToast,
+  confirmDialog,
 } from "../ui";
 
 const LIMIT = 36;
@@ -85,7 +86,14 @@ function UploadedImages() {
 
   async function remove() {
     if (!open) return;
-    if (!window.confirm("Delete this image? Any page still using it will show a broken image."))
+    if (
+      !(await confirmDialog({
+        title: "Delete this image?",
+        message: "Any page still using it will show a broken image. This cannot be undone.",
+        confirmLabel: "Delete image",
+        tone: "danger",
+      }))
+    )
       return;
     setBusy(true);
     try {

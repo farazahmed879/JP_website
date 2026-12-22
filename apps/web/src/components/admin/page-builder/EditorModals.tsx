@@ -8,6 +8,13 @@ import { ImageThumb } from "../ImageThumb";
 import { MediaPicker } from "../MediaPicker";
 import { Button, Modal, Notice } from "../ui";
 import { BlueprintGallery } from "./BlueprintGallery";
+import {
+  MenuPlacementPicker,
+  type PlacementState,
+  initialPlacements,
+  toPlacements,
+  useNavigation,
+} from "./MenuPlacement";
 import { BLUEPRINT_LIST, type BlueprintId, buildBlueprintContent } from "./blueprints";
 
 export type PageSummary = {
@@ -254,7 +261,11 @@ function NewPageModalInner({
   const slugId = useId();
 
   // Step 1: title and address. Step 2: pick a template from the visual gallery.
-  const [step, setStep] = useState<1 | 2>(1);
+  // Step 3: where the page is linked in the menus (optional).
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [linkLabel, setLinkLabel] = useState("");
+  const [placements, setPlacements] = useState<PlacementState>(() => initialPlacements(""));
+  const { data: navData } = useNavigation();
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
@@ -307,14 +318,34 @@ function NewPageModalInner({
     }
   }
 
-  async function create(id: BlueprintId = blueprintId) {
+  /** On to the menus step, with the link text and product summary filled in from the page. */
+  function goToMenus(id: BlueprintId = blueprintId) {
+    setBlueprintId(id);
+    if (!linkLabel.trim()) setLinkLabel(cleanTitle);
+    if (!placements.productsMenu.summary.trim()) {
+      const { description } = buildBlueprintContent(id, { title: cleanTitle, slug: cleanSlug }).seo;
+      setPlacements((p) => ({
+        ...p,
+        productsMenu: { ...p.productsMenu, summary: description.slice(0, 300) },
+      }));
+    }
     setError(null);
+    setStep(3);
+  }
+
+  async function create() {
+    setError(null);
+    const navPlacements = toPlacements(
+      placements,
+      linkLabel.trim() || cleanTitle,
+      navData?.navigation,
+    );
     setBusy(true);
     try {
-      const content = buildBlueprintContent(id, { title: cleanTitle, slug: cleanSlug });
+      const content = buildBlueprintContent(blueprintId, { title: cleanTitle, slug: cleanSlug });
       const res = await api<{ page: PageSummary }>("/admin/pages", {
         method: "POST",
-        body: { slug: cleanSlug, title: cleanTitle, content },
+        body: { slug: cleanSlug, title: cleanTitle, content, navPlacements },
       });
       onCreated(res.page);
     } catch (err) {
@@ -322,11 +353,53 @@ function NewPageModalInner({
         setFieldErrors(err.details);
         // A problem with the title or address is fixed on the first step.
         if (err.details.slug || err.details.title) setStep(1);
+        else if (Object.keys(err.details).some((k) => k.startsWith("navPlacements"))) {
+          setError("Check the menu choices: every link needs text.");
+          return;
+        }
       }
       setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
+  }
+
+  if (step === 3) {
+    const chosen = Object.values(placements).filter((p) => p.on).length;
+    return (
+      <Modal
+        open
+        size="wide"
+        title={`Add “${cleanTitle}” to the menus`}
+        onClose={onClose}
+        footer={
+          <>
+            <span className="adm-bpg__footnote">
+              /{cleanSlug} · {selectedBlueprint.name}
+            </span>
+            <Button variant="ghost" onClick={() => setStep(2)} disabled={busy}>
+              ← Back
+            </Button>
+            <Button
+              variant="primary"
+              busy={busy}
+              disabled={chosen > 0 && !linkLabel.trim()}
+              onClick={() => void create()}
+            >
+              {chosen > 0 ? "Create page" : "Create without menu links"}
+            </Button>
+          </>
+        }
+      >
+        {error && <Notice tone="error">{error}</Notice>}
+        <MenuPlacementPicker
+          label={linkLabel}
+          onLabelChange={setLinkLabel}
+          value={placements}
+          onChange={setPlacements}
+        />
+      </Modal>
+    );
   }
 
   if (step === 2) {
@@ -344,8 +417,8 @@ function NewPageModalInner({
             <Button variant="ghost" onClick={() => setStep(1)} disabled={busy}>
               ← Back
             </Button>
-            <Button variant="primary" busy={busy} onClick={() => void create()}>
-              Create page
+            <Button variant="primary" onClick={() => goToMenus()}>
+              Next: add to menus →
             </Button>
           </>
         }
@@ -356,10 +429,7 @@ function NewPageModalInner({
           slug={cleanSlug}
           value={blueprintId}
           onChange={setBlueprintId}
-          onChoose={(id) => {
-            setBlueprintId(id);
-            if (!busy) void create(id);
-          }}
+          onChoose={(id) => goToMenus(id)}
         />
       </Modal>
     );
@@ -424,6 +494,135 @@ function NewPageModalInner({
           )}
         </div>
       </form>
+    </Modal>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Delete Page Modal (DELETE /api/admin/pages)                                */
+/* -------------------------------------------------------------------------- */
+
+export type DeletablePage = {
+  slug: string;
+  title: string;
+  hidden?: boolean;
+  pendingFirstPublish?: boolean;
+};
+
+/**
+ * Delete a page (never the home page). A page visitors can see is confirmed by typing its
+ * address; a new or hidden page by one click. Menu links to it are removed by the server.
+ */
+export function DeletePageModal({
+  page,
+  onClose,
+  onDeleted,
+}: {
+  page: DeletablePage | null;
+  onClose: () => void;
+  onDeleted: (page: DeletablePage, result: { menuLinksRemoved: number }) => void;
+}) {
+  if (!page) return null;
+  return (
+    <DeletePageModalInner key={page.slug} page={page} onClose={onClose} onDeleted={onDeleted} />
+  );
+}
+
+function DeletePageModalInner({
+  page,
+  onClose,
+  onDeleted,
+}: {
+  page: DeletablePage;
+  onClose: () => void;
+  onDeleted: (page: DeletablePage, result: { menuLinksRemoved: number }) => void;
+}) {
+  const inputId = useId();
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const path = `/${page.slug}`;
+  const isNew = page.pendingFirstPublish === true;
+  const isLive = !page.hidden;
+  const matches = typed.trim().replace(/\/+$/, "") === path;
+
+  async function remove() {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api<{ menuLinksRemoved: number }>(
+        `/admin/pages?slug=${encodeURIComponent(page.slug)}`,
+        { method: "DELETE" },
+      );
+      onDeleted(page, r);
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal
+      open
+      title={`Delete “${page.title}”?`}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            className="adm-dialog__confirm"
+            busy={busy}
+            disabled={isLive && !matches}
+            onClick={() => void remove()}
+          >
+            Delete page
+          </Button>
+        </>
+      }
+    >
+      {error && <Notice tone="error">{error}</Notice>}
+      <p className="adm-dialog__message">
+        {isNew
+          ? `This new page has never been published. Deleting it removes ${path} and everything in it.`
+          : isLive
+            ? `${path} is live. After deleting it, visitors and search engines get “page not found”.`
+            : `${path} is hidden from the site. Deleting it removes it for good.`}
+      </p>
+      <ul className="adm-delpage__list">
+        <li>
+          The page, its draft and its whole version history are deleted. This can&apos;t be undone.
+        </li>
+        <li>Links to it in the header menu and footer are removed.</li>
+        {!isNew && (
+          <li>
+            Links to it inside other pages are not changed. Add a redirect under Redirects to send
+            old links somewhere useful.
+          </li>
+        )}
+      </ul>
+      {isLive && (
+        <div className="adm-field">
+          <label htmlFor={inputId}>
+            Type <strong>{path}</strong> to confirm
+          </label>
+          <input
+            id={inputId}
+            className="adm-input"
+            autoFocus
+            autoComplete="off"
+            value={typed}
+            placeholder={path}
+            onChange={(e) => setTyped(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && matches && !busy) void remove();
+            }}
+          />
+        </div>
+      )}
     </Modal>
   );
 }

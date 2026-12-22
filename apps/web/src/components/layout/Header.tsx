@@ -159,6 +159,11 @@ export function Header({ navigation }: { navigation: Navigation }) {
                         {group.items.map((item) => (
                           <li key={item}>{item}</li>
                         ))}
+                        {group.links?.map((l) => (
+                          <li key={l.href}>
+                            <Link href={l.href}>{l.label}</Link>
+                          </li>
+                        ))}
                       </ul>
                     </div>
                   </div>

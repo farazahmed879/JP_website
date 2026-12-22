@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { cx } from "@/lib/cx";
 
@@ -404,6 +405,144 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+// ---------- confirm & prompt dialogs ----------
+
+/**
+ * In-app replacements for window.confirm / window.prompt, shown as the admin's own modal.
+ * `await confirmDialog({...})` resolves true (confirmed) or false; `await promptDialog({...})`
+ * resolves the text entered, or null when cancelled. Plain functions, so they work outside
+ * components too; <DialogHost /> (mounted once in the admin shell) shows them, one at a time.
+ */
+export type ConfirmOptions = {
+  title: string;
+  /** Explanation under the title. Line breaks are kept. */
+  message?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  /** "danger" for actions that delete or throw work away. */
+  tone?: "primary" | "danger";
+};
+
+export type PromptOptions = ConfirmOptions & {
+  label?: string;
+  defaultValue?: string;
+  placeholder?: string;
+  /** Refuse an empty answer (default true). */
+  required?: boolean;
+};
+
+type DialogRequest =
+  | ({ id: number; kind: "confirm"; resolve: (ok: boolean) => void } & ConfirmOptions)
+  | ({ id: number; kind: "prompt"; resolve: (value: string | null) => void } & PromptOptions);
+
+let showDialog: ((request: DialogRequest) => void) | null = null;
+let dialogIds = 0;
+
+export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
+  if (!showDialog) {
+    // No host mounted (should not happen in the admin): fall back to the browser's dialog.
+    const text = options.message ? `${options.title}\n\n${options.message}` : options.title;
+    return Promise.resolve(window.confirm(text));
+  }
+  const open = showDialog;
+  return new Promise((resolve) => open({ id: ++dialogIds, kind: "confirm", resolve, ...options }));
+}
+
+export function promptDialog(options: PromptOptions): Promise<string | null> {
+  if (!showDialog) {
+    return Promise.resolve(window.prompt(options.title, options.defaultValue ?? ""));
+  }
+  const open = showDialog;
+  return new Promise((resolve) => open({ id: ++dialogIds, kind: "prompt", resolve, ...options }));
+}
+
+export function DialogHost() {
+  const [queue, setQueue] = useState<DialogRequest[]>([]);
+  useEffect(() => {
+    showDialog = (request) => setQueue((q) => [...q, request]);
+    return () => {
+      showDialog = null;
+    };
+  }, []);
+  const current = queue[0];
+  if (!current) return null;
+  return (
+    <DialogView
+      key={current.id}
+      request={current}
+      onDone={() => setQueue((q) => q.filter((r) => r.id !== current.id))}
+    />
+  );
+}
+
+function DialogView({ request, onDone }: { request: DialogRequest; onDone: () => void }) {
+  const inputId = useId();
+  const [value, setValue] = useState(request.kind === "prompt" ? (request.defaultValue ?? "") : "");
+  const settled = useRef(false);
+
+  const finish = (confirmed: boolean) => {
+    if (settled.current) return; // closing the <dialog> fires onClose again
+    settled.current = true;
+    if (request.kind === "confirm") request.resolve(confirmed);
+    else request.resolve(confirmed ? value.trim() : null);
+    onDone();
+  };
+
+  const isPrompt = request.kind === "prompt";
+  const blocked = isPrompt && request.required !== false && !value.trim();
+  const formId = `${inputId}-form`;
+
+  return (
+    <Modal
+      open
+      title={request.title}
+      onClose={() => finish(false)}
+      footer={
+        <>
+          <Button variant="ghost" onClick={() => finish(false)}>
+            {request.cancelLabel ?? "Cancel"}
+          </Button>
+          <Button
+            variant={request.tone === "danger" ? "danger" : "primary"}
+            className="adm-dialog__confirm"
+            type={isPrompt ? "submit" : "button"}
+            form={isPrompt ? formId : undefined}
+            disabled={blocked}
+            autoFocus={!isPrompt}
+            onClick={isPrompt ? undefined : () => finish(true)}
+          >
+            {request.confirmLabel ?? "OK"}
+          </Button>
+        </>
+      }
+    >
+      {request.message && <p className="adm-dialog__message">{request.message}</p>}
+      {isPrompt && (
+        <form
+          id={formId}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!blocked) finish(true);
+          }}
+        >
+          <div className="adm-field">
+            {request.label && <label htmlFor={inputId}>{request.label}</label>}
+            <input
+              id={inputId}
+              className="adm-input"
+              autoFocus
+              value={value}
+              placeholder={request.placeholder}
+              onChange={(e) => setValue(e.target.value)}
+              onFocus={(e) => e.currentTarget.select()}
+            />
+          </div>
+        </form>
+      )}
+    </Modal>
+  );
+}
+
 // ---------- formatting ----------
 
 const dateFmt = new Intl.DateTimeFormat("en-GB", {
@@ -431,13 +570,22 @@ let unsavedScreens = 0;
 let unloadConfirmed = false;
 const LEAVE_MESSAGE = "You have unsaved changes. Leave without saving?";
 
+const askToLeave = () =>
+  confirmDialog({
+    title: "Leave without saving?",
+    message: LEAVE_MESSAGE,
+    confirmLabel: "Leave page",
+    cancelLabel: "Stay",
+    tone: "danger",
+  });
+
 /**
  * Ask before leaving with unsaved changes. True when nothing is unsaved or the user agrees.
  * Call it before navigating from code (router.push, sign out); pass `fullPageLoad` when the
  * navigation reloads the page (window.location), so `beforeunload` doesn't ask again.
  */
-export function confirmLeave(opts?: { fullPageLoad?: boolean }) {
-  const ok = unsavedScreens === 0 || window.confirm(LEAVE_MESSAGE);
+export async function confirmLeave(opts?: { fullPageLoad?: boolean }) {
+  const ok = unsavedScreens === 0 || (await askToLeave());
   if (ok && opts?.fullPageLoad) unloadConfirmed = true;
   return ok;
 }
@@ -460,6 +608,7 @@ function isLeavingClick(e: MouseEvent) {
  * inside the admin is clicked (client-side navigation never fires `beforeunload`).
  */
 export function useUnsavedWarning(dirty: boolean) {
+  const router = useRouter();
   useEffect(() => {
     if (!dirty) return;
     unsavedScreens++;
@@ -470,11 +619,22 @@ export function useUnsavedWarning(dirty: boolean) {
       }
     };
     // Capture phase on the document: runs before Next's <Link> handler, which skips a click
-    // that is already prevented.
+    // that is already prevented. The click is held, and followed only if the user agrees.
     const onClick = (e: MouseEvent) => {
-      if (!isLeavingClick(e) || window.confirm(LEAVE_MESSAGE)) return;
+      if (!isLeavingClick(e)) return;
       e.preventDefault();
       e.stopPropagation();
+      const link = (e.target as Element).closest("a[href]") as HTMLAnchorElement;
+      const to = new URL(link.href, window.location.href);
+      void askToLeave().then((ok) => {
+        if (!ok) return;
+        if (to.origin === window.location.origin) {
+          router.push(to.pathname + to.search + to.hash);
+        } else {
+          unloadConfirmed = true;
+          window.location.assign(to.href);
+        }
+      });
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     document.addEventListener("click", onClick, true);
@@ -483,5 +643,5 @@ export function useUnsavedWarning(dirty: boolean) {
       window.removeEventListener("beforeunload", onBeforeUnload);
       document.removeEventListener("click", onClick, true);
     };
-  }, [dirty]);
+  }, [dirty, router]);
 }

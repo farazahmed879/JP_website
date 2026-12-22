@@ -162,7 +162,7 @@ export function BlueprintGallery({
   slug: string;
   value: BlueprintId;
   onChange: (id: BlueprintId) => void;
-  /** Double-click on a card: pick it and create the page. */
+  /** Double-click on a card: pick it and go on to the next step. */
   onChoose: (id: BlueprintId) => void;
 }) {
   const { urls, failed } = usePreviewUrls(title, slug);
@@ -210,7 +210,7 @@ export function BlueprintGallery({
               className={cx("adm-bpg__card", b.id === value && "is-selected")}
               onClick={() => onChange(b.id)}
               onDoubleClick={() => onChoose(b.id)}
-              title={`${b.name}: double-click to use it`}
+              title={`${b.name}: double-click to use it and continue`}
             >
               {b.id === "blank" ? <BlankArt /> : <Thumb url={urls[b.id]} label={b.name} />}
               <span className="adm-bpg__cardmeta">
