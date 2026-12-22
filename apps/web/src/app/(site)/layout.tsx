@@ -56,7 +56,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <head>
         <script dangerouslySetInnerHTML={{ __html: AOS_READY_SCRIPT }} />
       </head>
-      <body>
+      {/* Browser extensions often add attributes to <body> before React loads. */}
+      <body suppressHydrationWarning>
         <PopupProvider>
           <Header navigation={navigation} />
           {children}

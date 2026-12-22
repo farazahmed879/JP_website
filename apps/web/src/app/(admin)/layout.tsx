@@ -13,7 +13,11 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="adm">{children}</body>
+      {/* Browser extensions often add attributes to <body> before React loads; ignore those
+          attribute mismatches here (only this element, not its children). */}
+      <body className="adm" suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   );
 }
