@@ -2753,3 +2753,37 @@
     margin-left: 24px;
   }
 }
+
+/*
+ * Side margins on laptops. From 1200px the theme lets .container grow to 1470px with no margin
+ * around it, so between 1200px and ~1500px (1280/1366/1440 laptops, 125%/150% scaled 1920 screens)
+ * text and images sat 15px from the screen edge. Keep 1470px, but always leave 24px outside the
+ * container (39px to the text with its own padding). At 1518px and wider nothing changes.
+ */
+@media (min-width: 1200px) {
+  .container {
+    max-width: min(1470px, calc(100% - 48px));
+  }
+  .borAccordianSec .container {
+    max-width: min(1670px, calc(100% - 48px));
+  }
+}
+
+/*
+ * Pool Management "purpose" icons: the theme sizes each to 10% + 80px of margin, which only fits
+ * six per row on a row of 1200px+. On narrower laptop rows (and with the margins above) they
+ * wrapped 5 + 6 + 1. Keep six per row, sized to the row. 1518px+ is unchanged.
+ */
+@media (min-width: 1025px) and (max-width: 1517px) {
+  .purposeSec ul li {
+    flex: 0 0 calc(100% / 6 - 40px);
+    margin-left: 20px;
+    margin-right: 20px;
+  }
+}
+@media (min-width: 1025px) and (max-width: 1199px) {
+  /* Six don't fit at these widths: even rows of four instead of 5 + 5 + 2. */
+  .purposeSec ul li {
+    flex-basis: calc(25% - 40px);
+  }
+}
