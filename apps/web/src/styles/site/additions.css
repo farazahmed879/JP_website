@@ -2787,3 +2787,52 @@
     flex-basis: calc(25% - 40px);
   }
 }
+
+/* The theme tightens every h2 (and the green-box h4) by a fixed -1px. That suits a 32px
+   heading, but small labels inside an h2 (16-18px, e.g. "Trusted By Our Prestigious
+   Clients") inherit it and their words almost touch on phones. Same look on big headings,
+   proportionally less on small text (descendants too: they would inherit the h2 value in px). */
+h2,
+h2 * {
+  letter-spacing: -0.03em;
+}
+
+.greenSec .grayBox h4 {
+  letter-spacing: -0.02em;
+}
+
+/* Phones: these body paragraphs keep the theme's heading-like line height (1.1-1.2), so
+   their 4-9 lines look stacked on top of each other. Normal reading spacing instead. */
+@media (max-width: 767px) {
+  .focusedInfo p,
+  .whyWorkSec .whyWorkInfo p,
+  .clientSec .clientBox .clientInfo p,
+  .faceContent p,
+  .greenOverwhite ul li p {
+    line-height: 1.5;
+  }
+}
+
+/* Pool management icon list, phones: the theme's 27%-wide inline blocks fit only two per
+   row on the left half of the screen, so labels in neighbouring columns nearly touch
+   ("Reconciliation Interactive"). An even grid over the full width instead. */
+@media (max-width: 767px) {
+  .purposeSec ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 24px 16px;
+    margin-top: 20px;
+  }
+
+  /* the theme clearfix would take a grid cell of its own */
+  .purposeSec ul::before,
+  .purposeSec ul::after {
+    display: none;
+  }
+
+  .purposeSec ul li {
+    width: auto;
+    max-width: none;
+    margin: 0;
+  }
+}
