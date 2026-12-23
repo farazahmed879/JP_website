@@ -86,7 +86,11 @@ export function Img({ image, size = false, eager = false, alt, ...rest }: ImgPro
     fetchPriority: eager ? "high" : undefined,
   });
   // Drop next/image's own width/height/style; print only what the original markup had.
-  const { width: _w, height: _h, style: _s, ...imgProps } = props;
+  // Also drop its `srcSet` ("…w=640 1x, …w=1080 2x"): `width` is the original's own width, so the
+  // optimizer can't make a real 2x file (it never enlarges) and serves the original labelled "2x".
+  // Screens with a pixel ratio above 1 (125%/150% Windows scaling, Retina, phones) picked it and
+  // showed every image without a CSS width at HALF its size. `src` is the optimized 1x file.
+  const { width: _w, height: _h, style: _s, srcSet: _srcSet, ...imgProps } = props;
   // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- alt is in imgProps
   return <img {...imgProps} {...dims} {...rest} />;
 }

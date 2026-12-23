@@ -2739,3 +2739,17 @@
   max-width: none;
   max-height: none;
 }
+
+/*
+ * "Join Our Team" (.halfSec): the theme gives the text box a fixed 600px width, floated right in a
+ * half-width column. Between 1025px and ~1400px the column is narrower than 600px + its right
+ * margin, so the text ran past the left edge and the section (overflow: hidden) cut it off. Keep
+ * 600px where it fits, shrink to the column where it doesn't, never closer than 24px to the edge.
+ */
+@media (min-width: 1025px) {
+  .halfSec .leftContectArea {
+    width: auto;
+    max-width: 600px;
+    margin-left: 24px;
+  }
+}
