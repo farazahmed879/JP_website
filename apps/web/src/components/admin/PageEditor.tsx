@@ -115,6 +115,13 @@ type OpenMenu = "pages" | "blueprints" | "settings" | null;
 type DraftHistory = { past: Content[]; future: Content[]; lastAt: number };
 
 const HISTORY_LIMIT = 50;
+/** Keep in step with the studio media queries in admin.css. */
+const STUDIO_DRAWERS = "(max-width: 1279px)";
+const STUDIO_PHONE = "(max-width: 720px)";
+
+function matchesMedia(query: string) {
+  return typeof window !== "undefined" && window.matchMedia(query).matches;
+}
 const COALESCE_MS = 450;
 
 const pathOf = (slug: string) => `/${slug}`;
@@ -470,9 +477,19 @@ export function PageEditor({
   const [breakpoint, setBreakpoint] = useState<ResponsiveBreakpoint>("desktop");
 
   // 3-pane studio drawer state
-  const [leftOpen, setLeftOpen] = useState(true);
+  // On narrower screens the side panels open over the canvas, so there they start closed.
+  const [leftOpen, setLeftOpen] = useState(() => !matchesMedia(STUDIO_DRAWERS));
   const [leftTab, setLeftTab] = useState<LeftPanelTab>("layers");
-  const [rightOpen, setRightOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(() => !matchesMedia(STUDIO_DRAWERS));
+  // On a phone only one panel fits: opening one closes the other (the one just opened stays).
+  const prevPanels = useRef({ left: leftOpen, right: rightOpen });
+  useEffect(() => {
+    const prev = prevPanels.current;
+    prevPanels.current = { left: leftOpen, right: rightOpen };
+    if (!leftOpen || !rightOpen || !matchesMedia(STUDIO_PHONE)) return;
+    if (!prev.right) setLeftOpen(false);
+    else setRightOpen(false);
+  }, [leftOpen, rightOpen]);
 
   // Toolbar menus & modals
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
@@ -1484,7 +1501,7 @@ export function PageEditor({
 
             <button
               type="button"
-              className={cx("adm-tb__iconbtn", leftOpen && "is-active")}
+              className={cx("adm-tb__iconbtn adm-tb__panelbtn", leftOpen && "is-active")}
               onClick={() => setLeftOpen((o) => !o)}
               aria-pressed={leftOpen}
               aria-label={leftOpen ? "Hide left panel" : "Show left panel"}
@@ -1717,7 +1734,7 @@ export function PageEditor({
             {/* Focus Canvas & Right Inspector Toggles */}
             <button
               type="button"
-              className={cx("adm-tb__iconbtn", isFocusMode && "is-active")}
+              className={cx("adm-tb__iconbtn adm-tb__panelbtn", isFocusMode && "is-active")}
               onClick={toggleFocusCanvas}
               aria-pressed={isFocusMode}
               aria-label={isFocusMode ? "Exit Focus Canvas" : "Focus Canvas"}
@@ -1732,7 +1749,7 @@ export function PageEditor({
 
             <button
               type="button"
-              className={cx("adm-tb__iconbtn", rightOpen && "is-active")}
+              className={cx("adm-tb__iconbtn adm-tb__panelbtn", rightOpen && "is-active")}
               onClick={() => setRightOpen((o) => !o)}
               aria-pressed={rightOpen}
               aria-label={rightOpen ? "Hide right inspector" : "Show right inspector"}
@@ -1742,6 +1759,33 @@ export function PageEditor({
             </button>
           </div>
         </header>
+
+        {/* Phones: one pane at a time */}
+        <div className="adm-studio__mtabs">
+          <div className="adm-studio__mtabs-row" role="group" aria-label="Editor pane">
+            {(
+              [
+                ["layers", "Layers", leftOpen],
+                ["preview", "Preview", !leftOpen && !rightOpen],
+                ["properties", "Properties", rightOpen],
+              ] as const
+            ).map(([id, label, active]) => (
+              <button
+                key={id}
+                type="button"
+                className={cx("adm-studio__mtab", active && "is-active")}
+                aria-pressed={active}
+                onClick={() => {
+                  setLeftOpen(id === "layers");
+                  setRightOpen(id === "properties");
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="adm-studio__mnote">The editor works best on a larger screen.</p>
+        </div>
 
         {/* 3-Pane Studio Workspace */}
         <div

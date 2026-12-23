@@ -160,7 +160,7 @@ export function PagesList() {
         <Empty>{activeFilter.empty}</Empty>
       ) : (
         <div className="adm-card adm-card--flush">
-          <table className="adm-table adm-table--rows">
+          <table className="adm-table adm-table--rows adm-pages-table">
             <thead>
               <tr>
                 <th>Page</th>

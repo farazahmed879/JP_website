@@ -8238,3 +8238,263 @@ fieldset.adm-lock:disabled {
   font-size: 10.5px;
   color: var(--adm-muted);
 }
+
+/* ---------------------------------------------------------------------------
+   Page editor on smaller screens
+   - The preview toolbar sizes itself to the canvas, not the window.
+   - Below 1280px the Layers and Properties panels slide over the canvas
+     (PageEditor STUDIO_DRAWERS), so the preview keeps the full width.
+   - Up to 720px one pane at a time, picked with the tabs (STUDIO_PHONE).
+   --------------------------------------------------------------------------- */
+.adm-studio__canvas {
+  container-type: inline-size;
+}
+
+@container (max-width: 760px) {
+  .adm-livepv__open-text,
+  .adm-livepv__preset-name {
+    display: none;
+  }
+}
+
+@container (max-width: 560px) {
+  .adm-livepv__status-text,
+  .adm-livepv__divider,
+  .adm-livepv__preset-dims {
+    display: none;
+  }
+}
+
+.adm-studio__mtabs {
+  display: none;
+}
+
+@media (max-width: 1279px) {
+  .adm-studio__work,
+  .adm-studio__work.is-both,
+  .adm-studio__work.is-left,
+  .adm-studio__work.is-right {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .adm-studio__left,
+  .adm-studio__right {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 30;
+    width: min(300px, 86%);
+    box-shadow: 0 12px 32px rgb(15 23 42 / 0.18);
+  }
+
+  .adm-studio__left {
+    left: 0;
+  }
+
+  .adm-studio__right {
+    right: 0;
+    width: min(320px, 86%);
+  }
+}
+
+@media (max-width: 720px) {
+  .adm-studio__mtabs {
+    display: block;
+    padding: 8px 10px 6px;
+    border-bottom: 1px solid var(--adm-line);
+    background: var(--adm-surface);
+  }
+
+  .adm-studio__mtabs-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 3px;
+    border-radius: 9px;
+    background: var(--adm-bg);
+  }
+
+  .adm-studio__mtab {
+    min-height: 40px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--adm-muted);
+    font: 600 13px var(--adm-font);
+    cursor: pointer;
+  }
+
+  .adm-studio__mtab.is-active {
+    background: var(--adm-surface);
+    color: var(--adm-text);
+    box-shadow: 0 1px 3px rgb(15 23 42 / 0.12);
+  }
+
+  .adm-studio__mnote {
+    margin: 6px 2px 0;
+    color: var(--adm-muted);
+    font-size: 11.5px;
+  }
+
+  .adm-studio__left,
+  .adm-studio__right {
+    width: 100%;
+    border: 0;
+    box-shadow: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Admin screens on phones and touch screens
+   --------------------------------------------------------------------------- */
+
+/* A fieldset is as wide as its widest content unless told otherwise; that pushed the
+   navigation editor past the edge of a phone screen. */
+.adm-group {
+  min-width: 0;
+}
+
+/* A select sized to its longest option must still fit its row. */
+.adm-input--auto {
+  max-width: 100%;
+}
+
+/* Pages list: on a phone each page is a card instead of a five-column table row. */
+@media (max-width: 640px) {
+  .adm-pages-table,
+  .adm-pages-table tbody {
+    display: block;
+  }
+
+  .adm-pages-table thead {
+    display: none;
+  }
+
+  .adm-pages-table tbody tr:not(.adm-pages-draftrow) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--adm-line);
+  }
+
+  .adm-pages-table tbody tr:not(.adm-pages-draftrow) > td {
+    grid-column: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .adm-pages-table tbody tr:not(.adm-pages-draftrow) > td.adm-actions-col {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    width: auto;
+  }
+
+  .adm-pages-table .adm-rowactions {
+    flex-direction: column;
+  }
+
+  .adm-pages-table tr.adm-pages-draftrow {
+    display: block;
+  }
+
+  .adm-pages-table tr.adm-pages-draftrow > td {
+    display: block;
+  }
+}
+
+/* Touch screens: controls at least 40px, so they can be hit with a finger. */
+@media (pointer: coarse) {
+  .adm-tabs [role="tab"],
+  .adm-btn {
+    min-height: 40px;
+  }
+
+  .adm-itemtools button,
+  .adm-actionbtn,
+  .adm-tb__btn,
+  .adm-tb__iconbtn,
+  .adm-tb__pair-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .adm-links a,
+  a.adm-small {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+}
+
+/* Page editor toolbar on a phone: the pane tabs below it replace the three panel buttons,
+   and the rest wraps onto a second row instead of overlapping. */
+@media (max-width: 720px) {
+  .adm-studio__bar {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 6px 8px;
+    row-gap: 6px;
+  }
+
+  .adm-tb__panelbtn {
+    display: none;
+  }
+
+  .adm-tb__cluster--right {
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+}
+
+/* Pages cards: no empty space for the draft arrow when a page has no draft. */
+@media (max-width: 640px) {
+  .adm-pages-table .adm-pages-accspacer {
+    display: none;
+  }
+}
+
+/* Touch: live-preview controls too. */
+@media (pointer: coarse) {
+  .adm-tb__publish,
+  .adm-livepv__bar--clean .adm-livepv__device,
+  .adm-livepv__preset,
+  .adm-livepv__zoom-step {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+
+/* Touch: the page links under each image in Media. */
+@media (pointer: coarse) {
+  .adm-mediacard__uses a,
+  .adm-mediacard__uses .adm-linkbtn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+}
+
+/* Very narrow canvas (phone): the zoom menu stays, the +/- steps go. */
+@container (max-width: 440px) {
+  .adm-livepv__zoom-step {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .adm-livepv__zoom-select,
+  .adm-livepv__open {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 640px) {
+  .adm-group {
+    padding: 12px 10px 4px;
+  }
+}

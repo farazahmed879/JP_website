@@ -497,7 +497,7 @@ export function LivePreview({
               title="Open preview frame in a new tab"
             >
               <span aria-hidden="true">↗</span>
-              <span>Open in new tab</span>
+              <span className="adm-livepv__open-text">Open in new tab</span>
             </a>
           )}
           {onClose && (
