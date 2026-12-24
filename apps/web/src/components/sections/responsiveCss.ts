@@ -1,12 +1,13 @@
 import type { ComponentLayout, ComponentStyleOverride, ComponentStylesMap } from "@jp/schemas";
 
 /**
- * Per-device size & position overrides -> real CSS media queries.
+ * Per-device size, frame layout, alignment & position overrides -> real CSS media queries.
  *
- * `layout` applies at every width, `tablet` up to 1024px and `mobile` up to 767px (later rules win,
- * so mobile > tablet > desktop). Every value is a number or a validated length (see
- * `componentLayoutSchema`), and is checked again here, so no free-form text reaches the stylesheet.
- * Pure module: used by the server renderer (SectionRenderer) and by the live-preview bridge.
+ * `layout` applies at every width, `laptop` up to 1280px, `tablet` up to 1024px, `mobile` up to
+ * 767px, and `mobileSm` up to 380px (later rules win, so smaller devices override larger ones).
+ * Every value is a validated enum, number, or length (see `componentLayoutSchema`), and is checked
+ * again here so no free-form CSS ever reaches the stylesheet.
+ * Pure module: shared by SSR (`SectionRenderer`) and instant live patching (`LivePreviewBridge`).
  */
 
 export const LAPTOP_MAX = 1280;
@@ -22,13 +23,39 @@ const RADIUS_MAP: Record<string, string> = {
   XL: "16px",
   Full: "9999px",
 };
-const ALIGN_MAP: Record<string, string> = {
-  Left: "left",
-  Center: "center",
-  Right: "right",
+const ALIGN_MAP: Record<string, { text: string; flex: string; margin: string }> = {
+  Left: {
+    text: "left",
+    flex: "flex-start",
+    margin: "margin-left:0!important;margin-right:auto!important",
+  },
+  Center: {
+    text: "center",
+    flex: "center",
+    margin: "margin-left:auto!important;margin-right:auto!important",
+  },
+  Right: {
+    text: "right",
+    flex: "flex-end",
+    margin: "margin-left:auto!important;margin-right:0!important",
+  },
 };
+const VALIGN_MAP: Record<string, string> = {
+  Top: "flex-start",
+  Middle: "center",
+  Bottom: "flex-end",
+};
+
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+/** Expands a comma-separated base selector with a descendant suffix for every branch. */
+function scoped(selector: string, suffix: string): string {
+  return selector
+    .split(",")
+    .map((s) => `${s.trim()}${suffix}`)
+    .join(",");
+}
 
 export function isGroupObjectId(objectId: string | null | undefined): boolean {
   return typeof objectId === "string" && objectId.startsWith("__group__:");
@@ -53,27 +80,6 @@ export function groupStyleCss(
   const groupKey = objectId.slice("__group__:".length);
   const root = `[data-jp-sec="${secKey}"]`;
 
-  const visual: string[] = [];
-  if (o.bgColor && SAFE_COLOR.test(o.bgColor)) {
-    visual.push(`background-color:${o.bgColor}!important`);
-  }
-  if (o.borderColor && SAFE_COLOR.test(o.borderColor)) {
-    visual.push(`border:1px solid ${o.borderColor}!important`);
-  }
-  if (o.radius && RADIUS_MAP[o.radius]) {
-    visual.push(`border-radius:${RADIUS_MAP[o.radius]}!important`);
-  }
-  if (o.align && ALIGN_MAP[o.align]) {
-    visual.push(`text-align:${ALIGN_MAP[o.align]}!important`);
-  }
-  if (o.hidden) {
-    visual.push(
-      ...(preview
-        ? ["opacity:.3!important", "outline:1px dashed #b45309!important"]
-        : ["display:none!important"]),
-    );
-  }
-
   let selector: string;
   if (groupKey === "row") {
     selector = `${root} .row:first-of-type,${root} .head,${root} .inner,${root} > section > .container > :first-child`;
@@ -87,7 +93,27 @@ export function groupStyleCss(
   }
 
   const parts: string[] = [];
+  const visual: string[] = [];
+  if (o.bgColor && SAFE_COLOR.test(o.bgColor)) {
+    visual.push(`background-color:${o.bgColor}!important`);
+  }
+  if (o.borderColor && SAFE_COLOR.test(o.borderColor)) {
+    visual.push(`border:1px solid ${o.borderColor}!important`);
+  }
+  if (o.radius && RADIUS_MAP[o.radius]) {
+    visual.push(`border-radius:${RADIUS_MAP[o.radius]}!important`);
+  }
+  if (o.hidden) {
+    visual.push(
+      ...(preview
+        ? ["opacity:.3!important", "outline:1px dashed #b45309!important"]
+        : ["display:none!important"]),
+    );
+  }
   if (visual.length) parts.push(`${selector}{${visual.join(";")}}`);
+  if (o.align && ALIGN_MAP[o.align]) {
+    parts.push(alignRules(selector, o.align));
+  }
 
   const baseCss = layoutCss(selector, o, preview);
   if (baseCss) parts.push(baseCss);
@@ -133,11 +159,31 @@ export function hasResponsive(o: ComponentStyleOverride | undefined): boolean {
   );
 }
 
+function alignRules(selector: string, align: string): string {
+  const mapped = ALIGN_MAP[align];
+  if (!mapped) return "";
+  return [
+    `${selector}{text-align:${mapped.text}!important;align-items:${mapped.flex}!important;justify-content:${mapped.flex}!important}`,
+    `${scoped(selector, " > div")},${scoped(selector, ' .row > [class*="col-"]')},${scoped(selector, " .text-right")},${scoped(selector, " .text-left")},${scoped(selector, " .text-center")},${scoped(selector, " h1")},${scoped(selector, " h2")},${scoped(selector, " h3")},${scoped(selector, " h4")},${scoped(selector, " h5")},${scoped(selector, " h6")},${scoped(selector, " p")}{text-align:${mapped.text}!important}`,
+    `${scoped(selector, " .jp-flex-col")},${scoped(selector, " .buildTogetherInfo")},${scoped(selector, " .postInfo")},${scoped(selector, " .jp-svc-why__card")}{align-items:${mapped.flex}!important;text-align:${mapped.text}!important}`,
+    `${scoped(selector, " a.generalFormBtn")},${scoped(selector, " a.jp-svc-proc__btn")},${scoped(selector, " a.jp-svc-ctaban__btn")},${scoped(selector, " .submit")}{${mapped.margin}}`,
+  ].join("");
+}
+
 function declarations(l: ComponentLayout | undefined, preview: boolean): string[] {
   if (!l) return [];
   const out: string[] = [];
-  if (typeof l.width === "string" && SIZE.test(l.width)) {
-    out.push(`width:${l.width}!important`, "box-sizing:border-box");
+  if (l.fullWidth) {
+    out.push(
+      "width:100%!important",
+      "max-width:100%!important",
+      "flex-basis:100%!important",
+      "margin-left:0!important",
+      "margin-right:0!important",
+      "box-sizing:border-box!important",
+    );
+  } else if (typeof l.width === "string" && SIZE.test(l.width)) {
+    out.push(`width:${l.width}!important`, "max-width:none!important", "box-sizing:border-box");
   }
   if (finite(l.fontSize)) {
     out.push(`font-size:${clamp(l.fontSize, 8, 200)}px!important`, "line-height:1.35!important");
@@ -175,37 +221,158 @@ function declarations(l: ComponentLayout | undefined, preview: boolean): string[
   return out;
 }
 
-/** CSS (base + tablet + mobile rules) for one component, or "" when nothing is set. */
+/**
+ * Extra descendant rules needed for frame-level layout controls (Full Width, Stack/Row/Columns,
+ * Horizontal & Vertical Content Alignment, and Bootstrap row gaps) so they work reliably across
+ * Bootstrap `.row`/`.col-*`, CSS Grids, Flexboxes, Forms, CTA strips, and Slick Sliders.
+ */
+function frameRules(selector: string, l: ComponentLayout | undefined): string {
+  if (!l) return "";
+  const out: string[] = [];
+
+  if (l.fullWidth || l.width === "100%") {
+    out.push(
+      `${scoped(selector, " .post-single-list")},${scoped(selector, " .botForm")},${scoped(selector, " .container")},${scoped(selector, " .buildTogetherInfo p")}{max-width:100%!important;width:100%!important;margin-left:0!important;margin-right:0!important}`,
+    );
+  }
+
+  if (l.layoutMode === "stack") {
+    out.push(
+      `${selector}{flex-direction:column!important;grid-template-columns:minmax(0,1fr)!important}`,
+      `${scoped(selector, " .row")}{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important}`,
+      `${scoped(selector, ' .row > [class*="col-"]')},${scoped(selector, ' > [class*="col-"]')}{flex:0 0 100%!important;max-width:100%!important;width:100%!important;margin-left:0!important;margin-right:0!important}`,
+      `${scoped(selector, " .pl-0")}{padding-left:15px!important}`,
+      `${scoped(selector, " .botForm")}{margin-left:0!important;margin-top:20px!important}`,
+      `${scoped(selector, ' [class*="__grid"]')},${scoped(selector, ' [class*="__cards"]')},${scoped(selector, ' [class*="__top"]')},${scoped(selector, " .jp-svc-benefits")},${scoped(selector, " .jp-cb-layout")}{grid-template-columns:minmax(0,1fr)!important}`,
+      `${scoped(selector, " .slick-slider")},${selector}.slick-slider{--sts:1!important}`,
+    );
+  } else if (l.layoutMode === "row") {
+    out.push(
+      `${selector}{flex-direction:row!important;flex-wrap:nowrap!important}`,
+      `${scoped(selector, " .row")}{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important}`,
+    );
+  } else if (l.layoutMode === "cols-2" || l.layoutMode === "cols-3" || l.layoutMode === "cols-4") {
+    const n = l.layoutMode === "cols-2" ? 2 : l.layoutMode === "cols-3" ? 3 : 4;
+    const pct = (100 / n).toFixed(4);
+    out.push(
+      `${selector}{grid-template-columns:repeat(${n},minmax(0,1fr))!important}`,
+      `${scoped(selector, " .row")}{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important}`,
+      `${scoped(selector, ' .row > [class*="col-"]')},${scoped(selector, ' > [class*="col-"]')}{flex:0 0 ${pct}%!important;max-width:${pct}%!important;width:${pct}%!important}`,
+      `${scoped(selector, ' [class*="__grid"]')},${scoped(selector, ' [class*="__cards"]')},${scoped(selector, " .jp-svc-benefits")},${scoped(selector, " .jp-cb-layout")}{grid-template-columns:repeat(${n},minmax(0,1fr))!important}`,
+      `${scoped(selector, " .slick-slider")},${selector}.slick-slider{--sts:${n}!important}`,
+    );
+  }
+
+  if (l.align && ALIGN_MAP[l.align]) {
+    out.push(alignRules(selector, l.align));
+  }
+
+  if (l.vAlign && VALIGN_MAP[l.vAlign]) {
+    const v = VALIGN_MAP[l.vAlign];
+    out.push(
+      `${selector},${scoped(selector, " > .row")},${scoped(selector, " .align-items-center")}{align-items:${v}!important;align-content:${v}!important}`,
+    );
+  }
+
+  if (finite(l.gap)) {
+    const g = clamp(l.gap, 0, 200);
+    out.push(`${scoped(selector, " .row")}{row-gap:${g}px!important}`);
+  }
+
+  return out.join("");
+}
+
+function breakpointBlock(
+  selector: string,
+  l: ComponentLayout | undefined,
+  preview: boolean,
+  media?: string,
+): string {
+  const decls = declarations(l, preview);
+  const extra = frameRules(selector, l);
+  const inner = `${decls.length ? `${selector}{${decls.join(";")}}` : ""}${extra}`;
+  if (!inner) return "";
+  return media ? `@media (${media}){${inner}}` : inner;
+}
+
+/** CSS (base + laptop + tablet + mobile + mobileSm rules) for one component, or "" when nothing is set. */
 export function layoutCss(
   selector: string,
   o: ComponentStyleOverride | undefined,
   preview: boolean,
 ): string {
   if (!o) return "";
-  const base = declarations(o.layout, preview);
-  const laptop = declarations(o.laptop, preview);
-  const tablet = declarations(o.tablet, preview);
-  const mobile = declarations(o.mobile, preview);
-  const mobileSm = declarations(o.mobileSm, preview);
   const parts: string[] = [];
-  if (base.length) parts.push(`${selector}{${base.join(";")}}`);
+  const base = breakpointBlock(selector, o.layout, preview);
+  if (base) parts.push(base);
   // A width has no effect on plain inline links / spans: make them behave like a button.
-  if ([o.layout, o.laptop, o.tablet, o.mobile, o.mobileSm].some((l) => l?.width)) {
+  if ([o.layout, o.laptop, o.tablet, o.mobile, o.mobileSm].some((l) => l?.width || l?.fullWidth)) {
     parts.push(`a${selector},span${selector}{display:inline-block}`);
   }
-  if (laptop.length) {
-    parts.push(`@media (max-width:${LAPTOP_MAX}px){${selector}{${laptop.join(";")}}}`);
-  }
-  if (tablet.length) {
-    parts.push(`@media (max-width:${TABLET_MAX}px){${selector}{${tablet.join(";")}}}`);
-  }
-  if (mobile.length) {
-    parts.push(`@media (max-width:${MOBILE_MAX}px){${selector}{${mobile.join(";")}}}`);
-  }
-  if (mobileSm.length) {
-    parts.push(`@media (max-width:${MOBILE_SM_MAX}px){${selector}{${mobileSm.join(";")}}}`);
-  }
+  const laptop = breakpointBlock(selector, o.laptop, preview, `max-width:${LAPTOP_MAX}px`);
+  if (laptop) parts.push(laptop);
+  const tablet = breakpointBlock(selector, o.tablet, preview, `max-width:${TABLET_MAX}px`);
+  if (tablet) parts.push(tablet);
+  const mobile = breakpointBlock(selector, o.mobile, preview, `max-width:${MOBILE_MAX}px`);
+  if (mobile) parts.push(mobile);
+  const mobileSm = breakpointBlock(selector, o.mobileSm, preview, `max-width:${MOBILE_SM_MAX}px`);
+  if (mobileSm) parts.push(mobileSm);
   return parts.join("");
+}
+
+/** Shared CSS emitter for `__section__` overrides (used identically by SSR and LivePreviewBridge). */
+export function sectionStyleCss(
+  secKey: string,
+  override: ComponentStyleOverride | undefined,
+  preview: boolean,
+): string {
+  if (!override) return "";
+  const root = `[data-jp-sec="${secKey}"]`;
+  const secSel = `${root} > section`;
+  const parts: string[] = [];
+  const css = layoutCss(secSel, override, preview);
+  if (css) parts.push(css);
+
+  const emitGap = (l: ComponentLayout | undefined, media?: string) => {
+    if (!l || !finite(l.gap)) return;
+    const g = clamp(l.gap, 0, 200);
+    const body = `${root} .jp-flex-col,${root} .row{row-gap:${g}px!important}${root} .jp-extra-slot,${root} .list{margin-top:${g}px!important}`;
+    parts.push(media ? `@media (${media}){${body}}` : body);
+  };
+  emitGap(override.layout);
+  emitGap(override.laptop, `max-width:${LAPTOP_MAX}px`);
+  emitGap(override.tablet, `max-width:${TABLET_MAX}px`);
+  emitGap(override.mobile, `max-width:${MOBILE_MAX}px`);
+  emitGap(override.mobileSm, `max-width:${MOBILE_SM_MAX}px`);
+
+  // Ensure background-image framing overrides theme responsive rules with !important.
+  const hasPos = override.imagePosX !== undefined || override.imagePosY !== undefined;
+  const hasScale = override.imageScale !== undefined && override.imageScale !== 100;
+  if (hasPos || hasScale) {
+    const bgDecls: string[] = [];
+    if (hasPos) {
+      bgDecls.push(
+        `background-position:${clamp(override.imagePosX ?? 50, 0, 100)}% ${clamp(override.imagePosY ?? 50, 0, 100)}%!important`,
+      );
+    }
+    if (hasScale && override.imageScale) {
+      bgDecls.push(`background-size:${clamp(override.imageScale, 50, 250)}%!important`);
+    }
+    parts.push(
+      `${root} > section,${root} > .bannerSlider .bannerSec,${root} > section.ctaSec .align-items-center{${bgDecls.join(";")}}`,
+    );
+  }
+
+  return parts.join("\n");
+}
+
+function hasBackgroundFraming(o: ComponentStyleOverride | undefined): boolean {
+  if (!o) return false;
+  return (
+    o.imagePosX !== undefined ||
+    o.imagePosY !== undefined ||
+    (o.imageScale !== undefined && o.imageScale !== 100)
+  );
 }
 
 /** All responsive rules of one section (empty string when no component has any). */
@@ -223,28 +390,28 @@ export function sectionResponsiveCss(
       if (css) rules.push(css);
       continue;
     }
-    if (!hasResponsive(override)) continue;
     if (objectId === "__section__") {
-      const secSel = `[data-jp-sec="${safeKey(sectionId)}"] > section`;
-      const css = layoutCss(secSel, override, preview);
+      if (!hasResponsive(override) && !hasBackgroundFraming(override)) continue;
+      const css = sectionStyleCss(safeKey(sectionId), override, preview);
       if (css) rules.push(css);
-      const emitGap = (l: ComponentLayout | undefined, media?: string) => {
-        if (!l || !finite(l.gap)) return;
-        const g = clamp(l.gap, 0, 200);
-        const root = `[data-jp-sec="${safeKey(sectionId)}"]`;
-        const body = `${root} .jp-flex-col,${root} .row{row-gap:${g}px!important}${root} .jp-extra-slot,${root} .list{margin-top:${g}px!important}`;
-        rules.push(media ? `@media (${media}){${body}}` : body);
-      };
-      emitGap(override.layout);
-      emitGap(override.laptop, `max-width:${LAPTOP_MAX}px`);
-      emitGap(override.tablet, `max-width:${TABLET_MAX}px`);
-      emitGap(override.mobile, `max-width:${MOBILE_MAX}px`);
-      emitGap(override.mobileSm, `max-width:${MOBILE_SM_MAX}px`);
       continue;
     }
+    if (!hasResponsive(override) && !hasBackgroundFraming(override)) continue;
     const selector = `[data-jp-r="${responsiveKey(sectionId, objectId)}"]`;
     const css = layoutCss(selector, override, preview);
     if (css) rules.push(css);
+    if (hasBackgroundFraming(override)) {
+      const bgDecls: string[] = [];
+      if (override.imagePosX !== undefined || override.imagePosY !== undefined) {
+        bgDecls.push(
+          `background-position:${clamp(override.imagePosX ?? 50, 0, 100)}% ${clamp(override.imagePosY ?? 50, 0, 100)}%!important`,
+        );
+      }
+      if (override.imageScale !== undefined && override.imageScale !== 100) {
+        bgDecls.push(`background-size:${clamp(override.imageScale, 50, 250)}%!important`);
+      }
+      if (bgDecls.length) rules.push(`${selector}:not(img){${bgDecls.join(";")}}`);
+    }
   }
   return rules.join("\n");
 }
@@ -258,7 +425,7 @@ export function withResponsiveKeys<T extends { id: string; componentStyles?: Com
   let changed = false;
   const next: Record<string, KeyedOverride> = {};
   for (const [objectId, override] of Object.entries(styles)) {
-    if (hasResponsive(override)) {
+    if (hasResponsive(override) || hasBackgroundFraming(override)) {
       next[objectId] = { ...override, _sk: responsiveKey(section.id, objectId) };
       changed = true;
     } else {

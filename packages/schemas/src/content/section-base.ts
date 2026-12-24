@@ -26,6 +26,10 @@ export const componentRadiusSchema = z.enum(["None", "MD", "XL", "Full"]);
 
 export const componentAlignSchema = z.enum(["Left", "Center", "Right"]);
 
+export const componentVAlignSchema = z.enum(["Top", "Middle", "Bottom"]);
+
+export const componentLayoutModeSchema = z.enum(["stack", "row", "cols-2", "cols-3", "cols-4"]);
+
 export const componentVariantSchema = z.enum(["Default", "Soft", "Solid", "Outline"]);
 
 /** A CSS length the editor can produce: a number with px, %, vw or rem (no free-form CSS). */
@@ -39,6 +43,14 @@ export const componentSize = z
  */
 export const componentLayoutSchema = z.object({
   width: componentSize.optional(),
+  /** Stretch component/frame to 100% width on this device (overrides legacy max-width bounds). */
+  fullWidth: z.boolean().optional(),
+  /** Stack columns into 1 column, keep a single row, or arrange into 2/3/4 columns on this device. */
+  layoutMode: componentLayoutModeSchema.optional(),
+  /** Per-device horizontal content & text alignment (Left | Center | Right). */
+  align: componentAlignSchema.optional(),
+  /** Per-device vertical content alignment inside flex/grid frames (Top | Middle | Bottom). */
+  vAlign: componentVAlignSchema.optional(),
   fontSize: z.number().min(8).max(200).optional(),
   /** Shift right (+) or left (-) in px, without changing the layout around it. */
   offsetX: z.number().min(-1200).max(1200).optional(),
@@ -107,6 +119,8 @@ export type ComponentTypography = z.infer<typeof componentTypographySchema>;
 export type ComponentFontWeight = z.infer<typeof componentFontWeightSchema>;
 export type ComponentRadius = z.infer<typeof componentRadiusSchema>;
 export type ComponentAlign = z.infer<typeof componentAlignSchema>;
+export type ComponentVAlign = z.infer<typeof componentVAlignSchema>;
+export type ComponentLayoutMode = z.infer<typeof componentLayoutModeSchema>;
 export type ComponentVariant = z.infer<typeof componentVariantSchema>;
 export type ComponentLayout = z.infer<typeof componentLayoutSchema>;
 export type ComponentStyleOverride = z.infer<typeof componentStyleOverrideSchema>;

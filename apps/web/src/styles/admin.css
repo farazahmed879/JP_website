@@ -8239,6 +8239,28 @@ fieldset.adm-lock:disabled {
   color: var(--adm-muted);
 }
 
+/* Live feedback bar & dirty breakpoint badge in Frame & Responsive Layout */
+.adm-ri__devbadge.is-dirty {
+  background: rgb(12 165 57 / 0.14);
+  color: var(--adm-brand-dark);
+  border-color: rgb(12 165 57 / 0.4);
+}
+
+.adm-ri__liveflash {
+  padding: 5px 10px;
+  background: rgb(12 165 57 / 0.1);
+  border-bottom: 1px solid rgb(12 165 57 / 0.24);
+  color: var(--adm-brand-dark);
+  font: 600 11px/1.3 var(--adm-font);
+  letter-spacing: 0.01em;
+}
+
+.adm-ri__bgcrop-hint {
+  margin: 0 0 6px;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
 /* ---------------------------------------------------------------------------
    Page editor on smaller screens
    - The preview toolbar sizes itself to the canvas, not the window.

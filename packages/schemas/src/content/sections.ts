@@ -8,6 +8,7 @@ import { THEME_PICTURES as T, themeImage, themeImageBy } from "./theme-pictures"
 export * from "./custom-block";
 export {
   componentAlignSchema,
+  componentLayoutModeSchema,
   componentLayoutSchema,
   componentSize,
   componentFontWeightSchema,
@@ -15,15 +16,18 @@ export {
   componentStyleOverrideSchema,
   componentStylesSchema,
   componentTypographySchema,
+  componentVAlignSchema,
   componentVariantSchema,
   safeColor,
   type ComponentAlign,
   type ComponentLayout,
+  type ComponentLayoutMode,
   type ComponentFontWeight,
   type ComponentRadius,
   type ComponentStyleOverride,
   type ComponentStylesMap,
   type ComponentTypography,
+  type ComponentVAlign,
   type ComponentVariant,
 } from "./section-base";
 

@@ -162,12 +162,86 @@
 
 .jp-cs-align-left {
   text-align: left !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
 }
+.jp-cs-align-left > div,
+.jp-cs-align-left .row > [class*="col-"],
+.jp-cs-align-left .text-right,
+.jp-cs-align-left .text-center,
+.jp-cs-align-left h1,
+.jp-cs-align-left h2,
+.jp-cs-align-left h3,
+.jp-cs-align-left h4,
+.jp-cs-align-left h5,
+.jp-cs-align-left h6,
+.jp-cs-align-left p {
+  text-align: left !important;
+}
+.jp-cs-align-left a.generalFormBtn,
+.jp-cs-align-left .submit {
+  margin-left: 0 !important;
+  margin-right: auto !important;
+}
+
 .jp-cs-align-center {
   text-align: center !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
+.jp-cs-align-center > div,
+.jp-cs-align-center .row > [class*="col-"],
+.jp-cs-align-center .text-right,
+.jp-cs-align-center .text-left,
+.jp-cs-align-center h1,
+.jp-cs-align-center h2,
+.jp-cs-align-center h3,
+.jp-cs-align-center h4,
+.jp-cs-align-center h5,
+.jp-cs-align-center h6,
+.jp-cs-align-center p {
+  text-align: center !important;
+}
+.jp-cs-align-center a.generalFormBtn,
+.jp-cs-align-center .submit {
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
 .jp-cs-align-right {
   text-align: right !important;
+  align-items: flex-end !important;
+  justify-content: flex-end !important;
+}
+.jp-cs-align-right > div,
+.jp-cs-align-right .row > [class*="col-"],
+.jp-cs-align-right .text-left,
+.jp-cs-align-right .text-center,
+.jp-cs-align-right h1,
+.jp-cs-align-right h2,
+.jp-cs-align-right h3,
+.jp-cs-align-right h4,
+.jp-cs-align-right h5,
+.jp-cs-align-right h6,
+.jp-cs-align-right p {
+  text-align: right !important;
+}
+.jp-cs-align-right a.generalFormBtn,
+.jp-cs-align-right .submit {
+  margin-left: auto !important;
+  margin-right: 0 !important;
+}
+
+/* Tablet Case Studies: fill available slide width instead of clamping cards to 430px */
+@media (max-width: 1024px) {
+  .postListSec .post-single-list {
+    max-width: 100%;
+    width: 100%;
+  }
+  .postListSec .postImgArea img {
+    width: 100%;
+    object-fit: cover;
+  }
 }
 
 .jp-cs-var-soft {

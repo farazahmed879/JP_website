@@ -4,14 +4,16 @@ import type {
   ComponentAlign,
   ComponentFontWeight,
   ComponentLayout,
+  ComponentLayoutMode,
   ComponentRadius,
   ComponentStyleOverride,
   ComponentTypography,
+  ComponentVAlign,
   ComponentVariant,
   CustomBlockItem,
   ImageAsset,
 } from "@jp/schemas";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { isGroupObjectId } from "@/components/sections/responsiveCss";
 import { isLucideSrc, LucideIconView } from "@/components/ui/LucideIcon";
 import { cx } from "@/lib/cx";
@@ -693,39 +695,297 @@ function WidthRow({
   );
 }
 
+const LAYOUT_MODE_OPTIONS: readonly {
+  value: ComponentLayoutMode | "auto";
+  label: string;
+  title: string;
+}[] = [
+  { value: "auto", label: "Auto", title: "Theme default layout" },
+  { value: "stack", label: "1 Col", title: "Stack columns/items into 1 column on this device" },
+  { value: "row", label: "Row", title: "Place items side-by-side in a single row" },
+  { value: "cols-2", label: "2 Col", title: "Arrange into 2 equal columns on this device" },
+  { value: "cols-3", label: "3 Col", title: "Arrange into 3 equal columns on this device" },
+];
+
+const VALIGN_OPTIONS: readonly { value: ComponentVAlign; label: string }[] = [
+  { value: "Top", label: "Top" },
+  { value: "Middle", label: "Middle" },
+  { value: "Bottom", label: "Bottom" },
+];
+
 /**
- * Size & position of the selected component for the device class that is previewed in the canvas.
- * Saved per device (desktop / tablet / mobile) and turned into media-query CSS on the live site.
+ * Size, frame layout, alignment & position of the selected section/group/component for the active
+ * preview breakpoint. Saved per device (desktop / laptop / tablet / mobile / small phone) and
+ * emitted as real media-query CSS on both Live Preview and the live website.
  */
 function SizePositionPanel({
   device,
   value,
   computed,
+  showFrameLayout = true,
   onChange,
 }: {
   device: ResponsiveBreakpoint;
   value: ComponentStyleOverride;
   computed?: ComputedMetrics | null;
+  showFrameLayout?: boolean;
   onChange: (next: ComponentStyleOverride, coalesce?: boolean) => void;
 }) {
   const key = LAYOUT_KEY[device];
   const layout: ComponentLayout = value[key] ?? {};
-  const patch = (partial: Partial<ComponentLayout>) =>
-    onChange({ ...value, [key]: { ...layout, ...partial } }, true);
+  const [pulse, setPulse] = useState<string | null>(null);
+  const pulseTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (pulseTimer.current !== null) window.clearTimeout(pulseTimer.current);
+    };
+  }, []);
+
+  const flash = (msg: string) => {
+    setPulse(msg);
+    if (pulseTimer.current !== null) window.clearTimeout(pulseTimer.current);
+    pulseTimer.current = window.setTimeout(() => setPulse(null), 1600);
+  };
+
+  const patch = (partial: Partial<ComponentLayout>, feedback?: string) => {
+    const nextLayout: ComponentLayout = { ...layout, ...partial };
+    onChange({ ...value, [key]: nextLayout }, true);
+    flash(feedback ?? `Updated ${BREAKPOINT_LABELS[device]}`);
+  };
+
   const dirtyHere = layoutHasValues(value[key]);
+  const widthMode: "auto" | "full" | "custom" = layout.fullWidth
+    ? "full"
+    : layout.width
+      ? "custom"
+      : "auto";
 
   return (
-    <section className="adm-ri__card" aria-label="Size and position">
+    <section className="adm-ri__card" aria-label="Frame layout, size and position">
       <div className="adm-ri__cardhead">
-        <span className="adm-ri__cardtitle">Size &amp; Position</span>
-        <span className="adm-ri__devbadge">{BREAKPOINT_LABELS[device]}</span>
+        <span className="adm-ri__cardtitle">Frame &amp; Responsive Layout</span>
+        <span className={cx("adm-ri__devbadge", dirtyHere && "is-dirty")}>
+          {BREAKPOINT_LABELS[device]}
+        </span>
       </div>
+      {pulse && (
+        <div className="adm-ri__liveflash" role="status" aria-live="polite">
+          ✓ {pulse}
+        </div>
+      )}
       <div className="adm-ri__cardbody">
+        {/* Per-device Frame Layout / Columns (Auto | 1 Col Stack | Row | 2 Col | 3 Col) */}
+        {showFrameLayout && (
+          <div className="adm-ri__ctrl">
+            <div className="adm-ri__ctrlhead">
+              <span className="adm-ri__ctrllabel">Columns / Layout</span>
+              {layout.layoutMode && (
+                <button
+                  type="button"
+                  className="adm-ri__clearbtn"
+                  onClick={() => patch({ layoutMode: undefined }, "Reset layout to Auto")}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            <div className="adm-ri__segrow adm-ri__segrow--5">
+              {LAYOUT_MODE_OPTIONS.map((opt) => {
+                const active = (layout.layoutMode ?? "auto") === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    title={opt.title}
+                    aria-pressed={active}
+                    className={cx("adm-ri__segbtn", active && "is-active")}
+                    onClick={() =>
+                      patch(
+                        { layoutMode: opt.value === "auto" ? undefined : opt.value },
+                        `${opt.label} applied on ${BREAKPOINT_LABELS[device]}`,
+                      )
+                    }
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Per-device Width Mode (Auto | Full 100% | Custom) + exact length input */}
+        <div className="adm-ri__ctrl">
+          <div className="adm-ri__ctrlhead">
+            <span className="adm-ri__ctrllabel">Frame Width</span>
+            {(layout.fullWidth || layout.width) && (
+              <button
+                type="button"
+                className="adm-ri__clearbtn"
+                onClick={() =>
+                  patch({ fullWidth: undefined, width: undefined }, "Width reset to Auto")
+                }
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <div className="adm-ri__segrow adm-ri__segrow--3">
+            <button
+              type="button"
+              aria-pressed={widthMode === "auto"}
+              className={cx("adm-ri__segbtn", widthMode === "auto" && "is-active")}
+              onClick={() =>
+                patch(
+                  { fullWidth: undefined, width: undefined },
+                  `Auto width on ${BREAKPOINT_LABELS[device]}`,
+                )
+              }
+            >
+              Auto
+            </button>
+            <button
+              type="button"
+              aria-pressed={widthMode === "full"}
+              className={cx("adm-ri__segbtn", widthMode === "full" && "is-active")}
+              title="Stretch full width (100%) on this device"
+              onClick={() =>
+                patch(
+                  { fullWidth: true, width: "100%" },
+                  `Full width (100%) on ${BREAKPOINT_LABELS[device]}`,
+                )
+              }
+            >
+              Full (100%)
+            </button>
+            <button
+              type="button"
+              aria-pressed={widthMode === "custom"}
+              className={cx("adm-ri__segbtn", widthMode === "custom" && "is-active")}
+              onClick={() =>
+                patch(
+                  {
+                    fullWidth: undefined,
+                    width:
+                      layout.width && layout.width !== "100%"
+                        ? layout.width
+                        : computed?.width
+                          ? `${computed.width}px`
+                          : "100%",
+                  },
+                  `Custom width on ${BREAKPOINT_LABELS[device]}`,
+                )
+              }
+            >
+              Custom
+            </button>
+          </div>
+        </div>
+
         <WidthRow
-          value={layout.width}
+          value={layout.fullWidth ? "100%" : layout.width}
           computedPx={computed?.width}
-          onChange={(width) => patch({ width })}
+          onChange={(width) =>
+            patch(
+              {
+                width,
+                fullWidth: width === "100%" ? true : undefined,
+              },
+              width
+                ? `Width ${width} on ${BREAKPOINT_LABELS[device]}`
+                : `Auto width on ${BREAKPOINT_LABELS[device]}`,
+            )
+          }
         />
+
+        {/* Per-device Content Alignment (Horizontal: Left | Center | Right) */}
+        <div className="adm-ri__ctrl">
+          <div className="adm-ri__ctrlhead">
+            <span className="adm-ri__ctrllabel">Content Align</span>
+            {layout.align && (
+              <button
+                type="button"
+                className="adm-ri__clearbtn"
+                onClick={() => patch({ align: undefined }, "Alignment reset to theme")}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <div className="adm-ri__segrow adm-ri__segrow--3">
+            {ALIGN_OPTIONS.map((opt) => {
+              const active = layout.align === opt.value;
+              const iconKind =
+                opt.value === "Left"
+                  ? "alignLeft"
+                  : opt.value === "Center"
+                    ? "alignCenter"
+                    : "alignRight";
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={active}
+                  className={cx("adm-ri__segbtn", active && "is-active")}
+                  onClick={() =>
+                    patch(
+                      { align: active ? undefined : opt.value },
+                      active
+                        ? `Alignment reset on ${BREAKPOINT_LABELS[device]}`
+                        : `Aligned ${opt.label} on ${BREAKPOINT_LABELS[device]}`,
+                    )
+                  }
+                >
+                  <InspectorGlyph kind={iconKind} />
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Per-device Vertical Alignment (Top | Middle | Bottom) for frames/containers */}
+        {showFrameLayout && (
+          <div className="adm-ri__ctrl">
+            <div className="adm-ri__ctrlhead">
+              <span className="adm-ri__ctrllabel">Vertical Align</span>
+              {layout.vAlign && (
+                <button
+                  type="button"
+                  className="adm-ri__clearbtn"
+                  onClick={() => patch({ vAlign: undefined }, "Vertical align reset")}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            <div className="adm-ri__segrow adm-ri__segrow--3">
+              {VALIGN_OPTIONS.map((opt) => {
+                const active = layout.vAlign === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={active}
+                    className={cx("adm-ri__segbtn", active && "is-active")}
+                    onClick={() =>
+                      patch(
+                        { vAlign: active ? undefined : opt.value },
+                        active
+                          ? `Vertical align reset on ${BREAKPOINT_LABELS[device]}`
+                          : `Aligned ${opt.label} on ${BREAKPOINT_LABELS[device]}`,
+                      )
+                    }
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <NumberRow
           label="Font size"
           value={layout.fontSize}
@@ -798,7 +1058,14 @@ function SizePositionPanel({
           <input
             type="checkbox"
             checked={!!layout.hidden}
-            onChange={(e) => patch({ hidden: e.target.checked || undefined })}
+            onChange={(e) =>
+              patch(
+                { hidden: e.target.checked || undefined },
+                e.target.checked
+                  ? `Hidden on ${BREAKPOINT_LABELS[device]}`
+                  : `Shown on ${BREAKPOINT_LABELS[device]}`,
+              )
+            }
           />{" "}
           Hide on {BREAKPOINT_LABELS[device].toLowerCase()} only
         </label>
@@ -807,10 +1074,13 @@ function SizePositionPanel({
           <button
             type="button"
             className="adm-ri__resetfull"
-            onClick={() => onChange({ ...value, [key]: undefined })}
+            onClick={() => {
+              onChange({ ...value, [key]: undefined });
+              flash(`Reset ${BREAKPOINT_LABELS[device]} overrides`);
+            }}
           >
             <InspectorGlyph kind="reset" />
-            <span>Reset {BREAKPOINT_LABELS[device]} size &amp; position</span>
+            <span>Reset {BREAKPOINT_LABELS[device]} layout &amp; spacing</span>
           </button>
         )}
       </div>
@@ -2223,6 +2493,18 @@ export function RightInspector({
                 section.type === "serviceExecutionModels" &&
                 renderServiceExecutionModelsManager()}
 
+              <SizePositionPanel
+                device={device}
+                value={getComponentStyle(section, focusedLayer.objectId)}
+                computed={computedMetrics}
+                showFrameLayout={
+                  isGroupFocused || focusedLayer.tag === "CARD" || focusedLayer.tag === "FORM"
+                }
+                onChange={(nextStyle, coalesce) =>
+                  onUpdateComponentStyle(focusedLayer.objectId, nextStyle, coalesce)
+                }
+              />
+
               {/* Image Box Fit, Scale/Position Framing, Shadow & Opacity for ANY IMG or background-image layer */}
               {(focusedLayer.tag === "IMG" ||
                 (section.type === "cta" && focusedLayer.objectId === "banner") ||
@@ -2238,10 +2520,16 @@ export function RightInspector({
                     <section className="adm-ri__card" aria-label="Image Box and Framing">
                       <div className="adm-ri__cardhead">
                         <span className="adm-ri__cardtitle">
-                          {isBgLayer ? "Background Image Framing" : "Image Box & Framing"}
+                          {isBgLayer ? "Background Photo Zoom & Crop" : "Image Box & Framing"}
                         </span>
                       </div>
                       <div className="adm-ri__cardbody">
+                        {isBgLayer && (
+                          <p className="adm-hint adm-ri__bgcrop-hint">
+                            Adjusts the background photo crop only. Use{" "}
+                            <strong>Content Align</strong> above to align text &amp; buttons.
+                          </p>
+                        )}
                         <ImageFrameControl
                           value={{
                             imageScale: st.imageScale,
@@ -2411,15 +2699,6 @@ export function RightInspector({
                   );
                 })()}
 
-              <SizePositionPanel
-                device={device}
-                value={getComponentStyle(section, focusedLayer.objectId)}
-                computed={computedMetrics}
-                onChange={(nextStyle, coalesce) =>
-                  onUpdateComponentStyle(focusedLayer.objectId, nextStyle, coalesce)
-                }
-              />
-
               <ComponentStylePanel
                 tag={focusedLayer.tag}
                 value={getComponentStyle(section, focusedLayer.objectId)}
@@ -2479,11 +2758,15 @@ export function RightInspector({
                 (() => {
                   const secStyle = getComponentStyle(section, "__section__");
                   return (
-                    <section className="adm-ri__card" aria-label="Background Image Framing">
+                    <section className="adm-ri__card" aria-label="Background Photo Zoom and Crop">
                       <div className="adm-ri__cardhead">
-                        <span className="adm-ri__cardtitle">Background Image Framing</span>
+                        <span className="adm-ri__cardtitle">Background Photo Zoom &amp; Crop</span>
                       </div>
                       <div className="adm-ri__cardbody">
+                        <p className="adm-hint adm-ri__bgcrop-hint">
+                          Adjusts the background photo crop only. Use <strong>Content Align</strong>{" "}
+                          above to align text &amp; buttons.
+                        </p>
                         <ImageFrameControl
                           value={{
                             imageScale: secStyle.imageScale,

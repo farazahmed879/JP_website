@@ -8,6 +8,7 @@ import {
   isGroupObjectId,
   layoutCss,
   safeKey,
+  sectionStyleCss,
 } from "@/components/sections/responsiveCss";
 
 /**
@@ -380,10 +381,14 @@ function applyStylePatch(el: HTMLElement, override: ComponentStyleOverride) {
     const hasPos = override.imagePosX !== undefined || override.imagePosY !== undefined;
     const hasScale = override.imageScale !== undefined && override.imageScale !== 100;
     if (hasPos) {
-      el.style.backgroundPosition = `${override.imagePosX ?? 50}% ${override.imagePosY ?? 50}%`;
+      el.style.setProperty(
+        "background-position",
+        `${override.imagePosX ?? 50}% ${override.imagePosY ?? 50}%`,
+        "important",
+      );
     }
     if (hasScale && override.imageScale) {
-      el.style.backgroundSize = `${override.imageScale}%`;
+      el.style.setProperty("background-size", `${override.imageScale}%`, "important");
     }
   }
   if (st["--jp-cs-color"]) el.style.setProperty("--jp-cs-color", String(st["--jp-cs-color"]));
@@ -669,44 +674,42 @@ export function LivePreviewBridge() {
           const secKey = wrap?.getAttribute("data-jp-sec");
           if (wrap instanceof HTMLElement && secKey) {
             const key = `${e.data.index}____section__`;
-            const baseCss = layoutCss(`[data-jp-sec="${secKey}"] > section`, e.data.style, true);
-            const gapRules: string[] = [];
-            const addGap = (g: number | undefined, media?: string) => {
-              if (typeof g !== "number" || !Number.isFinite(g)) return;
-              const body = `[data-jp-sec="${secKey}"] .jp-flex-col,[data-jp-sec="${secKey}"] .row{row-gap:${g}px!important}[data-jp-sec="${secKey}"] .jp-extra-slot,[data-jp-sec="${secKey}"] .list{margin-top:${g}px!important}`;
-              gapRules.push(media ? `@media (${media}){${body}}` : body);
-            };
-            addGap(e.data.style.layout?.gap);
-            addGap(e.data.style.laptop?.gap, "max-width:1280px");
-            addGap(e.data.style.tablet?.gap, "max-width:1024px");
-            addGap(e.data.style.mobile?.gap, "max-width:767px");
-            addGap(e.data.style.mobileSm?.gap, "max-width:380px");
-            const combined = [baseCss, ...gapRules].filter(Boolean).join("\n");
+            const combined = sectionStyleCss(secKey, e.data.style, true);
             if (combined) liveRules.set(key, combined);
             else liveRules.delete(key);
             liveStyle.textContent = [...liveRules.values()].join("\n");
-            // Live-patch background-image framing (scale & focal position) on background sections.
+            // Live-patch background-image framing (scale & focal position) on background sections,
+            // including sections using CSS theme backgrounds (e.g. cta-bg.png, hero, joinTeam).
             const bgTargets = wrap.querySelectorAll<HTMLElement>(
-              ":scope > section, :scope > .bannerSlider .bannerSec, :scope > section .row",
+              ":scope > section, :scope > .bannerSlider .bannerSec, :scope > section .align-items-center",
             );
             const hasBgPos =
               e.data.style.imagePosX !== undefined || e.data.style.imagePosY !== undefined;
             const hasBgScale =
               e.data.style.imageScale !== undefined && e.data.style.imageScale !== 100;
             for (const t of bgTargets) {
-              if (!t.style.backgroundImage && !t.classList.contains("bannerSec")) continue;
+              const hasBgImg =
+                Boolean(t.style.backgroundImage) ||
+                t.classList.contains("bannerSec") ||
+                window.getComputedStyle(t).backgroundImage !== "none";
+              if (!hasBgImg) continue;
               if (hasBgPos) {
-                t.style.backgroundPosition = `${e.data.style.imagePosX ?? 50}% ${e.data.style.imagePosY ?? 50}%`;
+                t.style.setProperty(
+                  "background-position",
+                  `${e.data.style.imagePosX ?? 50}% ${e.data.style.imagePosY ?? 50}%`,
+                  "important",
+                );
               } else {
                 t.style.removeProperty("background-position");
               }
               if (hasBgScale && e.data.style.imageScale) {
-                t.style.backgroundSize = `${e.data.style.imageScale}%`;
+                t.style.setProperty("background-size", `${e.data.style.imageScale}%`, "important");
               } else {
                 t.style.removeProperty("background-size");
               }
             }
             scheduleRedraw();
+            window.setTimeout(redraw, 60);
           }
           return;
         }
@@ -720,6 +723,7 @@ export function LivePreviewBridge() {
             else liveRules.delete(key);
             liveStyle.textContent = [...liveRules.values()].join("\n");
             scheduleRedraw();
+            window.setTimeout(redraw, 60);
           }
           return;
         }
@@ -727,6 +731,7 @@ export function LivePreviewBridge() {
         for (const el of targets) applyStylePatch(el, e.data.style);
         patchLayout(targets, e.data.index, e.data.objectId, e.data.style);
         scheduleRedraw();
+        window.setTimeout(redraw, 60);
         return;
       }
 
