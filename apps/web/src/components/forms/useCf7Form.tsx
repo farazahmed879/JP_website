@@ -3,6 +3,7 @@
 import { HONEYPOT_FIELD, REQUIRED_MESSAGE } from "@jp/schemas";
 import { useRef, useState, type FocusEvent, type FormEvent, type ReactNode } from "react";
 import type { z } from "zod";
+import { getSubmissionAttribution, pushLeadDataLayerEvent } from "@/lib/attribution";
 
 /** Form states, named like Contact Form 7's form classes (the theme CSS may target them). */
 export type FormStatus = "init" | "submitting" | "invalid" | "sent" | "failed";
@@ -65,14 +66,19 @@ export function useCf7Form(schema: z.ZodType, { endpoint, multipart, extraValida
     }
 
     setStatus("submitting");
+    const attribution = multipart ? undefined : getSubmissionAttribution();
     try {
       const res = await fetch(endpoint, {
         method: "POST",
         ...(multipart
           ? { body: data }
-          : { body: JSON.stringify(values), headers: { "Content-Type": "application/json" } }),
+          : {
+              body: JSON.stringify(attribution ? { ...values, attribution } : values),
+              headers: { "Content-Type": "application/json" },
+            }),
       });
       if (res.ok) {
+        if (!multipart) pushLeadDataLayerEvent(attribution);
         form.reset();
         attempted.current = false;
         edited.current.clear();

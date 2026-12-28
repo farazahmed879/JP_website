@@ -134,6 +134,162 @@ const oneOf = <const T extends readonly [string, ...string[]]>(options: T) =>
 export const HONEYPOT_FIELD = "website";
 const honeypot = { [HONEYPOT_FIELD]: z.string().max(0).optional() };
 
+const optionalAttr = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => (v ? v : undefined))
+    .optional();
+
+/** First-party marketing attribution attached to public lead submissions. */
+export const leadAttributionSchema = z.object({
+  utmSource: optionalAttr(150),
+  utmMedium: optionalAttr(150),
+  utmCampaign: optionalAttr(200),
+  utmTerm: optionalAttr(200),
+  utmContent: optionalAttr(200),
+  referrer: optionalAttr(500),
+  firstLandingPage: optionalAttr(300),
+  conversionPage: optionalAttr(300),
+});
+
+export type LeadAttribution = z.infer<typeof leadAttributionSchema>;
+
+export type LeadAttributionLike = {
+  [K in keyof LeadAttribution]?: string | null | undefined;
+} & {
+  sourceLabel?: string | null | undefined;
+};
+
+const KNOWN_SOURCES: Record<string, string> = {
+  google: "Google",
+  bing: "Bing",
+  yahoo: "Yahoo",
+  duckduckgo: "DuckDuckGo",
+  ecosia: "Ecosia",
+  yandex: "Yandex",
+  linkedin: "LinkedIn",
+  facebook: "Facebook",
+  fb: "Facebook",
+  instagram: "Instagram",
+  ig: "Instagram",
+  twitter: "X / Twitter",
+  x: "X / Twitter",
+  youtube: "YouTube",
+  yt: "YouTube",
+  reddit: "Reddit",
+  newsletter: "Newsletter",
+  email: "Email",
+  direct: "Direct",
+};
+
+const SEARCH_SOURCES = new Set(["google", "bing", "yahoo", "duckduckgo", "ecosia", "yandex"]);
+
+function referrerHostname(referrer: string): string | null {
+  const stripped = referrer
+    .trim()
+    .replace(/^[a-z][a-z0-9+.-]*:\/\//i, "")
+    .replace(/^\/\//, "");
+  const authority = stripped.split(/[/?#]/, 1)[0] ?? "";
+  const hostPort = authority.includes("@")
+    ? authority.slice(authority.lastIndexOf("@") + 1)
+    : authority;
+  const host = hostPort
+    .replace(/:\d+$/, "")
+    .toLowerCase()
+    .replace(/^www\./, "");
+  return host && /^[a-z0-9.-]+$/.test(host) ? host : null;
+}
+
+/**
+ * Derive a human-readable acquisition source label from UTM parameters or document referrer.
+ * Shared between the API (stored on new leads + filter queries) and Admin UI badges.
+ */
+export function getLeadSourceLabel(attribution?: LeadAttributionLike | null): string {
+  if (!attribution) return "Direct";
+  const rawSource = attribution.utmSource?.trim();
+  const rawMedium = attribution.utmMedium?.trim().toLowerCase() ?? "";
+
+  if (rawSource) {
+    const lower = rawSource.toLowerCase();
+    const friendly = KNOWN_SOURCES[lower] ?? rawSource;
+    if (SEARCH_SOURCES.has(lower)) {
+      if (rawMedium === "organic") return `Organic / ${friendly}`;
+      if (/^(cpc|ppc|paid|sem|ads?)/.test(rawMedium)) return `Paid / ${friendly}`;
+    }
+    return friendly;
+  }
+
+  const rawRef = attribution.referrer?.trim();
+  if (rawRef) {
+    const host = referrerHostname(rawRef);
+    if (host) {
+      if (host === "google.com" || host.startsWith("google.") || host.endsWith(".google.com")) {
+        return "Organic / Google";
+      }
+      if (host === "bing.com" || host.endsWith(".bing.com")) return "Organic / Bing";
+      if (host === "duckduckgo.com" || host.endsWith(".duckduckgo.com")) {
+        return "Organic / DuckDuckGo";
+      }
+      if (host === "yahoo.com" || host.endsWith(".yahoo.com")) return "Organic / Yahoo";
+      if (host === "ecosia.org" || host.endsWith(".ecosia.org")) return "Organic / Ecosia";
+      if (host === "yandex.com" || host === "yandex.ru" || host.startsWith("yandex.")) {
+        return "Organic / Yandex";
+      }
+      if (host === "linkedin.com" || host.endsWith(".linkedin.com") || host === "lnkd.in") {
+        return "LinkedIn";
+      }
+      if (
+        host === "facebook.com" ||
+        host.endsWith(".facebook.com") ||
+        host === "fb.com" ||
+        host === "fb.me"
+      ) {
+        return "Facebook";
+      }
+      if (host === "instagram.com" || host.endsWith(".instagram.com")) return "Instagram";
+      if (
+        host === "t.co" ||
+        host === "twitter.com" ||
+        host.endsWith(".twitter.com") ||
+        host === "x.com"
+      ) {
+        return "X / Twitter";
+      }
+      if (host === "youtube.com" || host.endsWith(".youtube.com") || host === "youtu.be") {
+        return "YouTube";
+      }
+      if (host === "reddit.com" || host.endsWith(".reddit.com")) return "Reddit";
+      return `Referral / ${host}`;
+    }
+  }
+
+  return "Direct";
+}
+
+/** Strip empty strings and return undefined when no attribution fields are populated. */
+export function normalizeLeadAttribution(
+  attribution?: LeadAttributionLike | null,
+): LeadAttribution | undefined {
+  if (!attribution) return undefined;
+  const clean = (v?: string | null) => {
+    const trimmed = v?.trim();
+    return trimmed ? trimmed : undefined;
+  };
+  const out: LeadAttribution = {
+    utmSource: clean(attribution.utmSource),
+    utmMedium: clean(attribution.utmMedium),
+    utmCampaign: clean(attribution.utmCampaign),
+    utmTerm: clean(attribution.utmTerm),
+    utmContent: clean(attribution.utmContent),
+    referrer: clean(attribution.referrer),
+    firstLandingPage: clean(attribution.firstLandingPage),
+    conversionPage: clean(attribution.conversionPage),
+  };
+  return Object.values(out).some(Boolean) ? out : undefined;
+}
+
 /** "Partner With Us For Your Next Big Move" (project enquiry; home block + "Get In Touch" popup). */
 export const contactLeadSchema = z.object({
   fullName,
@@ -141,6 +297,7 @@ export const contactLeadSchema = z.object({
   email,
   phone,
   message,
+  attribution: leadAttributionSchema.optional(),
   ...honeypot,
 });
 
@@ -156,6 +313,7 @@ export const partnerLeadSchema = z.object({
   companyName,
   email,
   phone,
+  attribution: leadAttributionSchema.optional(),
   ...honeypot,
 });
 

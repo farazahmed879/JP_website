@@ -1,7 +1,8 @@
 "use client";
 
+import { getLeadSourceLabel, type LeadAttribution } from "@jp/schemas";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { api, apiRaw, errorMessage, useApi } from "../api";
 import {
   Badge,
@@ -19,6 +20,7 @@ import {
 } from "../ui";
 
 type Status = "new" | "read" | "archived";
+type StoredAttribution = LeadAttribution & { sourceLabel?: string };
 type Base = {
   _id: string;
   fullName: string;
@@ -29,7 +31,12 @@ type Base = {
   createdAt: string;
   meta?: { ip?: string; userAgent?: string; page?: string };
 };
-type Lead = Base & { kind: "contact" | "partner"; companyName?: string; message?: string };
+type Lead = Base & {
+  kind: "contact" | "partner";
+  companyName?: string;
+  message?: string;
+  attribution?: StoredAttribution;
+};
 type Career = Base & {
   location: string;
   expertise: string;
@@ -41,6 +48,30 @@ type Entry = Lead | Career;
 
 const LIMIT = 25;
 const STATUS_TONE = { new: "blue", read: "neutral", archived: "neutral" } as const;
+const DEFAULT_SOURCES = ["Direct", "Organic / Google", "LinkedIn"];
+
+function leadSource(lead: Lead): string {
+  return lead.attribution?.sourceLabel?.trim() || getLeadSourceLabel(lead.attribution);
+}
+
+function sourceTone(label: string): "neutral" | "green" | "amber" | "blue" {
+  if (label === "Direct") return "neutral";
+  if (label.startsWith("Organic /")) return "green";
+  if (label.startsWith("Paid /")) return "amber";
+  return "blue";
+}
+
+function leadConversionPage(lead: Lead): string | null {
+  const direct = lead.attribution?.conversionPage?.trim();
+  if (direct) return direct;
+  const fallback = lead.meta?.page?.trim();
+  if (!fallback) return null;
+  try {
+    return new URL(fallback).pathname || "/";
+  } catch {
+    return fallback.startsWith("/") ? fallback : null;
+  }
+}
 
 /** Enquiries (kind = "leads") or job applications (kind = "careers"). */
 export function Inbox({ kind }: { kind: "leads" | "careers" }) {
@@ -50,6 +81,7 @@ export function Inbox({ kind }: { kind: "leads" | "careers" }) {
   const params = useSearchParams();
   const status = (params.get("status") as Status | null) ?? "";
   const type = params.get("kind") ?? "";
+  const source = params.get("source") ?? "";
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<Entry | null>(null);
   const [note, setNote] = useState("");
@@ -57,9 +89,26 @@ export function Inbox({ kind }: { kind: "leads" | "careers" }) {
   const query = new URLSearchParams({ page: String(page), limit: String(LIMIT) });
   if (status) query.set("status", status);
   if (type && kind === "leads") query.set("kind", type);
-  const { data, error, reload } = useApi<{ items: Entry[]; total: number; unread: number }>(
-    `/admin/${kind}?${query}`,
-  );
+  if (source && kind === "leads") query.set("source", source);
+  const { data, error, reload } = useApi<{
+    items: Entry[];
+    total: number;
+    unread: number;
+    sources?: string[];
+  }>(`/admin/${kind}?${query}`);
+
+  const sourceOptions = useMemo(() => {
+    const set = new Set<string>(DEFAULT_SOURCES);
+    for (const s of data?.sources ?? []) {
+      if (s.trim()) set.add(s.trim());
+    }
+    if (source.trim()) set.add(source.trim());
+    return [...set].sort((a, b) => {
+      if (a === "Direct") return -1;
+      if (b === "Direct") return 1;
+      return a.localeCompare(b);
+    });
+  }, [data?.sources, source]);
 
   const setFilter = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -169,16 +218,31 @@ export function Inbox({ kind }: { kind: "leads" | "careers" }) {
           ))}
         </div>
         {kind === "leads" && (
-          <select
-            className="adm-input adm-input--auto"
-            value={type}
-            onChange={(e) => setFilter("kind", e.target.value)}
-            aria-label="Form"
-          >
-            <option value="">All forms</option>
-            <option value="contact">Contact form</option>
-            <option value="partner">Become a partner</option>
-          </select>
+          <div className="adm-filters__controls">
+            <select
+              className="adm-input adm-input--auto"
+              value={type}
+              onChange={(e) => setFilter("kind", e.target.value)}
+              aria-label="Form"
+            >
+              <option value="">All forms</option>
+              <option value="contact">Contact form</option>
+              <option value="partner">Become a partner</option>
+            </select>
+            <select
+              className="adm-input adm-input--auto"
+              value={source}
+              onChange={(e) => setFilter("source", e.target.value)}
+              aria-label="Acquisition source"
+            >
+              <option value="">All sources</option>
+              {sourceOptions.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </div>
         )}
       </div>
 
@@ -188,43 +252,61 @@ export function Inbox({ kind }: { kind: "leads" | "careers" }) {
       ) : data.items.length === 0 ? (
         <Empty>Nothing here.</Empty>
       ) : (
-        <div className="adm-card adm-card--flush">
+        <div className="adm-card adm-card--flush adm-mkt-tablewrap">
           <table className="adm-table adm-table--rows adm-table--click">
             <thead>
               <tr>
                 <th>Name</th>
                 <th>{kind === "leads" ? "Form" : "Expertise"}</th>
+                {kind === "leads" && <th>Source &amp; Page</th>}
                 <th>Email</th>
                 <th>Received</th>
                 <th>Status</th>
               </tr>
             </thead>
             <tbody>
-              {data.items.map((e) => (
-                <tr
-                  key={e._id}
-                  className={e.status === "new" ? "is-unread" : undefined}
-                  onClick={() => view(e)}
-                >
-                  <td>
-                    <button type="button" className="adm-rowlink" onClick={() => view(e)}>
-                      {e.fullName}
-                    </button>
-                  </td>
-                  <td>
-                    {"kind" in e
-                      ? e.kind === "partner"
-                        ? "Become a partner"
-                        : "Contact"
-                      : (e as Career).expertise}
-                  </td>
-                  <td className="adm-muted">{e.email}</td>
-                  <td className="adm-nowrap adm-muted">{formatDate(e.createdAt)}</td>
-                  <td>
-                    <Badge tone={STATUS_TONE[e.status]}>{e.status}</Badge>
-                  </td>
-                </tr>
-              ))}
+              {data.items.map((e) => {
+                const isLead = "kind" in e;
+                const src = isLead ? leadSource(e) : null;
+                const convPage = isLead ? leadConversionPage(e) : null;
+                return (
+                  <tr
+                    key={e._id}
+                    className={e.status === "new" ? "is-unread" : undefined}
+                    onClick={() => view(e)}
+                  >
+                    <td>
+                      <button type="button" className="adm-rowlink" onClick={() => view(e)}>
+                        {e.fullName}
+                      </button>
+                    </td>
+                    <td>
+                      {isLead
+                        ? e.kind === "partner"
+                          ? "Become a partner"
+                          : "Contact"
+                        : (e as Career).expertise}
+                    </td>
+                    {kind === "leads" && (
+                      <td>
+                        <div className="adm-attr-badges">
+                          {src && <Badge tone={sourceTone(src)}>{src}</Badge>}
+                          {convPage && (
+                            <span className="adm-attr-page" title={`Converted on ${convPage}`}>
+                              {convPage}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                    )}
+                    <td className="adm-muted">{e.email}</td>
+                    <td className="adm-nowrap adm-muted">{formatDate(e.createdAt)}</td>
+                    <td>
+                      <Badge tone={STATUS_TONE[e.status]}>{e.status}</Badge>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -312,6 +394,69 @@ export function Inbox({ kind }: { kind: "leads" | "careers" }) {
                 </>
               )}
             </dl>
+            {"kind" in open && (
+              <div className="adm-attr-card">
+                <div className="adm-attr-card__head">
+                  <span className="adm-attr-card__title">Lead Attribution</span>
+                  <Badge tone={sourceTone(leadSource(open))}>{leadSource(open)}</Badge>
+                </div>
+                <dl className="adm-dl adm-attr-dl">
+                  <dt>Conversion page</dt>
+                  <dd>
+                    {leadConversionPage(open) ? (
+                      <code className="adm-attr-code">{leadConversionPage(open)}</code>
+                    ) : (
+                      <span className="adm-muted">Not recorded</span>
+                    )}
+                  </dd>
+                  <dt>First landing page</dt>
+                  <dd>
+                    {open.attribution?.firstLandingPage ? (
+                      <code className="adm-attr-code">{open.attribution.firstLandingPage}</code>
+                    ) : (
+                      <span className="adm-muted">Not recorded</span>
+                    )}
+                  </dd>
+                  <dt>Referrer</dt>
+                  <dd>
+                    {open.attribution?.referrer ? (
+                      <span className="adm-attr-ref">{open.attribution.referrer}</span>
+                    ) : (
+                      <span className="adm-muted">Direct / None</span>
+                    )}
+                  </dd>
+                  {(open.attribution?.utmSource ||
+                    open.attribution?.utmMedium ||
+                    open.attribution?.utmCampaign ||
+                    open.attribution?.utmTerm ||
+                    open.attribution?.utmContent) && (
+                    <>
+                      <dt>UTM tags</dt>
+                      <dd>
+                        <div className="adm-attr-utms">
+                          {(
+                            [
+                              ["utm_source", open.attribution.utmSource],
+                              ["utm_medium", open.attribution.utmMedium],
+                              ["utm_campaign", open.attribution.utmCampaign],
+                              ["utm_term", open.attribution.utmTerm],
+                              ["utm_content", open.attribution.utmContent],
+                            ] as const
+                          )
+                            .filter(([, val]) => Boolean(val))
+                            .map(([k, val]) => (
+                              <span key={k} className="adm-attr-utm">
+                                <span className="adm-attr-utm__k">{k}</span>
+                                <span className="adm-attr-utm__v">{val}</span>
+                              </span>
+                            ))}
+                        </div>
+                      </dd>
+                    </>
+                  )}
+                </dl>
+              </div>
+            )}
             <label className="adm-sublabel" htmlFor="inbox-note">
               Internal note (only visible here)
             </label>

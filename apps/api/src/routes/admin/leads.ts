@@ -14,6 +14,7 @@ const status = z.enum(["new", "read", "archived"]);
 const filters = z.object({
   status: status.optional(),
   kind: z.enum(["contact", "partner"]).optional(),
+  source: z.string().trim().max(150).optional(),
 });
 const update = z.object({ status: status.optional(), note: z.string().max(5000).optional() });
 
@@ -22,14 +23,45 @@ export const leadsAdminRouter = Router();
 
 leadsAdminRouter.get("/", async (req, res) => {
   const { page, limit, skip } = paging(req.query);
-  const { status: s, kind } = parseOr400(filters, req.query);
-  const where = { ...(s ? { status: s } : {}), ...(kind ? { kind } : {}) };
-  const [items, total, unread] = await Promise.all([
+  const { status: s, kind, source } = parseOr400(filters, req.query);
+  const where: Record<string, unknown> = {
+    ...(s ? { status: s } : {}),
+    ...(kind ? { kind } : {}),
+  };
+  if (source) {
+    if (source === "Direct") {
+      where.$or = [
+        { "attribution.sourceLabel": "Direct" },
+        { attribution: { $exists: false } },
+        { attribution: null },
+        { "attribution.sourceLabel": { $exists: false } },
+        { "attribution.sourceLabel": null },
+        { "attribution.sourceLabel": "" },
+      ];
+    } else {
+      where["attribution.sourceLabel"] = source;
+    }
+  }
+  const [items, total, unread, rawSources, hasUnattributed] = await Promise.all([
     Lead.find(where).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
     Lead.countDocuments(where),
     Lead.countDocuments({ status: "new" }),
+    Lead.distinct("attribution.sourceLabel"),
+    Lead.exists({
+      $or: [
+        { attribution: { $exists: false } },
+        { attribution: null },
+        { "attribution.sourceLabel": { $exists: false } },
+      ],
+    }),
   ]);
-  res.json({ items, total, unread, page, limit });
+  const sourceSet = new Set<string>();
+  for (const entry of rawSources) {
+    if (typeof entry === "string" && entry.trim()) sourceSet.add(entry.trim());
+  }
+  if (hasUnattributed) sourceSet.add("Direct");
+  const sources = [...sourceSet].sort((a, b) => a.localeCompare(b));
+  res.json({ items, total, unread, page, limit, sources });
 });
 
 leadsAdminRouter.get("/:id", async (req, res) => {

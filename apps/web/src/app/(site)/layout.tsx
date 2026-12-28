@@ -5,6 +5,7 @@ import { FormPopups } from "@/components/layout/FormPopups";
 import { Header } from "@/components/layout/Header";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { AOS_READY_SCRIPT, AosObserver } from "@/components/site/AosObserver";
+import { AttributionCapture } from "@/components/site/AttributionCapture";
 import { MarketingScripts } from "@/components/site/MarketingScripts";
 import { FormOverlay, PopupProvider } from "@/components/site/Popups";
 import { getNavigation, getPublicMarketingSettings } from "@/content";
@@ -84,6 +85,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           <Footer footer={navigation.footer} year={new Date().getFullYear()} />
         </PopupProvider>
         <AosObserver />
+        <AttributionCapture />
         <JsonLd data={organizationGraph(navigation, marketing.organizationSchema)} />
         <MarketingScripts settings={marketing} />
       </body>

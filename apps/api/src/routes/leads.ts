@@ -4,7 +4,10 @@ import {
   careerApplicationSchema,
   contactLeadSchema,
   contactPageLeadSchema,
+  getLeadSourceLabel,
+  normalizeLeadAttribution,
   partnerLeadSchema,
+  type LeadAttribution,
 } from "@jp/schemas";
 import { Router, type Request } from "express";
 import multer from "multer";
@@ -35,11 +38,18 @@ const isBot = (body: unknown) =>
 
 const empty = (v?: string) => (v ? v : undefined);
 
+const buildAttribution = (raw?: LeadAttribution) => {
+  const normalized = normalizeLeadAttribution(raw);
+  if (!normalized) return undefined;
+  return { ...normalized, sourceLabel: getLeadSourceLabel(normalized) };
+};
+
 leadsRouter.post("/leads/contact", formLimiter, async (req, res) => {
   if (isBot(req.body)) return void res.status(201).json({ ok: true });
   // The Contact Us page's form has its own rules (?form=page).
   const schema = req.query.form === "page" ? contactPageLeadSchema : contactLeadSchema;
   const data = parseOr400(schema, req.body);
+  const attribution = buildAttribution(data.attribution);
   await Lead.create({
     kind: "contact",
     fullName: data.fullName,
@@ -48,6 +58,7 @@ leadsRouter.post("/leads/contact", formLimiter, async (req, res) => {
     phone: data.phone,
     message: empty(data.message),
     meta: meta(req),
+    ...(attribution ? { attribution } : {}),
   });
   res.status(201).json({ ok: true });
 });
@@ -55,6 +66,7 @@ leadsRouter.post("/leads/contact", formLimiter, async (req, res) => {
 leadsRouter.post("/leads/partner", formLimiter, async (req, res) => {
   if (isBot(req.body)) return void res.status(201).json({ ok: true });
   const data = parseOr400(partnerLeadSchema, req.body);
+  const attribution = buildAttribution(data.attribution);
   await Lead.create({
     kind: "partner",
     fullName: data.fullName,
@@ -62,6 +74,7 @@ leadsRouter.post("/leads/partner", formLimiter, async (req, res) => {
     email: data.email,
     phone: data.phone,
     meta: meta(req),
+    ...(attribution ? { attribution } : {}),
   });
   res.status(201).json({ ok: true });
 });

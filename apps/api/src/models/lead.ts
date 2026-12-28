@@ -2,6 +2,17 @@ import { Schema, model } from "mongoose";
 
 const leadStatus = { type: String, enum: ["new", "read", "archived"], default: "new", index: true };
 const meta = { ip: String, userAgent: String, page: String };
+const attribution = {
+  utmSource: String,
+  utmMedium: String,
+  utmCampaign: String,
+  utmTerm: String,
+  utmContent: String,
+  referrer: String,
+  firstLandingPage: String,
+  conversionPage: String,
+  sourceLabel: { type: String, index: true },
+};
 
 /** Contact form and "Become a partner" enquiries. */
 const leadSchema = new Schema(
@@ -15,6 +26,7 @@ const leadSchema = new Schema(
     status: leadStatus,
     note: String,
     meta,
+    attribution: { type: attribution, required: false },
   },
   { timestamps: true },
 );
