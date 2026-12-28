@@ -29,9 +29,17 @@ const NAV: { title: string; items: NavItem[] }[] = [
     ],
   },
   {
+    title: "Marketing & SEO",
+    items: [
+      { href: "/admin/marketing/analytics", label: "Analytics & Heatmaps", icon: "analytics" },
+      { href: "/admin/marketing/seo", label: "SEO & Indexing", icon: "seo" },
+      { href: "/admin/redirects", label: "Redirects", icon: "redirects" },
+      { href: "/admin/marketing/tracking", label: "Tracking & Verification", icon: "tracking" },
+    ],
+  },
+  {
     title: "Settings",
     items: [
-      { href: "/admin/redirects", label: "Redirects", icon: "redirects" },
       { href: "/admin/users", label: "Users", icon: "users", adminOnly: true },
       { href: "/admin/activity", label: "Activity log", icon: "activity", adminOnly: true },
       { href: "/admin/account", label: "My account", icon: "account" },

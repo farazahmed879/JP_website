@@ -3,10 +3,11 @@ import { IBM_Plex_Sans } from "next/font/google";
 import { Footer } from "@/components/layout/Footer";
 import { FormPopups } from "@/components/layout/FormPopups";
 import { Header } from "@/components/layout/Header";
-import { AOS_READY_SCRIPT, AosObserver } from "@/components/site/AosObserver";
-import { FormOverlay, PopupProvider } from "@/components/site/Popups";
-import { getNavigation } from "@/content";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { AOS_READY_SCRIPT, AosObserver } from "@/components/site/AosObserver";
+import { MarketingScripts } from "@/components/site/MarketingScripts";
+import { FormOverlay, PopupProvider } from "@/components/site/Popups";
+import { getNavigation, getPublicMarketingSettings } from "@/content";
 import { siteConfig } from "@/lib/site";
 import { organizationGraph } from "@/lib/structured-data";
 import "@/styles/site.css";
@@ -19,23 +20,37 @@ const plex = IBM_Plex_Sans({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteConfig.url),
-  title: { default: siteConfig.name, template: `%s – ${siteConfig.name}` },
-  applicationName: siteConfig.name,
-  description: siteConfig.description,
-  robots: siteConfig.indexable
-    ? { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 }
-    : { index: false, follow: false },
-  openGraph: {
-    siteName: siteConfig.name,
-    locale: "en_US",
-    type: "website",
-    images: [{ url: siteConfig.ogImage, width: 1200, height: 630, alt: siteConfig.name }],
-  },
-  twitter: { card: "summary_large_image" },
-  icons: { icon: "/assets/images/favicon.png", shortcut: "/assets/images/favicon.png" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const marketing = await getPublicMarketingSettings();
+  const verification: Metadata["verification"] =
+    marketing.googleSiteVerification || marketing.bingSiteVerification
+      ? {
+          ...(marketing.googleSiteVerification ? { google: marketing.googleSiteVerification } : {}),
+          ...(marketing.bingSiteVerification
+            ? { other: { "msvalidate.01": marketing.bingSiteVerification } }
+            : {}),
+        }
+      : undefined;
+
+  return {
+    metadataBase: new URL(siteConfig.url),
+    title: { default: siteConfig.name, template: `%s – ${siteConfig.name}` },
+    applicationName: siteConfig.name,
+    description: siteConfig.description,
+    robots: siteConfig.indexable
+      ? { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 }
+      : { index: false, follow: false },
+    ...(verification ? { verification } : {}),
+    openGraph: {
+      siteName: siteConfig.name,
+      locale: "en_US",
+      type: "website",
+      images: [{ url: siteConfig.ogImage, width: 1200, height: 630, alt: siteConfig.name }],
+    },
+    twitter: { card: "summary_large_image" },
+    icons: { icon: "/assets/images/favicon.png", shortcut: "/assets/images/favicon.png" },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -48,7 +63,10 @@ export const viewport: Viewport = {
  * so the theme CSS never loads there.
  */
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const navigation = await getNavigation();
+  const [navigation, marketing] = await Promise.all([
+    getNavigation(),
+    getPublicMarketingSettings(),
+  ]);
   return (
     // AOS_READY_SCRIPT adds `aos-ready` to <html> before hydration on purpose (animations only
     // hide content when JS runs), so React must not flag that class as a mismatch.
@@ -67,6 +85,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         </PopupProvider>
         <AosObserver />
         <JsonLd data={organizationGraph(navigation)} />
+        <MarketingScripts settings={marketing} />
       </body>
     </html>
   );

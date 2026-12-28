@@ -7,6 +7,9 @@ export type IconName =
   | "media"
   | "inbox"
   | "careers"
+  | "analytics"
+  | "seo"
+  | "tracking"
   | "redirects"
   | "users"
   | "activity"
@@ -29,6 +32,9 @@ const ICON_PATHS: Record<IconName, string> = {
   inbox: "M22 12h-6l-2 3h-4l-2-3H2M5.5 5h13L22 12v7H2v-7z",
   careers:
     "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M22 11h-6",
+  analytics: "M3 3v18h18M7 15l4-4 3 3 5-6",
+  seo: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16M21 21l-4.35-4.35M11 7v4l2.5 1.5",
+  tracking: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10M9 12l2 2 4-4",
   redirects: "M16 3l4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16",
   users:
     "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",

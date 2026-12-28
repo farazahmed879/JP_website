@@ -69,6 +69,10 @@ export function Dashboard() {
                 <li>
                   <Link href="/admin/redirects">Redirects</Link> — send old links to new pages
                 </li>
+                <li>
+                  <Link href="/admin/marketing/tracking">Tracking &amp; Verification</Link> — GTM,
+                  GA4, Microsoft Clarity, and search engine verification
+                </li>
               </ul>
             </section>
             {user.role === "admin" && (

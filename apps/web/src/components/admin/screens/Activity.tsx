@@ -41,6 +41,7 @@ const ACTIONS: Record<string, string> = {
   "redirect.create": "Added a redirect",
   "redirect.update": "Changed a redirect",
   "redirect.delete": "Deleted a redirect",
+  "marketing.settings_update": "Updated Marketing & SEO tracking settings",
 };
 
 const COLLECTIONS: Record<string, string> = {

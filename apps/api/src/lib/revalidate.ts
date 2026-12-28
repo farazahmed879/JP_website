@@ -9,6 +9,7 @@ export const tags = {
   caseStudies: "case-studies",
   clientLogos: "client-logos",
   redirects: "redirects",
+  marketingSettings: "marketing-settings",
 } as const;
 
 /**
