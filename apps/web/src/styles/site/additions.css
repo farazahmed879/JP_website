@@ -301,6 +301,27 @@
 .featuredServImg .contArea {
   z-index: 2;
 }
+/*
+ * Practice cards: the theme's black-to-white border (on hover; always on tablets and phones) was a
+ * border-image, which ignores border-radius and drew square corners. Same gradient as a background
+ * under a transparent border instead, so it follows any corner radius. A border colour set in the
+ * admin is inline and still wins.
+ */
+.featuredServImg {
+  background-image: linear-gradient(to bottom, black, white);
+  background-origin: border-box;
+  background-clip: border-box;
+}
+.featuredServImg:hover {
+  border-color: transparent;
+  border-image: none;
+}
+@media (max-width: 1024px) {
+  .featuredServImg {
+    border-color: transparent;
+    border-image: none;
+  }
+}
 
 /* IntroPillars: keep Heading and Body Copy as independent sibling boxes matching legacy spacing. */
 .banBotSec .jp-intro-head {
