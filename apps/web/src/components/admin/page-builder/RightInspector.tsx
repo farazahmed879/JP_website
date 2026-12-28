@@ -31,6 +31,7 @@ import { CategoryGradientControl } from "./CategoryGradientControl";
 import { CustomItemInspector } from "./CustomItemInspector";
 import { extractPageColors, FigmaColorControl } from "./FigmaColorControl";
 import { ImageFrameControl } from "./ImageFrameControl";
+import { ImageOverlayPanel } from "./ImageOverlayPanel";
 import { ServiceIconPicker } from "./ServiceIconPicker";
 import {
   extractSectionStructure,
@@ -2668,6 +2669,16 @@ export function RightInspector({
                       coalesce,
                     );
 
+                  const pairedOverlay =
+                    structure.allNodes.find(
+                      (n) =>
+                        n.tag === "OVL" &&
+                        (n.objectId === `${focusedLayer.objectId}-overlay` ||
+                          n.objectId === `${targetObjectId}-overlay` ||
+                          (targetObjectId.endsWith("-image") &&
+                            n.objectId === targetObjectId.replace(/-image$/, "-overlay"))),
+                    ) ?? undefined;
+
                   return (
                     <section className="adm-ri__card" aria-label="Image Box and Framing">
                       <div className="adm-ri__cardhead">
@@ -2683,6 +2694,16 @@ export function RightInspector({
                         </span>
                       </div>
                       <div className="adm-ri__cardbody">
+                        {pairedOverlay && (
+                          <button
+                            type="button"
+                            className="adm-ri__ovjump"
+                            onClick={() => onSelectObject(pairedOverlay.objectId)}
+                          >
+                            <span className="adm-lp__tag adm-lp__tag--ovl">OVL</span>
+                            <span>Edit {pairedOverlay.label} →</span>
+                          </button>
+                        )}
                         {isBgLayer && (
                           <p className="adm-hint adm-ri__bgcrop-hint">
                             Saved for <strong>{BREAKPOINT_LABELS[device]}</strong> only. Use{" "}
@@ -2860,28 +2881,42 @@ export function RightInspector({
                   );
                 })()}
 
-              <SizePositionPanel
-                device={device}
-                value={getComponentStyle(section, focusedLayer.objectId)}
-                computed={computedMetrics}
-                showFrameLayout={
-                  isGroupFocused || focusedLayer.tag === "CARD" || focusedLayer.tag === "FORM"
-                }
-                onChange={(nextStyle, coalesce) =>
-                  onUpdateComponentStyle(focusedLayer.objectId, nextStyle, coalesce)
-                }
-              />
+              {focusedLayer.tag === "OVL" ? (
+                <ImageOverlayPanel
+                  device={device}
+                  value={getComponentStyle(section, focusedLayer.objectId)}
+                  pageColors={pageColors}
+                  disabled={locked}
+                  onChange={(nextStyle, coalesce) =>
+                    onUpdateComponentStyle(focusedLayer.objectId, nextStyle, coalesce)
+                  }
+                />
+              ) : (
+                <>
+                  <SizePositionPanel
+                    device={device}
+                    value={getComponentStyle(section, focusedLayer.objectId)}
+                    computed={computedMetrics}
+                    showFrameLayout={
+                      isGroupFocused || focusedLayer.tag === "CARD" || focusedLayer.tag === "FORM"
+                    }
+                    onChange={(nextStyle, coalesce) =>
+                      onUpdateComponentStyle(focusedLayer.objectId, nextStyle, coalesce)
+                    }
+                  />
 
-              <ComponentStylePanel
-                tag={focusedLayer.tag}
-                value={getComponentStyle(section, focusedLayer.objectId)}
-                pageColors={pageColors}
-                disabled={locked}
-                onChange={(nextStyle, coalesce) =>
-                  onUpdateComponentStyle(focusedLayer.objectId, nextStyle, coalesce)
-                }
-                onReset={() => onResetComponentStyle(focusedLayer.objectId)}
-              />
+                  <ComponentStylePanel
+                    tag={focusedLayer.tag}
+                    value={getComponentStyle(section, focusedLayer.objectId)}
+                    pageColors={pageColors}
+                    disabled={locked}
+                    onChange={(nextStyle, coalesce) =>
+                      onUpdateComponentStyle(focusedLayer.objectId, nextStyle, coalesce)
+                    }
+                    onReset={() => onResetComponentStyle(focusedLayer.objectId)}
+                  />
+                </>
+              )}
             </div>
           ) : (
             <div className="adm-ri__stack">

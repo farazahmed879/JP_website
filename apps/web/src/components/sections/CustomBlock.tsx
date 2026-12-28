@@ -7,6 +7,7 @@ import { Img } from "@/components/ui/Img";
 import { Lines } from "@/components/ui/Lines";
 import { cx } from "@/lib/cx";
 import { inspectable } from "./componentStyle";
+import { ImageOverlay } from "./ImageOverlay";
 
 type CustomPropStyle = CSSProperties & Record<`--${string}`, string>;
 
@@ -405,6 +406,12 @@ function renderItem(
               className="jp-cb-img"
               style={imgStyle}
             />
+            <ImageOverlay
+              componentStyles={componentStyles}
+              objectId={`${item.id}-overlay`}
+              label="Image Overlay"
+              preview={preview}
+            />
           </div>
           {item.caption && <figcaption className="jp-cb-figcaption">{item.caption}</figcaption>}
         </figure>
@@ -495,6 +502,12 @@ function renderItem(
           {item.image && (
             <div className="jp-cb-card-media">
               <Img image={item.image} alt={item.image.alt ?? item.title} style={cardImgStyle} />
+              <ImageOverlay
+                componentStyles={componentStyles}
+                objectId={`${item.id}-overlay`}
+                label="Card Image Overlay"
+                preview={preview}
+              />
             </div>
           )}
           <div className="jp-cb-card-body">

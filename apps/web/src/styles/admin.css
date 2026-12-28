@@ -4443,6 +4443,99 @@ textarea.adm-input {
   color: #6b21a8;
 }
 
+.adm-lp__tag--ovl {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.adm-ri__ovswatch {
+  position: relative;
+  height: 44px;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid var(--adm-line-strong);
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  background-color: #d8dee6;
+  background-image:
+    linear-gradient(45deg, #c1cad6 25%, transparent 25%),
+    linear-gradient(-45deg, #c1cad6 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #c1cad6 75%),
+    linear-gradient(-45deg, transparent 75%, #c1cad6 75%);
+  background-size: 12px 12px;
+  background-position:
+    0 0,
+    0 6px,
+    6px -6px,
+    -6px 0;
+}
+
+.adm-ri__ovswatch-fill {
+  position: absolute;
+  inset: 0;
+}
+
+.adm-ri__ovswatch-sample {
+  position: relative;
+  z-index: 1;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+}
+
+.adm-ri__ovpresets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.adm-ri__ovpreset {
+  height: 27px;
+  padding: 0 8px;
+  border: 1px solid var(--adm-line-strong);
+  border-radius: 6px;
+  background: var(--adm-surface);
+  color: var(--adm-ink);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.12s,
+    border-color 0.12s,
+    color 0.12s;
+}
+
+.adm-ri__ovpreset:hover:not(:disabled) {
+  border-color: var(--adm-accent);
+  color: var(--adm-accent);
+  background: var(--adm-accent-soft);
+}
+
+.adm-ri__ovjump {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid #c7d2fe;
+  border-radius: 7px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+
+.adm-ri__ovjump:hover {
+  background: #e0e7ff;
+  border-color: #818cf8;
+}
+
 .adm-lp__tag--card {
   background: var(--adm-amber-soft);
   color: var(--adm-amber);

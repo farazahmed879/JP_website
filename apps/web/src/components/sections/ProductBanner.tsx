@@ -3,6 +3,7 @@ import { preload } from "react-dom";
 import { cx } from "@/lib/cx";
 import { Breadcrumb } from "./Breadcrumb";
 import { inspectable, resolveBackgroundImageFraming } from "./componentStyle";
+import { ImageOverlay } from "./ImageOverlay";
 import { InspectableImg } from "./InspectableImg";
 
 /** Product page breadcrumb strip + banner (.whiteBreadCrum + .servBanner). */
@@ -50,6 +51,12 @@ export function ProductBanner({
           ...resolveBackgroundImageFraming(section.componentStyles, "__section__"),
         }}
       >
+        <ImageOverlay
+          componentStyles={section.componentStyles}
+          objectId="background-overlay"
+          label="Background Overlay"
+          preview={preview}
+        />
         <div className="container-fluid">
           <div className="row align-items-center">
             <div className={cx("bannerInfo", section.infoClass)}>

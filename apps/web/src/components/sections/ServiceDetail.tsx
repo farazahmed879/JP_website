@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Lines } from "@/components/ui/Lines";
 import { cx } from "@/lib/cx";
 import { inspectable } from "./componentStyle";
+import { ImageOverlay } from "./ImageOverlay";
 import { InspectableImg } from "./InspectableImg";
 import { CATEGORY_GRADIENT_PRESETS } from "./ServiceCategory";
 
@@ -44,7 +45,13 @@ export function ServiceHero({
           preview={preview}
           className="jp-svc-hero__img"
         />
-        <div className="jp-svc-hero__fade" aria-hidden="true" />
+        <ImageOverlay
+          componentStyles={section.componentStyles}
+          objectId="image-overlay"
+          label="Hero Image Overlay"
+          preview={preview}
+          className="jp-svc-hero__fade"
+        />
       </div>
 
       <div className="container jp-svc-hero__inner">
@@ -204,6 +211,12 @@ export function ServiceCtaBanner({
               label="Banner Image"
               preview={preview}
               className="jp-svc-ctaban__img"
+            />
+            <ImageOverlay
+              componentStyles={section.componentStyles}
+              objectId="image-overlay"
+              label="Banner Image Overlay"
+              preview={preview}
             />
           </div>
           <div className="jp-svc-ctaban__content">
@@ -727,6 +740,12 @@ export function ServiceProcess({
               label="Process Image"
               preview={preview}
               className="jp-svc-proc__img"
+            />
+            <ImageOverlay
+              componentStyles={section.componentStyles}
+              objectId="image-overlay"
+              label="Process Image Overlay"
+              preview={preview}
             />
           </div>
         </div>

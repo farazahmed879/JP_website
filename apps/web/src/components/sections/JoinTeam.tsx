@@ -3,6 +3,7 @@ import { backgroundStyle } from "@/lib/background";
 import { Icon } from "@/components/ui/Icon";
 import { cx } from "@/lib/cx";
 import { inspectable, resolveBackgroundImageFraming } from "./componentStyle";
+import { ImageOverlay } from "./ImageOverlay";
 
 /** "Join Our Team" half image section (.halfSec.home); the button opens the career popup. */
 export function JoinTeam({
@@ -33,6 +34,12 @@ export function JoinTeam({
         ...resolveBackgroundImageFraming(section.componentStyles, "__section__"),
       }}
     >
+      <ImageOverlay
+        componentStyles={section.componentStyles}
+        objectId="background-overlay"
+        label="Background Overlay"
+        preview={preview}
+      />
       <div className="container-fluid">
         <div className="row">
           <div className="col-sm-6">
@@ -67,7 +74,18 @@ export function JoinTeam({
               </div>
             </div>
           </div>
-          <div className="col-sm-6">{!photo.omit && <div {...photo.props}></div>}</div>
+          <div className="col-sm-6">
+            {!photo.omit && (
+              <div {...photo.props}>
+                <ImageOverlay
+                  componentStyles={section.componentStyles}
+                  objectId="photo-overlay"
+                  label="Photo Overlay"
+                  preview={preview}
+                />
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </section>

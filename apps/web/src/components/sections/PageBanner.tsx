@@ -4,6 +4,7 @@ import { Lines } from "@/components/ui/Lines";
 import { cx } from "@/lib/cx";
 import { Breadcrumb } from "./Breadcrumb";
 import { inspectable, resolveBackgroundImageFraming } from "./componentStyle";
+import { ImageOverlay } from "./ImageOverlay";
 
 /** Inner-page banner with breadcrumb (.servBanner). */
 export function PageBanner({
@@ -35,6 +36,12 @@ export function PageBanner({
         ...resolveBackgroundImageFraming(section.componentStyles, "__section__"),
       }}
     >
+      <ImageOverlay
+        componentStyles={section.componentStyles}
+        objectId="background-overlay"
+        label="Background Overlay"
+        preview={preview}
+      />
       <div className="container">
         <div className={cx("row", section.alignCenter && "align-items-center")}>
           {!breadcrumb.omit && (

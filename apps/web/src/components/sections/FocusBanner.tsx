@@ -2,6 +2,7 @@ import type { SectionOf } from "@jp/schemas";
 import { Lines } from "@/components/ui/Lines";
 import { cx } from "@/lib/cx";
 import { inspectable, resolveBackgroundImageFraming } from "./componentStyle";
+import { ImageOverlay } from "./ImageOverlay";
 
 const POPUP_CLASS = { general: "generalFormBtn", partner: "defaultBtn partnerFormBtn" } as const;
 
@@ -31,6 +32,12 @@ export function FocusBanner({
         ...resolveBackgroundImageFraming(section.componentStyles, "__section__"),
       }}
     >
+      <ImageOverlay
+        componentStyles={section.componentStyles}
+        objectId="background-overlay"
+        label="Background Overlay"
+        preview={preview}
+      />
       <div className="container">
         <div
           className="row align-items-center"

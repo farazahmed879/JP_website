@@ -2,6 +2,7 @@ import type { SectionOf } from "@jp/schemas";
 import { ContactForm } from "@/components/forms/ContactForm";
 import { Lines } from "@/components/ui/Lines";
 import { inspectable } from "./componentStyle";
+import { ImageOverlay } from "./ImageOverlay";
 import { InspectableImg } from "./InspectableImg";
 
 /** "Partner With Us For Your Next Big Move" + contact form (.buildTogetherSec). */
@@ -29,14 +30,22 @@ export function ContactBlock({
                 </h3>
               )}
               {!text.omit && <p {...text.props}>{section.text}</p>}
-              <InspectableImg
-                image={section.image}
-                alt=""
-                componentStyles={section.componentStyles}
-                objectId="image"
-                label="Feature Image"
-                preview={preview}
-              />
+              <span className="jp-img-ovwrap jp-img-ovwrap--inline">
+                <InspectableImg
+                  image={section.image}
+                  alt=""
+                  componentStyles={section.componentStyles}
+                  objectId="image"
+                  label="Feature Image"
+                  preview={preview}
+                />
+                <ImageOverlay
+                  componentStyles={section.componentStyles}
+                  objectId="image-overlay"
+                  label="Feature Image Overlay"
+                  preview={preview}
+                />
+              </span>
             </div>
           </div>
           <div className="col-sm-8">

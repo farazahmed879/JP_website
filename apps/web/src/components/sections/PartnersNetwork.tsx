@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cx } from "@/lib/cx";
 import { inspectable, layerOrderStyle } from "./componentStyle";
 import { SectionExtraItems } from "./CustomBlock";
+import { ImageOverlay } from "./ImageOverlay";
 import { InspectableImg } from "./InspectableImg";
 
 /**
@@ -80,16 +81,24 @@ export function PartnersNetwork({
             <p></p>
           </div>
           <div className="col-sm-5 text-right">
-            <InspectableImg
-              image={section.image}
-              alt=""
-              className="aos-init aos-animate"
-              data-aos="fade-left"
-              componentStyles={section.componentStyles}
-              objectId="image"
-              label="Feature Image"
-              preview={preview}
-            />
+            <span className="jp-img-ovwrap jp-img-ovwrap--inline">
+              <InspectableImg
+                image={section.image}
+                alt=""
+                className="aos-init aos-animate"
+                data-aos="fade-left"
+                componentStyles={section.componentStyles}
+                objectId="image"
+                label="Feature Image"
+                preview={preview}
+              />
+              <ImageOverlay
+                componentStyles={section.componentStyles}
+                objectId="image-overlay"
+                label="Feature Image Overlay"
+                preview={preview}
+              />
+            </span>
           </div>
         </div>
       </div>

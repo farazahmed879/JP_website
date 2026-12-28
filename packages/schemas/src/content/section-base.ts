@@ -32,6 +32,8 @@ export const componentLayoutModeSchema = z.enum(["stack", "row", "cols-2", "cols
 
 export const componentVariantSchema = z.enum(["Default", "Soft", "Solid", "Outline"]);
 
+export const componentOverlayTypeSchema = z.enum(["none", "solid", "gradient", "radial"]);
+
 /** A CSS length the editor can produce: a number with px, %, vw, vh or rem (no free-form CSS). */
 export const componentSize = z
   .string()
@@ -68,6 +70,13 @@ export const componentLayoutSchema = z.object({
   imageScale: z.number().int().min(50).max(250).optional(),
   imagePosX: z.number().int().min(0).max(100).optional(),
   imagePosY: z.number().int().min(0).max(100).optional(),
+  /** Per-screen image overlay controls (for editable OVL layers over images & banners). */
+  overlayType: componentOverlayTypeSchema.optional(),
+  overlayColor: safeColor.optional(),
+  overlayColor2: safeColor.optional(),
+  overlayOpacity: z.number().int().min(0).max(100).optional(),
+  overlayAngle: z.number().int().min(0).max(360).optional(),
+  overlayCoverage: z.number().int().min(10).max(100).optional(),
   /** Hide the component on this screen breakpoint only. */
   hidden: z.boolean().optional(),
 });
@@ -132,6 +141,7 @@ export type ComponentAlign = z.infer<typeof componentAlignSchema>;
 export type ComponentVAlign = z.infer<typeof componentVAlignSchema>;
 export type ComponentLayoutMode = z.infer<typeof componentLayoutModeSchema>;
 export type ComponentVariant = z.infer<typeof componentVariantSchema>;
+export type ComponentOverlayType = z.infer<typeof componentOverlayTypeSchema>;
 export type ComponentLayout = z.infer<typeof componentLayoutSchema>;
 export type ComponentStyleOverride = z.infer<typeof componentStyleOverrideSchema>;
 export type ComponentStylesMap = z.infer<typeof componentStylesSchema>;

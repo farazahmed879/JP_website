@@ -7,6 +7,7 @@ import { useId, useState } from "react";
 import { usePopups } from "@/components/site/Popups";
 import { Lines } from "@/components/ui/Lines";
 import { inspectable } from "./componentStyle";
+import { ImageOverlay } from "./ImageOverlay";
 import { InspectableImg } from "./InspectableImg";
 
 export type CategoryGradientPresetKey =
@@ -95,7 +96,13 @@ export function ServiceCategoryHero({
           preview={preview}
           className="jp-cat-hero__img"
         />
-        <div className="jp-cat-hero__scrim" aria-hidden="true" />
+        <ImageOverlay
+          componentStyles={section.componentStyles}
+          objectId="image-overlay"
+          label="Hero Image Overlay"
+          preview={preview}
+          className="jp-cat-hero__scrim"
+        />
       </div>
 
       <div className="container jp-cat-hero__inner">
@@ -547,6 +554,12 @@ export function ServiceSplitCta({
               preview={preview}
               className="jp-cat-split__img"
             />
+            <ImageOverlay
+              componentStyles={section.componentStyles}
+              objectId="image-overlay"
+              label="Feature Photo Overlay"
+              preview={preview}
+            />
           </div>
           <div className="jp-cat-split__content">
             {!eyebrow.omit && <p {...eyebrow.props}>{section.eyebrow}</p>}
@@ -655,7 +668,13 @@ export function ServiceExecutionModels({
                       className="jp-cat-model__img"
                     />
                   </div>
-                  <div className="jp-cat-model__scrim" aria-hidden="true" />
+                  <ImageOverlay
+                    componentStyles={section.componentStyles}
+                    objectId={`model-${i}-overlay`}
+                    label={`Model ${i + 1} Overlay`}
+                    preview={preview}
+                    className="jp-cat-model__scrim"
+                  />
                   <div className="jp-cat-model__herocopy">
                     {!title.omit && (
                       <h3 {...title.props}>
@@ -834,6 +853,12 @@ export function ServiceStrategyBanner({
             label="Strategy Banner Photo"
             preview={preview}
             className="jp-cat-strat__img"
+          />
+          <ImageOverlay
+            componentStyles={section.componentStyles}
+            objectId="image-overlay"
+            label="Strategy Banner Overlay"
+            preview={preview}
           />
         </div>
       </div>

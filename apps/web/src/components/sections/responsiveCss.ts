@@ -352,6 +352,51 @@ function frameRules(selector: string, l: ComponentLayout | undefined): string {
   return out.join("");
 }
 
+/** Per-screen image overlay controls (solid tint, directional gradient, radial vignette, or none). */
+function overlayRules(selector: string, l: ComponentLayout | undefined): string {
+  if (!l) return "";
+  const hasOverlay = Boolean(
+    l.overlayType ||
+    l.overlayColor ||
+    l.overlayColor2 ||
+    finite(l.overlayOpacity) ||
+    finite(l.overlayAngle) ||
+    finite(l.overlayCoverage),
+  );
+  if (!hasOverlay) return "";
+
+  if (l.overlayType === "none") {
+    return `${selector}{background:none!important;opacity:0!important}`;
+  }
+
+  const mode = l.overlayType ?? "gradient";
+  const c1 = l.overlayColor && SAFE_COLOR.test(l.overlayColor) ? l.overlayColor : "#000000";
+  const c2 = l.overlayColor2 && SAFE_COLOR.test(l.overlayColor2) ? l.overlayColor2 : "transparent";
+  const op = finite(l.overlayOpacity)
+    ? (clamp(l.overlayOpacity, 0, 100) / 100).toFixed(2)
+    : mode === "solid"
+      ? "0.55"
+      : "0.85";
+
+  if (mode === "solid") {
+    return `${selector}{background:${c1}!important;opacity:${op}!important}`;
+  }
+
+  const cov = finite(l.overlayCoverage) ? clamp(l.overlayCoverage, 10, 100) : 70;
+  if (mode === "radial") {
+    const innerStop = Math.max(0, 100 - cov);
+    return `${selector}{background:radial-gradient(circle at center,${c2} ${innerStop}%,${c1} 100%)!important;opacity:${op}!important}`;
+  }
+
+  const angle = finite(l.overlayAngle) ? clamp(l.overlayAngle, 0, 360) : 90;
+  const solidEnd = Math.round(cov * 0.25);
+  const bg =
+    l.overlayColor2 && SAFE_COLOR.test(l.overlayColor2)
+      ? `linear-gradient(${angle}deg,${c1} 0%,${c2} ${cov}%)`
+      : `linear-gradient(${angle}deg,${c1} 0%,${c1} ${solidEnd}%,transparent ${cov}%)`;
+  return `${selector}{background:${bg}!important;opacity:${op}!important}`;
+}
+
 function breakpointBlock(
   selector: string,
   l: ComponentLayout | undefined,
@@ -361,11 +406,12 @@ function breakpointBlock(
   const decls = declarations(l, preview);
   const extra = frameRules(selector, l);
   const imgCss = imageFrameRules(selector, l);
+  const ovCss = overlayRules(selector, l);
   const inlineBlock =
     l?.width || l?.height || l?.fullWidth
       ? `a${selector},span${selector}{display:inline-block}`
       : "";
-  const inner = `${inlineBlock}${decls.length ? `${selector}{${decls.join(";")}}` : ""}${extra}${imgCss}`;
+  const inner = `${inlineBlock}${decls.length ? `${selector}{${decls.join(";")}}` : ""}${extra}${imgCss}${ovCss}`;
   if (!inner) return "";
   return `@media ${media}{${inner}}`;
 }
