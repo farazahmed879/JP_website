@@ -290,7 +290,9 @@ function measureElement(marker: Element, objectId: string | null): ComputedMetri
     const wrap = marker.nextElementSibling;
     if (wrap) {
       if (key === "row") {
-        el = wrap.querySelector(".row, .head, .inner, section > .container > :first-child");
+        el = wrap.querySelector(
+          '[data-pv-group="row"], .row, .head, .inner, section > .container > :first-child',
+        );
       } else if (key === "col") {
         el = wrap.querySelector(
           '[data-pv-group="col"], .content, .col-lg-6, .col-lg-7, .col-md-6, .left, .copy, .jp-flex-col',

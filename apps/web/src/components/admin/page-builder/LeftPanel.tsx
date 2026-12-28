@@ -974,6 +974,139 @@ export function LeftPanel({
                                 t === "H2" ||
                                 t === "B1" ||
                                 t === "NOTE";
+
+                              // Dedicated 2-column hierarchy for ContactBlock ("Partner With Us"):
+                              // Main CTA Row (2 Col) -> Left Info Column (Heading, Body, Insignia) + Right Form Column (Form, 2-Col Fields, Submit).
+                              if (section.type === "contactBlock") {
+                                const infoNodes = st.primary.filter(
+                                  (n) =>
+                                    n.objectId === "heading" ||
+                                    n.objectId === "text" ||
+                                    n.objectId === "image" ||
+                                    n.objectId === "image-overlay",
+                                );
+                                const formNodes = st.primary.filter((n) =>
+                                  n.objectId.startsWith("form"),
+                                );
+                                const extraNodes = st.primary.filter(
+                                  (n) => !infoNodes.includes(n) && !formNodes.includes(n),
+                                );
+                                const fRowKey = `${section.id}:row`;
+                                const fColKey = `${section.id}:col`;
+                                const fRowOpen = !collapsedFrames.has(fRowKey);
+                                const fColOpen = !collapsedFrames.has(fColKey);
+                                const isRowSelected =
+                                  selectedSection === index && selectedObjectId === "__group__:row";
+                                const isColSelected =
+                                  selectedSection === index && selectedObjectId === "__group__:col";
+                                return (
+                                  <div className="adm-lp__framebody">
+                                    <div
+                                      className={cx(
+                                        "adm-lp__frame adm-lp__frame--outer",
+                                        isRowSelected && "is-active",
+                                      )}
+                                    >
+                                      <div className="adm-lp__framebar">
+                                        <button
+                                          type="button"
+                                          className="adm-lp__framechev"
+                                          onClick={() => toggleFrame(fRowKey)}
+                                          aria-expanded={fRowOpen}
+                                          aria-label={
+                                            fRowOpen
+                                              ? "Collapse Main CTA Row"
+                                              : "Expand Main CTA Row"
+                                          }
+                                        >
+                                          <span
+                                            className={cx(
+                                              "adm-lp__chev-icon",
+                                              fRowOpen && "is-open",
+                                            )}
+                                          >
+                                            ▸
+                                          </span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="adm-lp__framepick"
+                                          onClick={() => onSelectLayer(index, "__group__:row")}
+                                          title="Select 2-Column Main CTA Row (Left Info + Right Form)"
+                                        >
+                                          <span className="adm-lp__framename">
+                                            Main CTA Row (2 Col)
+                                          </span>
+                                          <span className="adm-lp__framecnt">
+                                            {infoNodes.length + formNodes.length}
+                                          </span>
+                                        </button>
+                                      </div>
+                                      {fRowOpen && (
+                                        <div className="adm-lp__framebody">
+                                          <div
+                                            className={cx(
+                                              "adm-lp__frame",
+                                              isColSelected && "is-active",
+                                            )}
+                                          >
+                                            <div className="adm-lp__framebar">
+                                              <button
+                                                type="button"
+                                                className="adm-lp__framechev"
+                                                onClick={() => toggleFrame(fColKey)}
+                                                aria-expanded={fColOpen}
+                                                aria-label={
+                                                  fColOpen
+                                                    ? "Collapse Info Column"
+                                                    : "Expand Info Column"
+                                                }
+                                              >
+                                                <span
+                                                  className={cx(
+                                                    "adm-lp__chev-icon",
+                                                    fColOpen && "is-open",
+                                                  )}
+                                                >
+                                                  ▸
+                                                </span>
+                                              </button>
+                                              <button
+                                                type="button"
+                                                className="adm-lp__framepick"
+                                                onClick={() =>
+                                                  onSelectLayer(index, "__group__:col")
+                                                }
+                                                title="Select Left Info Column (Heading, Body & Insignia)"
+                                              >
+                                                <span className="adm-lp__framename">
+                                                  Info Column
+                                                </span>
+                                                <span className="adm-lp__framecnt">
+                                                  {infoNodes.length}
+                                                </span>
+                                              </button>
+                                            </div>
+                                            {fColOpen && (
+                                              <div className="adm-lp__complist">
+                                                {infoNodes.map(renderLayerCard)}
+                                              </div>
+                                            )}
+                                          </div>
+                                          <div className="adm-lp__complist">
+                                            {formNodes.map(renderLayerCard)}
+                                          </div>
+                                        </div>
+                                      )}
+                                    </div>
+                                    {extraNodes.length > 0 && (
+                                      <div className="adm-lp__complist">
+                                        {extraNodes.map(renderLayerCard)}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              }
                               const textNodes = st.primary.filter((n) => isTextTag(n.tag));
                               const actionNodes = st.primary.filter(
                                 (n) => n.tag === "BTN" || n.tag === "FORM",

@@ -5,7 +5,11 @@ import { inspectable } from "./componentStyle";
 import { ImageOverlay } from "./ImageOverlay";
 import { InspectableImg } from "./InspectableImg";
 
-/** "Partner With Us For Your Next Big Move" + contact form (.buildTogetherSec). */
+/**
+ * "Partner With Us For Your Next Big Move" + contact form (.buildTogetherSec).
+ * Structured into 2 columns: Left Info Column (Heading, Body Copy, Insignia) + Right Form Column
+ * (2-column Fields Grid + flush-left Submit Button).
+ */
 export function ContactBlock({
   section,
   preview = false,
@@ -16,45 +20,50 @@ export function ContactBlock({
   const heading = inspectable(section.componentStyles, "heading", "Heading", preview);
   const text = inspectable(section.componentStyles, "text", "Body Copy", preview);
   const form = inspectable(section.componentStyles, "form", "Contact Form", preview, {
-    className: "botForm",
+    className: "botForm jp-contact-formwrap",
   });
   return (
     <section className="buildTogetherSec">
       <div className="container">
-        <div className="row">
-          <div className="col-sm-4">
-            <div className="buildTogetherInfo">
+        <div className="jp-contact-grid" data-pv-group="row">
+          <div className="buildTogetherInfo jp-contact-info" data-pv-group="col">
+            <div className="jp-contact-copy">
               {!heading.omit && (
                 <h3 {...heading.props}>
                   <Lines text={section.heading} />
                 </h3>
               )}
               {!text.omit && <p {...text.props}>{section.text}</p>}
+            </div>
+            <div className="jp-contact-insignia">
               <span className="jp-img-ovwrap jp-img-ovwrap--inline">
                 <InspectableImg
                   image={section.image}
                   alt=""
                   componentStyles={section.componentStyles}
                   objectId="image"
-                  label="Feature Image"
+                  label="Insignia"
                   preview={preview}
                 />
                 <ImageOverlay
                   componentStyles={section.componentStyles}
                   objectId="image-overlay"
-                  label="Feature Image Overlay"
+                  label="Insignia Overlay"
                   preview={preview}
                 />
               </span>
             </div>
           </div>
-          <div className="col-sm-8">
-            {!form.omit && (
-              <div {...form.props}>
-                <ContactForm layout="block" submitLabel={section.submitLabel} />
-              </div>
-            )}
-          </div>
+          {!form.omit && (
+            <div {...form.props}>
+              <ContactForm
+                layout="block"
+                submitLabel={section.submitLabel}
+                componentStyles={section.componentStyles}
+                preview={preview}
+              />
+            </div>
+          )}
         </div>
       </div>
     </section>

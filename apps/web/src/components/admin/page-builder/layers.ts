@@ -1642,8 +1642,12 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
     case "contactBlock": {
       push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
       push("text", "B1", "Body Copy", cleanText(section.text), { fieldKeys: ["text"] });
-      push("image", "IMG", "Badge Logo", fileLabel(section.image), { fieldKeys: ["image"] });
+      push("image", "IMG", "Insignia", fileLabel(section.image), { fieldKeys: ["image"] });
       push("form", "FORM", "Lead Form", cleanText(section.submitLabel, "Enquiry form"), {
+        fieldKeys: ["submitLabel"],
+      });
+      push("form-fields", "CARD", "Form Fields (2 Col)", "Name, Company, Email, Phone & Project");
+      push("form-submit", "BTN", "Submit Button", cleanText(section.submitLabel, "Send Request"), {
         fieldKeys: ["submitLabel"],
       });
       break;
