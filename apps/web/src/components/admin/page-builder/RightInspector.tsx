@@ -232,6 +232,66 @@ function InspectorGlyph({
   }
 }
 
+function readImageSrc(val: unknown): string | undefined {
+  if (typeof val === "string" && val.trim()) return val.trim();
+  if (val && typeof val === "object" && "src" in val) {
+    const s = (val as { src?: unknown }).src;
+    if (typeof s === "string" && s.trim()) return s.trim();
+  }
+  return undefined;
+}
+
+/** Resolves the image URL bound to a layer (direct field, array item, or nested array item). */
+function extractImageSrcFromLayer(
+  section: SectionRecord,
+  layer: LayerNode | undefined,
+): string | undefined {
+  const b = layer?.binding;
+  if (!b) return undefined;
+  if (b.fieldKeys?.length) {
+    for (const k of b.fieldKeys) {
+      const src = readImageSrc(section[k]);
+      if (src) return src;
+    }
+  }
+  if (b.arrayItem) {
+    const list = Array.isArray(section[b.arrayItem.prop])
+      ? (section[b.arrayItem.prop] as unknown[])
+      : [];
+    const item = list[b.arrayItem.index];
+    if (item && typeof item === "object") {
+      const rec = item as Record<string, unknown>;
+      const keys = b.arrayItem.subKeys?.length
+        ? b.arrayItem.subKeys
+        : ["image", "photo", "background", "icon", "logo"];
+      for (const k of keys) {
+        const src = readImageSrc(rec[k]);
+        if (src) return src;
+      }
+    }
+  }
+  if (b.nestedArrayItem) {
+    const outer = Array.isArray(section[b.nestedArrayItem.prop])
+      ? (section[b.nestedArrayItem.prop] as unknown[])
+      : [];
+    const inner = Array.isArray(outer[b.nestedArrayItem.outerIndex])
+      ? (outer[b.nestedArrayItem.outerIndex] as unknown[])
+      : [];
+    const item = inner[b.nestedArrayItem.innerIndex];
+    if (item && typeof item === "object") {
+      const rec = item as Record<string, unknown>;
+      const keys = b.nestedArrayItem.subKeys?.length
+        ? b.nestedArrayItem.subKeys
+        : ["image", "photo", "icon"];
+      for (const k of keys) {
+        const src = readImageSrc(rec[k]);
+        if (src) return src;
+      }
+    }
+  }
+  return undefined;
+}
+
 function classifyField(key: string): InspectorGroup {
   if (LAYOUT_FIELD_KEYS.has(key)) return "layout";
   if (STYLE_FIELD_KEYS.has(key)) return "style";
@@ -2531,41 +2591,53 @@ export function RightInspector({
                 section.type === "serviceExecutionModels" &&
                 renderServiceExecutionModelsManager()}
 
-              <SizePositionPanel
-                device={device}
-                value={getComponentStyle(section, focusedLayer.objectId)}
-                computed={computedMetrics}
-                showFrameLayout={
-                  isGroupFocused || focusedLayer.tag === "CARD" || focusedLayer.tag === "FORM"
-                }
-                onChange={(nextStyle, coalesce) =>
-                  onUpdateComponentStyle(focusedLayer.objectId, nextStyle, coalesce)
-                }
-              />
-
-              {/* Image Box Fit, Scale/Position Framing, Shadow & Opacity for ANY IMG or background-image layer */}
-              {(focusedLayer.tag === "IMG" ||
-                (section.type === "cta" && focusedLayer.objectId === "banner") ||
-                (section.type === "heroSlider" && /^slide-\d+$/.test(focusedLayer.objectId))) &&
-                !focusedLayer.isExtraItem &&
+              {/* Image Scale, Drag-to-Pan Focal Position, Fit, Shadow & Opacity for ANY IMG, Card-with-Image, or background layer */}
+              {!focusedLayer.isExtraItem &&
                 section.type !== "customBlock" &&
                 (() => {
-                  const st = getComponentStyle(section, focusedLayer.objectId);
+                  const isDirectImg = focusedLayer.tag === "IMG";
+                  const isBgLayer =
+                    (section.type === "cta" && focusedLayer.objectId === "banner") ||
+                    (section.type === "heroSlider" && /^slide-\d+$/.test(focusedLayer.objectId));
+                  const nestedImgChild =
+                    !isDirectImg && !isBgLayer
+                      ? (focusedLayer.children?.find((c) => c.tag === "IMG") ??
+                        structure.allNodes.find(
+                          (n) =>
+                            n.tag === "IMG" && n.objectId.startsWith(`${focusedLayer.objectId}-`),
+                        ))
+                      : undefined;
+
+                  if (!isDirectImg && !isBgLayer && !nestedImgChild) return null;
+
+                  const targetObjectId = nestedImgChild
+                    ? nestedImgChild.objectId
+                    : focusedLayer.objectId;
+                  const targetLayer = nestedImgChild ?? focusedLayer;
+                  const previewSrc =
+                    extractImageSrcFromLayer(section, targetLayer) ??
+                    (isBgLayer ? readImageSrc(section.background) : undefined);
+
+                  const st = getComponentStyle(section, targetObjectId);
                   const patchImg = (partial: Partial<ComponentStyleOverride>, coalesce = false) =>
-                    onUpdateComponentStyle(focusedLayer.objectId, { ...st, ...partial }, coalesce);
-                  const isBgLayer = focusedLayer.tag !== "IMG";
+                    onUpdateComponentStyle(targetObjectId, { ...st, ...partial }, coalesce);
+
                   return (
                     <section className="adm-ri__card" aria-label="Image Box and Framing">
                       <div className="adm-ri__cardhead">
                         <span className="adm-ri__cardtitle">
-                          {isBgLayer ? "Background Photo Zoom & Crop" : "Image Box & Framing"}
+                          {isBgLayer
+                            ? "Background Photo Zoom & Crop"
+                            : nestedImgChild
+                              ? "Card Image Focus & Zoom"
+                              : "Image Box & Framing"}
                         </span>
                       </div>
                       <div className="adm-ri__cardbody">
                         {isBgLayer && (
                           <p className="adm-hint adm-ri__bgcrop-hint">
                             Adjusts the background photo crop only. Use{" "}
-                            <strong>Content Align</strong> above to align text &amp; buttons.
+                            <strong>Content Align</strong> below to align text &amp; buttons.
                           </p>
                         )}
                         <ImageFrameControl
@@ -2574,6 +2646,8 @@ export function RightInspector({
                             imagePosX: st.imagePosX,
                             imagePosY: st.imagePosY,
                           }}
+                          previewSrc={previewSrc}
+                          imageFit={st.imageFit ?? "cover"}
                           disabled={locked}
                           onChange={(nextFrame, coalesce) => patchImg(nextFrame, coalesce)}
                         />
@@ -2737,6 +2811,18 @@ export function RightInspector({
                   );
                 })()}
 
+              <SizePositionPanel
+                device={device}
+                value={getComponentStyle(section, focusedLayer.objectId)}
+                computed={computedMetrics}
+                showFrameLayout={
+                  isGroupFocused || focusedLayer.tag === "CARD" || focusedLayer.tag === "FORM"
+                }
+                onChange={(nextStyle, coalesce) =>
+                  onUpdateComponentStyle(focusedLayer.objectId, nextStyle, coalesce)
+                }
+              />
+
               <ComponentStylePanel
                 tag={focusedLayer.tag}
                 value={getComponentStyle(section, focusedLayer.objectId)}
@@ -2811,6 +2897,9 @@ export function RightInspector({
                             imagePosX: secStyle.imagePosX,
                             imagePosY: secStyle.imagePosY,
                           }}
+                          previewSrc={
+                            readImageSrc(section.background) ?? readImageSrc(section.image)
+                          }
                           disabled={locked}
                           onChange={(nextFrame, coalesce) =>
                             onUpdateComponentStyle(

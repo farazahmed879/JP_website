@@ -374,10 +374,16 @@ function applyStylePatch(el: HTMLElement, override: ComponentStyleOverride) {
   if (st.borderColor !== undefined) el.style.borderColor = String(st.borderColor);
   if (st.width !== undefined) el.style.width = String(st.width);
   if (st.height !== undefined) el.style.height = String(st.height);
-  if (st.objectFit !== undefined) el.style.objectFit = String(st.objectFit);
-  if (st.objectPosition !== undefined) el.style.objectPosition = String(st.objectPosition);
-  if (st.transformOrigin !== undefined) el.style.transformOrigin = String(st.transformOrigin);
-  if (st.transform !== undefined) el.style.transform = String(st.transform);
+  if (st.objectFit !== undefined)
+    el.style.setProperty("object-fit", String(st.objectFit), "important");
+  if (st.objectPosition !== undefined) {
+    el.style.setProperty("object-position", String(st.objectPosition), "important");
+  }
+  if (st.transformOrigin !== undefined) {
+    el.style.setProperty("transform-origin", String(st.transformOrigin), "important");
+  }
+  if (st.transform !== undefined)
+    el.style.setProperty("transform", String(st.transform), "important");
   if (st.opacity !== undefined) el.style.opacity = String(st.opacity);
   if (el.tagName !== "IMG") {
     const hasPos = override.imagePosX !== undefined || override.imagePosY !== undefined;
