@@ -1,6 +1,6 @@
 "use client";
 
-import { seoSchema, slugSchema, type Seo } from "@jp/schemas";
+import { seoSchema, slugSchema, type PageSchemaType, type Seo } from "@jp/schemas";
 import { useId, useState } from "react";
 import { cx } from "@/lib/cx";
 import { ApiError, api, errorMessage } from "../api";
@@ -75,12 +75,26 @@ function SeoModalInner({
   const titleId = useId();
   const descId = useId();
   const ogId = useId();
+  const canonicalId = useId();
+  const keywordId = useId();
+  const schemaId = useId();
 
   const [title, setTitle] = useState(typeof seo.title === "string" ? seo.title : "");
   const [description, setDescription] = useState(
     typeof seo.description === "string" ? seo.description : "",
   );
   const [ogImage, setOgImage] = useState(typeof seo.ogImage === "string" ? seo.ogImage : "");
+  const [canonicalUrl, setCanonicalUrl] = useState(
+    typeof seo.canonicalUrl === "string" ? seo.canonicalUrl : "",
+  );
+  const [focusKeyword, setFocusKeyword] = useState(
+    typeof seo.focusKeyword === "string" ? seo.focusKeyword : "",
+  );
+  const [schemaType, setSchemaType] = useState<PageSchemaType>(
+    (typeof seo.schemaType === "string" ? seo.schemaType : "WebPage") as PageSchemaType,
+  );
+  const [noIndex, setNoIndex] = useState(seo.noIndex === true);
+  const [noFollow, setNoFollow] = useState(seo.noFollow === true);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -91,10 +105,17 @@ function SeoModalInner({
     e.preventDefault();
     setError(null);
     const trimmedOg = ogImage.trim();
+    const trimmedCanonical = canonicalUrl.trim();
+    const trimmedKeyword = focusKeyword.trim();
     const candidate = {
       title: title.trim(),
       description: description.trim(),
       ...(trimmedOg ? { ogImage: trimmedOg } : {}),
+      ...(trimmedCanonical ? { canonicalUrl: trimmedCanonical } : {}),
+      ...(trimmedKeyword ? { focusKeyword: trimmedKeyword } : {}),
+      ...(schemaType !== "WebPage" ? { schemaType } : {}),
+      ...(noIndex ? { noIndex: true } : {}),
+      ...(noFollow ? { noFollow: true } : {}),
     };
     const parsed = seoSchema.safeParse(candidate);
     if (!parsed.success) {
@@ -207,9 +228,74 @@ function SeoModalInner({
             </div>
           </div>
 
+          <div className="adm-grid2">
+            <div className="adm-field">
+              <label htmlFor={keywordId}>
+                Focus Keyword <span className="adm-optional">(optional)</span>
+              </label>
+              <input
+                id={keywordId}
+                className="adm-input"
+                value={focusKeyword}
+                onChange={(e) => setFocusKeyword(e.target.value)}
+                placeholder="e.g. cloud engineering services"
+              />
+            </div>
+
+            <div className="adm-field">
+              <label htmlFor={schemaId}>Schema.org Type</label>
+              <select
+                id={schemaId}
+                className="adm-input"
+                value={schemaType}
+                onChange={(e) => setSchemaType(e.target.value as PageSchemaType)}
+              >
+                <option value="WebPage">WebPage (default)</option>
+                <option value="Service">Service</option>
+                <option value="SoftwareApplication">SoftwareApplication</option>
+                <option value="Article">Article</option>
+                <option value="None">None</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="adm-field">
+            <label htmlFor={canonicalId}>
+              Canonical URL <span className="adm-optional">(optional)</span>
+            </label>
+            <input
+              id={canonicalId}
+              className="adm-input adm-mono"
+              value={canonicalUrl}
+              onChange={(e) => setCanonicalUrl(e.target.value)}
+              placeholder={`/${slug} or https://jamipartners.com/${slug}`}
+            />
+          </div>
+
+          <div className="adm-inline">
+            <label className="adm-check">
+              <input
+                type="checkbox"
+                checked={noIndex}
+                onChange={(e) => setNoIndex(e.target.checked)}
+              />{" "}
+              NoIndex (exclude from search &amp; sitemap)
+            </label>
+            <label className="adm-check">
+              <input
+                type="checkbox"
+                checked={noFollow}
+                onChange={(e) => setNoFollow(e.target.checked)}
+              />{" "}
+              NoFollow
+            </label>
+          </div>
+
           <div className="adm-pbmodal__serp" aria-label="Google search result preview">
             <span className="adm-pbmodal__serp-eyebrow">Search Snippet Preview</span>
-            <span className="adm-pbmodal__serp-url">https://jamipartners.com/{slug}</span>
+            <span className="adm-pbmodal__serp-url">
+              {canonicalUrl.trim() || `https://jamipartners.com/${slug}`}
+            </span>
             <strong className="adm-pbmodal__serp-title">
               {title.trim() || "Untitled Page — Jami Partners"}
             </strong>
@@ -217,6 +303,7 @@ function SeoModalInner({
               {description.trim() ||
                 "Add a concise meta description up to 160 characters to control how this page appears in Google and social previews."}
             </p>
+            {noIndex && <span className="adm-ri__serp-badge">Excluded from search (noindex)</span>}
           </div>
         </form>
       </Modal>

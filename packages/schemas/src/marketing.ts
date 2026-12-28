@@ -44,6 +44,30 @@ export const siteVerificationTokenSchema = z
     "Paste only the verification token value (letters, numbers, _, -, .), not the full <meta> tag",
   );
 
+const httpsUrlSchema = z
+  .string()
+  .max(300, "URL is too long")
+  .url("Enter a full https:// URL")
+  .refine((u) => /^https?:\/\//i.test(u), "Use an http:// or https:// URL");
+
+const logoUrlSchema = z
+  .string()
+  .max(400, "Logo URL is too long")
+  .refine(
+    (v) => v.startsWith("/") || /^https?:\/\//i.test(v),
+    "Use a site path (/assets/...) or full https:// URL",
+  );
+
+/** Editable site-wide Organization JSON-LD overrides. */
+export const organizationSchemaConfigSchema = z.object({
+  name: optionalField(z.string().max(160, "Organization name is too long")),
+  url: optionalField(httpsUrlSchema),
+  logoUrl: optionalField(logoUrlSchema),
+  sameAs: z.array(httpsUrlSchema).max(20, "At most 20 social/profile links").optional(),
+});
+
+export type OrganizationSchemaConfig = z.infer<typeof organizationSchemaConfigSchema>;
+
 export const marketingSettingsSchema = z.object({
   gtmId: optionalField(gtmIdSchema),
   ga4MeasurementId: optionalField(ga4MeasurementIdSchema),
@@ -52,6 +76,8 @@ export const marketingSettingsSchema = z.object({
   googleSiteVerification: optionalField(siteVerificationTokenSchema),
   bingSiteVerification: optionalField(siteVerificationTokenSchema),
   trackingEnabled: z.boolean().default(true),
+  robotsTxt: optionalField(z.string().max(8000, "robots.txt content is too long")),
+  organizationSchema: organizationSchemaConfigSchema.optional(),
 });
 
 export type MarketingSettings = z.infer<typeof marketingSettingsSchema>;
@@ -64,6 +90,8 @@ export const publicMarketingSettingsSchema = marketingSettingsSchema.pick({
   googleSiteVerification: true,
   bingSiteVerification: true,
   trackingEnabled: true,
+  robotsTxt: true,
+  organizationSchema: true,
 });
 
 export type PublicMarketingSettings = z.infer<typeof publicMarketingSettingsSchema>;
@@ -81,7 +109,22 @@ export type MarketingSettingsLike = {
   [K in keyof MarketingSettings]?: MarketingSettings[K] | null;
 };
 
-/** Whitelists only public tracking IDs & verification tokens for the public read endpoint. */
+function cleanOrgSchema(
+  raw: OrganizationSchemaConfig | null | undefined,
+): OrganizationSchemaConfig | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const out: OrganizationSchemaConfig = {};
+  if (typeof raw.name === "string" && raw.name.trim()) out.name = raw.name.trim();
+  if (typeof raw.url === "string" && raw.url.trim()) out.url = raw.url.trim();
+  if (typeof raw.logoUrl === "string" && raw.logoUrl.trim()) out.logoUrl = raw.logoUrl.trim();
+  if (Array.isArray(raw.sameAs)) {
+    const links = raw.sameAs.map((u) => String(u).trim()).filter(Boolean);
+    if (links.length > 0) out.sameAs = links;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** Whitelists only public tracking IDs, verification tokens, robots.txt & Organization JSON-LD. */
 export function pickPublicMarketingSettings(
   raw: MarketingSettingsLike | null | undefined,
 ): PublicMarketingSettings {
@@ -93,5 +136,8 @@ export function pickPublicMarketingSettings(
   if (raw?.clarityProjectId) out.clarityProjectId = raw.clarityProjectId;
   if (raw?.googleSiteVerification) out.googleSiteVerification = raw.googleSiteVerification;
   if (raw?.bingSiteVerification) out.bingSiteVerification = raw.bingSiteVerification;
+  if (raw?.robotsTxt) out.robotsTxt = raw.robotsTxt;
+  const org = cleanOrgSchema(raw?.organizationSchema);
+  if (org) out.organizationSchema = org;
   return out;
 }

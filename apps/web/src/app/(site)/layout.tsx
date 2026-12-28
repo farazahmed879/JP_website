@@ -84,7 +84,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           <Footer footer={navigation.footer} year={new Date().getFullYear()} />
         </PopupProvider>
         <AosObserver />
-        <JsonLd data={organizationGraph(navigation)} />
+        <JsonLd data={organizationGraph(navigation, marketing.organizationSchema)} />
         <MarketingScripts settings={marketing} />
       </body>
     </html>

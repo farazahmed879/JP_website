@@ -1498,12 +1498,32 @@ export function RightInspector({
   const seoTitle = typeof seoObj.title === "string" ? seoObj.title : "";
   const seoDesc = typeof seoObj.description === "string" ? seoObj.description : "";
   const seoOg = typeof seoObj.ogImage === "string" ? seoObj.ogImage : "";
+  const seoCanonical = typeof seoObj.canonicalUrl === "string" ? seoObj.canonicalUrl : "";
+  const seoFocusKeyword = typeof seoObj.focusKeyword === "string" ? seoObj.focusKeyword : "";
+  const seoSchemaType = typeof seoObj.schemaType === "string" ? seoObj.schemaType : "WebPage";
+  const seoNoIndex = seoObj.noIndex === true;
+  const seoNoFollow = seoObj.noFollow === true;
   const wrapperClass = typeof pageContent.wrapperClass === "string" ? pageContent.wrapperClass : "";
 
-  const updateSeoField = (key: "title" | "description" | "ogImage", val: string | undefined) => {
+  const updateSeoField = (
+    key:
+      | "title"
+      | "description"
+      | "ogImage"
+      | "canonicalUrl"
+      | "focusKeyword"
+      | "schemaType"
+      | "noIndex"
+      | "noFollow",
+    val: string | boolean | undefined,
+  ) => {
     const nextSeo: Record<string, unknown> = { ...seoObj };
-    if (val === undefined) delete nextSeo[key];
-    else nextSeo[key] = val;
+    if (val === undefined || val === false || val === "") {
+      if (key === "title" || key === "description") nextSeo[key] = "";
+      else delete nextSeo[key];
+    } else {
+      nextSeo[key] = val;
+    }
     onChangePageContent({ ...pageContent, seo: nextSeo }, true);
   };
 
@@ -2647,6 +2667,99 @@ export function RightInspector({
                       </div>
                     </div>
                   </div>
+
+                  {/* Live Google SERP Snippet Preview */}
+                  <div className="adm-ri__serp" aria-label="Google SERP preview">
+                    <span className="adm-ri__serp-eyebrow">Google SERP Preview</span>
+                    <span className="adm-ri__serp-url">
+                      {seoCanonical.trim() || `https://jamipartners.com/${slug}`}
+                    </span>
+                    <strong className="adm-ri__serp-title">
+                      {seoTitle.trim() || "Untitled Page – Jami Partners"}
+                    </strong>
+                    <p className="adm-ri__serp-desc">
+                      {seoDesc.trim() ||
+                        "Add a concise meta description (≤ 160 chars) to control how this page appears in Google results."}
+                    </p>
+                    {seoNoIndex && (
+                      <span className="adm-ri__serp-badge">Excluded from search (noindex)</span>
+                    )}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {(pageTab === "all" || pageTab === "content") && (
+              <section className="adm-ri__card">
+                <div className="adm-ri__cardhead">
+                  <span className="adm-ri__cardtitle">Indexing &amp; Structured Data</span>
+                  <span className="adm-lp__pill">5</span>
+                </div>
+                <div className="adm-ri__cardbody">
+                  <div className="adm-field">
+                    <label htmlFor="ri-seo-keyword">
+                      Focus Keyword <span className="adm-optional">(optional)</span>
+                    </label>
+                    <input
+                      id="ri-seo-keyword"
+                      className="adm-input"
+                      value={seoFocusKeyword}
+                      onChange={(e) => updateSeoField("focusKeyword", e.target.value)}
+                      placeholder="e.g. enterprise software development"
+                    />
+                  </div>
+
+                  <div className="adm-field">
+                    <label htmlFor="ri-seo-canonical">
+                      Canonical URL <span className="adm-optional">(optional)</span>
+                    </label>
+                    <input
+                      id="ri-seo-canonical"
+                      className="adm-input adm-mono"
+                      value={seoCanonical}
+                      onChange={(e) => updateSeoField("canonicalUrl", e.target.value)}
+                      placeholder={`/${slug} or https://jamipartners.com/${slug}`}
+                    />
+                  </div>
+
+                  <div className="adm-field">
+                    <label htmlFor="ri-seo-schema">Schema.org Type</label>
+                    <select
+                      id="ri-seo-schema"
+                      className="adm-input"
+                      value={seoSchemaType}
+                      onChange={(e) =>
+                        updateSeoField(
+                          "schemaType",
+                          e.target.value === "WebPage" ? undefined : e.target.value,
+                        )
+                      }
+                    >
+                      <option value="WebPage">WebPage (default)</option>
+                      <option value="Service">Service</option>
+                      <option value="SoftwareApplication">SoftwareApplication</option>
+                      <option value="Article">Article</option>
+                      <option value="None">None (disable page schema)</option>
+                    </select>
+                  </div>
+
+                  <label className="adm-check">
+                    <input
+                      type="checkbox"
+                      checked={seoNoIndex}
+                      onChange={(e) => updateSeoField("noIndex", e.target.checked)}
+                    />{" "}
+                    NoIndex (exclude from Google &amp; sitemap.xml)
+                  </label>
+
+                  <label className="adm-check">
+                    <input
+                      type="checkbox"
+                      checked={seoNoFollow}
+                      onChange={(e) => updateSeoField("noFollow", e.target.checked)}
+                    />{" "}
+                    NoFollow (do not follow outbound links)
+                  </label>
                 </div>
               </section>
             )}

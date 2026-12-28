@@ -14,6 +14,8 @@ const marketingSettingsModelSchema = new Schema(
     googleSiteVerification: { type: String, default: undefined },
     bingSiteVerification: { type: String, default: undefined },
     trackingEnabled: { type: Boolean, default: true },
+    robotsTxt: { type: String, default: undefined },
+    organizationSchema: { type: Schema.Types.Mixed, default: undefined },
     updatedBy: { type: Types.ObjectId, ref: "User", default: null },
   },
   { timestamps: true, minimize: false },

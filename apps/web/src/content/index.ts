@@ -63,6 +63,8 @@ export type PageSummary = {
   title: string;
   description: string;
   publishedAt: string;
+  updatedAt?: string;
+  noIndex?: boolean;
 };
 
 /** Every published page with its title and description (sitemap, llms.txt). */
