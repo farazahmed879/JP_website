@@ -41,3 +41,6 @@ Thumbs.db
 
 # image exports from deploy/build-images.ps1
 /deploy/out/
+
+# local QA screenshot exports
+qa-assets/
