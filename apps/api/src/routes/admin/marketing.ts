@@ -15,6 +15,7 @@ import {
   type Seo,
 } from "@jp/schemas";
 import { Router } from "express";
+import mongoose from "mongoose";
 import { env } from "../../env";
 import { audit } from "../../lib/audit";
 import {
@@ -210,7 +211,10 @@ async function buildAnalyticsDashboard(range: AnalyticsRange): Promise<Analytics
 
   const [publishedPages, snapshots, settingsDoc, recentLeads] = await Promise.all([
     PageModel.find(
-      { hidden: { $ne: true }, pendingFirstPublish: { $ne: true } },
+      {
+        hidden: mongoose.trusted({ $ne: true }),
+        pendingFirstPublish: mongoose.trusted({ $ne: true }),
+      },
       { slug: 1, title: 1 },
     )
       .sort({ slug: 1 })
@@ -218,7 +222,7 @@ async function buildAnalyticsDashboard(range: AnalyticsRange): Promise<Analytics
     AnalyticsPageSnapshotModel.find({ range }).lean(),
     MarketingSettingsModel.findOne({ key: "singleton" }).lean(),
     Lead.find(
-      { createdAt: { $gte: sinceDate } },
+      { createdAt: mongoose.trusted({ $gte: sinceDate }) },
       { "attribution.conversionPage": 1, "meta.page": 1 },
     ).lean(),
   ]);

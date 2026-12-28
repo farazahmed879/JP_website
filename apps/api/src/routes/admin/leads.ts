@@ -3,6 +3,7 @@ import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import { formCategorySchema, normalizeSourcePage } from "@jp/schemas";
 import { Router } from "express";
+import mongoose from "mongoose";
 import { z } from "zod";
 import { audit } from "../../lib/audit";
 import { PRIVATE_DIR, isStoredName, removeFile } from "../../lib/storage";
@@ -36,14 +37,8 @@ leadsAdminRouter.get("/", async (req, res) => {
   };
   if (source) {
     if (source === "Direct") {
-      where.$or = [
-        { "attribution.sourceLabel": "Direct" },
-        { attribution: { $exists: false } },
-        { attribution: null },
-        { "attribution.sourceLabel": { $exists: false } },
-        { "attribution.sourceLabel": null },
-        { "attribution.sourceLabel": "" },
-      ];
+      // In MongoDB, matching null on a dotted path also matches missing parent/child fields (legacy leads).
+      where["attribution.sourceLabel"] = mongoose.trusted({ $in: ["Direct", null, ""] });
     } else {
       where["attribution.sourceLabel"] = source;
     }
@@ -53,13 +48,7 @@ leadsAdminRouter.get("/", async (req, res) => {
     Lead.countDocuments(where),
     Lead.countDocuments({ status: "new" }),
     Lead.distinct("attribution.sourceLabel"),
-    Lead.exists({
-      $or: [
-        { attribution: { $exists: false } },
-        { attribution: null },
-        { "attribution.sourceLabel": { $exists: false } },
-      ],
-    }),
+    Lead.exists({ "attribution.sourceLabel": null }),
     Lead.distinct("sourcePage"),
   ]);
   const sourceSet = new Set<string>();
