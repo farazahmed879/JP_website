@@ -9,6 +9,7 @@ export const logger = pino({
     "req.headers.cookie",
     "res.headers['set-cookie']",
     "*.password",
+    "*.pass",
   ],
   ...(isProd ? {} : { transport: { target: "pino-pretty", options: { colorize: true } } }),
 });

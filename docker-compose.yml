@@ -14,7 +14,8 @@
 #   DATABASE_URL          MongoDB Atlas connection string
 #   JWT_ACCESS_SECRET     random, 32+ characters
 #   REVALIDATE_SECRET     random, 32+ characters
-#   optional: IMAGE_TAG (default latest), SEARCH_INDEXING (off for tests), HTTP_PORT (3002), LOG_LEVEL
+#   optional: IMAGE_TAG (default latest), SEARCH_INDEXING (off for tests), HTTP_PORT (3002), LOG_LEVEL,
+#             SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM, MAIL_TO, MAIL_TO_CAREERS (emails)
 
 services:
   jp-api:
@@ -31,6 +32,13 @@ services:
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET}
       REVALIDATE_SECRET: ${REVALIDATE_SECRET:?set REVALIDATE_SECRET}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_TO: ${MAIL_TO:-}
+      MAIL_TO_CAREERS: ${MAIL_TO_CAREERS:-}
     volumes:
       # uploaded images (public) and CVs (private): back this volume up
       - storage:/data/storage

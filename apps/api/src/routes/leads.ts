@@ -8,7 +8,9 @@ import {
 } from "@jp/schemas";
 import { Router, type Request } from "express";
 import multer from "multer";
+import { env } from "../env";
 import { detectDocument } from "../lib/files";
+import { notifyTeam } from "../lib/mail";
 import { PRIVATE_DIR, removeFile, saveFile } from "../lib/storage";
 import { logger } from "../logger";
 import { sameOrigin } from "../middleware/auth";
@@ -49,6 +51,18 @@ leadsRouter.post("/leads/contact", formLimiter, async (req, res) => {
     message: empty(data.message),
     meta: meta(req),
   });
+  notifyTeam({
+    subject: `New enquiry from ${data.fullName}`,
+    fields: [
+      ["Name", data.fullName],
+      ["Company", data.companyName],
+      ["Email", data.email],
+      ["Phone", data.phone],
+      ["Message", data.message],
+    ],
+    replyTo: data.email,
+    adminPath: "/admin/leads",
+  });
   res.status(201).json({ ok: true });
 });
 
@@ -62,6 +76,17 @@ leadsRouter.post("/leads/partner", formLimiter, async (req, res) => {
     email: data.email,
     phone: data.phone,
     meta: meta(req),
+  });
+  notifyTeam({
+    subject: `New partner request from ${data.fullName}`,
+    fields: [
+      ["Name", data.fullName],
+      ["Company", data.companyName],
+      ["Email", data.email],
+      ["Phone", data.phone],
+    ],
+    replyTo: data.email,
+    adminPath: "/admin/leads",
   });
   res.status(201).json({ ok: true });
 });
@@ -100,5 +125,21 @@ leadsRouter.post("/careers/apply", formLimiter, upload.single("resume"), async (
     await removeFile(PRIVATE_DIR, name); // no orphaned CVs
     throw err;
   }
+  notifyTeam({
+    subject: `New job application from ${data.fullName}`,
+    fields: [
+      ["Name", data.fullName],
+      ["Email", data.email],
+      ["Phone", data.phone],
+      ["Location", data.location],
+      ["Area of expertise", data.expertise],
+      ["Last role", data.lastRole],
+      ["Years of experience", data.experience],
+      ["CV", "stored privately, download it in the admin"],
+    ],
+    replyTo: data.email,
+    adminPath: "/admin/careers",
+    to: env.MAIL_TO_CAREERS,
+  });
   res.status(201).json({ ok: true });
 });

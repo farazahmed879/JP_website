@@ -12,6 +12,21 @@ if (process.env.NODE_ENV !== "production") {
 
 const secret = z.string().min(32, "must be at least 32 characters (generate a random one)");
 
+/** Optional setting: empty (as Docker passes unset ones) means not set. */
+const optional = <T extends z.ZodType>(type: T) =>
+  z.preprocess((v) => (v === "" ? undefined : v), type.optional());
+
+/** One or more email addresses separated by commas. */
+const emailList = z
+  .string()
+  .transform((v) =>
+    v
+      .split(",")
+      .map((address) => address.trim())
+      .filter(Boolean),
+  )
+  .pipe(z.array(z.email()).min(1));
+
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   API_PORT: z.coerce.number().int().positive().default(4100),
@@ -30,6 +45,17 @@ const schema = z.object({
   WEB_INTERNAL_URL: z.url().default("http://localhost:3000"),
   /** Uploaded files: <dir>/media is public (images), <dir>/private is never served directly (CVs). */
   STORAGE_DIR: z.string().default(fileURLToPath(new URL("../../../storage", import.meta.url))),
+
+  /** Mail server for notifications about new enquiries. Not set: they are only in the admin. */
+  SMTP_HOST: optional(z.string()),
+  SMTP_PORT: z.preprocess((v) => v || undefined, z.coerce.number().int().positive().default(587)),
+  SMTP_USER: optional(z.string()),
+  SMTP_PASS: optional(z.string()),
+  /** Sender address. Default: SMTP_USER. */
+  MAIL_FROM: optional(z.email()),
+  /** Who is told about new enquiries, and (default: the same people) job applications. */
+  MAIL_TO: optional(emailList),
+  MAIL_TO_CAREERS: optional(emailList),
 });
 
 const parsed = schema.safeParse(process.env);
