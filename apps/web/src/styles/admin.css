@@ -1654,6 +1654,45 @@ textarea.adm-input {
   box-shadow: none;
 }
 
+.adm-livepv__rotate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--adm-muted);
+  cursor: pointer;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease,
+    transform 0.16s ease;
+}
+
+.adm-livepv__rotate:hover:not(:disabled) {
+  border-color: var(--adm-line);
+  background: var(--adm-surface);
+  color: var(--adm-text);
+}
+
+.adm-livepv__rotate.is-active:not(:disabled) {
+  background: var(--adm-blue-soft);
+  color: var(--adm-blue);
+}
+
+.adm-livepv__rotate.is-active svg {
+  transform: rotate(90deg);
+}
+
+.adm-livepv__rotate:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
 .adm-livepv__bar--clean .adm-livepv__zoom-select {
   border-color: transparent;
   background: transparent;
@@ -8484,6 +8523,7 @@ fieldset.adm-lock:disabled {
 @media (pointer: coarse) {
   .adm-tb__publish,
   .adm-livepv__bar--clean .adm-livepv__device,
+  .adm-livepv__rotate,
   .adm-livepv__preset,
   .adm-livepv__zoom-step {
     min-width: 40px;
