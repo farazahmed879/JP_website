@@ -34,6 +34,10 @@ export const componentVariantSchema = z.enum(["Default", "Soft", "Solid", "Outli
 
 export const componentOverlayTypeSchema = z.enum(["none", "solid", "gradient", "radial"]);
 
+export const componentSizingModeSchema = z.enum(["hug", "fill", "fixed"]);
+
+export const componentJustifySchema = z.enum(["start", "center", "end", "between"]);
+
 /** A CSS length the editor can produce: a number with px, %, vw, vh or rem (no free-form CSS). */
 export const componentSize = z
   .string()
@@ -46,7 +50,11 @@ export const componentSize = z
 export const componentLayoutSchema = z.object({
   width: componentSize.optional(),
   height: componentSize.optional(),
-  /** Stretch component/frame to 100% width on this device (overrides legacy max-width bounds). */
+  /** Figma-style width sizing mode: Hug content, Fill container, or Fixed custom dimension. */
+  widthMode: componentSizingModeSchema.optional(),
+  /** Figma-style height sizing mode: Hug content, Fill container, or Fixed custom dimension. */
+  heightMode: componentSizingModeSchema.optional(),
+  /** Stretch component/frame to 100% width on this device (legacy alias for widthMode="fill"). */
   fullWidth: z.boolean().optional(),
   /** Stack columns into 1 column, keep a single row, or arrange into 2/3/4 columns on this device. */
   layoutMode: componentLayoutModeSchema.optional(),
@@ -54,6 +62,8 @@ export const componentLayoutSchema = z.object({
   align: componentAlignSchema.optional(),
   /** Per-device vertical content alignment inside flex/grid frames (Top | Middle | Bottom). */
   vAlign: componentVAlignSchema.optional(),
+  /** Per-device main-axis content distribution (Start | Center | End | Space Between). */
+  justify: componentJustifySchema.optional(),
   fontSize: z.number().min(8).max(200).optional(),
   /** Shift right (+) or left (-) in px, without changing the layout around it. */
   offsetX: z.number().min(-1200).max(1200).optional(),
@@ -142,6 +152,8 @@ export type ComponentVAlign = z.infer<typeof componentVAlignSchema>;
 export type ComponentLayoutMode = z.infer<typeof componentLayoutModeSchema>;
 export type ComponentVariant = z.infer<typeof componentVariantSchema>;
 export type ComponentOverlayType = z.infer<typeof componentOverlayTypeSchema>;
+export type ComponentSizingMode = z.infer<typeof componentSizingModeSchema>;
+export type ComponentJustify = z.infer<typeof componentJustifySchema>;
 export type ComponentLayout = z.infer<typeof componentLayoutSchema>;
 export type ComponentStyleOverride = z.infer<typeof componentStyleOverrideSchema>;
 export type ComponentStylesMap = z.infer<typeof componentStylesSchema>;

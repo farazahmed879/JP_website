@@ -3013,6 +3013,49 @@ h2 * {
 .jp-img-ovwrap > img {
   display: block;
 }
+/* CTA Strip: flex Content & Actions group with clean gap between heading & button (no overflow). */
+.ctaSec .jp-cta-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  padding: 20px 0;
+}
+.ctaSec .jp-cta-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ctaSec .jp-cta-text h4 {
+  margin: 0;
+}
+.ctaSec .jp-cta-action {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.ctaSec .jp-cta-action a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  max-width: 100%;
+}
+@media (max-width: 743px) {
+  .ctaSec .jp-cta-content {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 18px;
+  }
+  .ctaSec .jp-cta-action {
+    justify-content: center;
+  }
+}
+
 /* Practices cards: keep hover scrim suppressed when an explicit overlay is configured, and text on top. */
 .featuredServImg .jp-img-overlay {
   z-index: 1;

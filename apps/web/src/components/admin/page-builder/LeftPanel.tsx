@@ -988,8 +988,8 @@ export function LeftPanel({
                               );
 
                               const useHierarchy =
-                                textNodes.length >= 2 &&
-                                (actionNodes.length > 0 || mediaNodes.length > 0);
+                                (textNodes.length >= 1 && actionNodes.length > 0) ||
+                                (textNodes.length >= 2 && mediaNodes.length > 0);
 
                               if (!useHierarchy) {
                                 return (
@@ -1012,41 +1012,48 @@ export function LeftPanel({
                               const isTxtSelected =
                                 selectedSection === index && selectedObjectId === "__group__:txt";
 
-                              const textGroupEl = (
-                                <div className={cx("adm-lp__frame", isTxtSelected && "is-active")}>
-                                  <div className="adm-lp__framebar">
-                                    <button
-                                      type="button"
-                                      className="adm-lp__framechev"
-                                      onClick={() => toggleFrame(fTxtKey)}
-                                      aria-expanded={fTxtOpen}
-                                      aria-label={
-                                        fTxtOpen ? "Collapse Text Group" : "Expand Text Group"
-                                      }
-                                    >
-                                      <span
-                                        className={cx("adm-lp__chev-icon", fTxtOpen && "is-open")}
+                              const textGroupEl =
+                                textNodes.length >= 2 ? (
+                                  <div
+                                    className={cx("adm-lp__frame", isTxtSelected && "is-active")}
+                                  >
+                                    <div className="adm-lp__framebar">
+                                      <button
+                                        type="button"
+                                        className="adm-lp__framechev"
+                                        onClick={() => toggleFrame(fTxtKey)}
+                                        aria-expanded={fTxtOpen}
+                                        aria-label={
+                                          fTxtOpen ? "Collapse Text Group" : "Expand Text Group"
+                                        }
                                       >
-                                        ▸
-                                      </span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="adm-lp__framepick"
-                                      onClick={() => onSelectLayer(index, "__group__:txt")}
-                                      title="Select Text Group to adjust padding, gap & styling"
-                                    >
-                                      <span className="adm-lp__framename">Text Group</span>
-                                      <span className="adm-lp__framecnt">{textNodes.length}</span>
-                                    </button>
-                                  </div>
-                                  {fTxtOpen && (
-                                    <div className="adm-lp__complist">
-                                      {textNodes.map(renderLayerCard)}
+                                        <span
+                                          className={cx("adm-lp__chev-icon", fTxtOpen && "is-open")}
+                                        >
+                                          ▸
+                                        </span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="adm-lp__framepick"
+                                        onClick={() => onSelectLayer(index, "__group__:txt")}
+                                        title="Select Text Group to adjust padding, gap & styling"
+                                      >
+                                        <span className="adm-lp__framename">Text Group</span>
+                                        <span className="adm-lp__framecnt">{textNodes.length}</span>
+                                      </button>
                                     </div>
-                                  )}
-                                </div>
-                              );
+                                    {fTxtOpen && (
+                                      <div className="adm-lp__complist">
+                                        {textNodes.map(renderLayerCard)}
+                                      </div>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <div className="adm-lp__complist">
+                                    {textNodes.map(renderLayerCard)}
+                                  </div>
+                                );
 
                               const contentColEl =
                                 actionNodes.length > 0 ? (

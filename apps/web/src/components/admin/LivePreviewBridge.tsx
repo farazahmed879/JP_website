@@ -203,26 +203,52 @@ function groupBox(marker: Element, groupObjectId: string): RectBox | null {
 
   const ids =
     key === "txt"
-      ? ["eyebrow", "heading", "subheading", "text"]
+      ? ["eyebrow", "heading", "title", "subheading", "text"]
       : key === "col"
-        ? ["eyebrow", "heading", "subheading", "text", "cta", "cta2", "form"]
+        ? [
+            "eyebrow",
+            "heading",
+            "title",
+            "subheading",
+            "text",
+            "button",
+            "partnerButton",
+            "learnMore",
+            "cta",
+            "cta2",
+            "form",
+          ]
         : key === "row"
-          ? ["eyebrow", "heading", "subheading", "text", "cta", "cta2", "image", "img", "photo"]
+          ? [
+              "eyebrow",
+              "heading",
+              "title",
+              "subheading",
+              "text",
+              "button",
+              "cta",
+              "cta2",
+              "image",
+              "img",
+              "photo",
+            ]
           : [];
 
   const els: Element[] = [];
-  if (ids.length > 0) {
+  for (const root of sectionElements(marker)) {
+    const explicitGroup = root.querySelector(`[data-pv-group="${safeKey(key)}"]`);
+    if (explicitGroup) {
+      els.push(explicitGroup);
+      break;
+    }
+  }
+  if (els.length === 0 && ids.length > 0) {
     for (const id of ids) {
       const found = findObjectInSection(marker, id);
       if (found) els.push(found);
     }
-  } else {
+  } else if (els.length === 0) {
     for (const root of sectionElements(marker)) {
-      const groupEl = root.querySelector(`[data-pv-group="${safeKey(key)}"]`);
-      if (groupEl) {
-        els.push(groupEl);
-        break;
-      }
       const prefixMatches = root.querySelectorAll(`[data-pv-object^="${CSS.escape(key)}."]`);
       for (const m of prefixMatches) {
         if (!m.closest(".slick-cloned, [inert]")) els.push(m);
@@ -267,7 +293,7 @@ function measureElement(marker: Element, objectId: string | null): ComputedMetri
         el = wrap.querySelector(".row, .head, .inner, section > .container > :first-child");
       } else if (key === "col") {
         el = wrap.querySelector(
-          ".content, .col-lg-6, .col-lg-7, .col-md-6, .left, .copy, .jp-flex-col",
+          '[data-pv-group="col"], .content, .col-lg-6, .col-lg-7, .col-md-6, .left, .copy, .jp-flex-col',
         );
       } else if (key === "txt") {
         el =

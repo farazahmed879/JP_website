@@ -35,12 +35,18 @@ export function Cta({
             label="Background Overlay"
             preview={preview}
           />
-          <div className="col-sm-9">{!text.omit && <h4 {...text.props}>{section.text}</h4>}</div>
-          <div className="col-sm-3 text-right">
+          <div className="jp-cta-content" data-pv-group="col">
+            {!text.omit && (
+              <div className="jp-cta-text">
+                <h4 {...text.props}>{section.text}</h4>
+              </div>
+            )}
             {!button.omit && (
-              <a href="#" {...button.props}>
-                {section.buttonLabel} <Icon name="chevron-right" />
-              </a>
+              <div className="jp-cta-action">
+                <a href="#" {...button.props}>
+                  {section.buttonLabel} <Icon name="chevron-right" />
+                </a>
+              </div>
             )}
           </div>
         </div>

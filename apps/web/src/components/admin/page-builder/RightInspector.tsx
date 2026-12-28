@@ -3,9 +3,11 @@
 import type {
   ComponentAlign,
   ComponentFontWeight,
+  ComponentJustify,
   ComponentLayout,
   ComponentLayoutMode,
   ComponentRadius,
+  ComponentSizingMode,
   ComponentStyleOverride,
   ComponentTypography,
   ComponentVAlign,
@@ -794,6 +796,24 @@ const VALIGN_OPTIONS: readonly { value: ComponentVAlign; label: string }[] = [
   { value: "Bottom", label: "Bottom" },
 ];
 
+const JUSTIFY_OPTIONS: readonly { value: ComponentJustify; label: string; title: string }[] = [
+  { value: "start", label: "Start", title: "Pack items at the start of the frame" },
+  { value: "center", label: "Center", title: "Center items along the frame" },
+  { value: "end", label: "End", title: "Pack items at the end of the frame" },
+  { value: "between", label: "Space", title: "Distribute items with equal space between them" },
+];
+
+const SIZING_MODE_OPTIONS: readonly {
+  value: "auto" | ComponentSizingMode;
+  label: string;
+  title: string;
+}[] = [
+  { value: "auto", label: "Auto", title: "Revert to theme default size" },
+  { value: "hug", label: "Hug", title: "Hug content size tightly" },
+  { value: "fill", label: "Fill", title: "Fill available frame space (100%)" },
+  { value: "fixed", label: "Fixed", title: "Use exact custom dimension below" },
+];
+
 /**
  * Size, frame layout, alignment & position of the selected section/group/component for the active
  * preview breakpoint. Saved per device (desktop / laptop / tablet / mobile / small phone) and
@@ -838,10 +858,13 @@ function SizePositionPanel({
   const dirtyHere = Boolean(
     layout.width ||
     layout.height ||
+    layout.widthMode ||
+    layout.heightMode ||
     layout.fullWidth ||
     layout.layoutMode ||
     layout.align ||
     layout.vAlign ||
+    layout.justify ||
     layout.fontSize !== undefined ||
     layout.offsetX !== undefined ||
     layout.offsetY !== undefined ||
@@ -852,8 +875,10 @@ function SizePositionPanel({
     layout.gap !== undefined ||
     layout.hidden,
   );
-  const sizeMode: "auto" | "full" | "custom" =
-    layout.fullWidth && !layout.height ? "full" : layout.width || layout.height ? "custom" : "auto";
+  const effectiveWidthMode: "auto" | ComponentSizingMode =
+    layout.widthMode ?? (layout.fullWidth ? "fill" : layout.width ? "fixed" : "auto");
+  const effectiveHeightMode: "auto" | ComponentSizingMode =
+    layout.heightMode ?? (layout.height ? "fixed" : "auto");
 
   return (
     <section className="adm-ri__card" aria-label="Frame layout, size and position">
@@ -873,7 +898,7 @@ function SizePositionPanel({
         {showFrameLayout && (
           <div className="adm-ri__ctrl">
             <div className="adm-ri__ctrlhead">
-              <span className="adm-ri__ctrllabel">Columns / Layout</span>
+              <span className="adm-ri__ctrllabel">Columns / Direction</span>
               {layout.layoutMode && (
                 <button
                   type="button"
@@ -909,18 +934,18 @@ function SizePositionPanel({
           </div>
         )}
 
-        {/* Per-device Size Mode (Auto | Full 100% | Custom) + exact Width & Height inputs */}
+        {/* Per-device Figma Width Sizing (Auto | Hug | Fill | Fixed) */}
         <div className="adm-ri__ctrl">
           <div className="adm-ri__ctrlhead">
-            <span className="adm-ri__ctrllabel">Frame Size</span>
-            {(layout.fullWidth || layout.width || layout.height) && (
+            <span className="adm-ri__ctrllabel">Width Sizing</span>
+            {effectiveWidthMode !== "auto" && (
               <button
                 type="button"
                 className="adm-ri__clearbtn"
                 onClick={() =>
                   patch(
-                    { fullWidth: undefined, width: undefined, height: undefined },
-                    `Reverted size to Auto on ${BREAKPOINT_LABELS[device]}`,
+                    { widthMode: undefined, fullWidth: undefined, width: undefined },
+                    `Width reverted to Auto on ${BREAKPOINT_LABELS[device]}`,
                   )
                 }
               >
@@ -928,90 +953,147 @@ function SizePositionPanel({
               </button>
             )}
           </div>
-          <div className="adm-ri__segrow adm-ri__segrow--3">
-            <button
-              type="button"
-              aria-pressed={sizeMode === "auto"}
-              className={cx("adm-ri__segbtn", sizeMode === "auto" && "is-active")}
-              title="Revert width and height back to original theme size"
-              onClick={() =>
-                patch(
-                  { fullWidth: undefined, width: undefined, height: undefined },
-                  `Reverted to Auto on ${BREAKPOINT_LABELS[device]}`,
-                )
-              }
-            >
-              Auto
-            </button>
-            <button
-              type="button"
-              aria-pressed={sizeMode === "full"}
-              className={cx("adm-ri__segbtn", sizeMode === "full" && "is-active")}
-              title="Stretch full width (100%) on this device"
-              onClick={() =>
-                patch(
-                  { fullWidth: true, width: "100%", height: undefined },
-                  `Full width (100%) on ${BREAKPOINT_LABELS[device]}`,
-                )
-              }
-            >
-              Full (100%)
-            </button>
-            <button
-              type="button"
-              aria-pressed={sizeMode === "custom"}
-              className={cx("adm-ri__segbtn", sizeMode === "custom" && "is-active")}
-              onClick={() =>
-                patch(
-                  {
-                    fullWidth: undefined,
-                    width:
-                      layout.width && layout.width !== "100%"
-                        ? layout.width
-                        : !layout.height && computed?.width
-                          ? `${computed.width}px`
-                          : layout.width,
-                  },
-                  `Custom size on ${BREAKPOINT_LABELS[device]}`,
-                )
-              }
-            >
-              Custom
-            </button>
+          <div className="adm-ri__segrow adm-ri__segrow--4">
+            {SIZING_MODE_OPTIONS.map((opt) => {
+              const active = effectiveWidthMode === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  title={opt.title}
+                  aria-pressed={active}
+                  className={cx("adm-ri__segbtn", active && "is-active")}
+                  onClick={() => {
+                    if (opt.value === "auto") {
+                      patch(
+                        { widthMode: undefined, fullWidth: undefined, width: undefined },
+                        `Width Auto on ${BREAKPOINT_LABELS[device]}`,
+                      );
+                    } else if (opt.value === "hug") {
+                      patch(
+                        { widthMode: "hug", fullWidth: undefined, width: undefined },
+                        `Width Hug on ${BREAKPOINT_LABELS[device]}`,
+                      );
+                    } else if (opt.value === "fill") {
+                      patch(
+                        { widthMode: "fill", fullWidth: true, width: undefined },
+                        `Width Fill (100%) on ${BREAKPOINT_LABELS[device]}`,
+                      );
+                    } else {
+                      const nextW =
+                        layout.width && layout.width !== "100%"
+                          ? layout.width
+                          : computed?.width
+                            ? `${computed.width}px`
+                            : "240px";
+                      patch(
+                        { widthMode: "fixed", fullWidth: undefined, width: nextW },
+                        `Fixed width ${nextW} on ${BREAKPOINT_LABELS[device]}`,
+                      );
+                    }
+                  }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Per-device Figma Height Sizing (Auto | Hug | Fill | Fixed) */}
+        <div className="adm-ri__ctrl">
+          <div className="adm-ri__ctrlhead">
+            <span className="adm-ri__ctrllabel">Height Sizing</span>
+            {effectiveHeightMode !== "auto" && (
+              <button
+                type="button"
+                className="adm-ri__clearbtn"
+                onClick={() =>
+                  patch(
+                    { heightMode: undefined, height: undefined },
+                    `Height reverted to Auto on ${BREAKPOINT_LABELS[device]}`,
+                  )
+                }
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <div className="adm-ri__segrow adm-ri__segrow--4">
+            {SIZING_MODE_OPTIONS.map((opt) => {
+              const active = effectiveHeightMode === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  title={opt.title}
+                  aria-pressed={active}
+                  className={cx("adm-ri__segbtn", active && "is-active")}
+                  onClick={() => {
+                    if (opt.value === "auto") {
+                      patch(
+                        { heightMode: undefined, height: undefined },
+                        `Height Auto on ${BREAKPOINT_LABELS[device]}`,
+                      );
+                    } else if (opt.value === "hug") {
+                      patch(
+                        { heightMode: "hug", height: undefined },
+                        `Height Hug on ${BREAKPOINT_LABELS[device]}`,
+                      );
+                    } else if (opt.value === "fill") {
+                      patch(
+                        { heightMode: "fill", height: undefined },
+                        `Height Fill (100%) on ${BREAKPOINT_LABELS[device]}`,
+                      );
+                    } else {
+                      const nextH =
+                        layout.height ?? (computed?.height ? `${computed.height}px` : "120px");
+                      patch(
+                        { heightMode: "fixed", height: nextH },
+                        `Fixed height ${nextH} on ${BREAKPOINT_LABELS[device]}`,
+                      );
+                    }
+                  }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
         <div className="adm-ri__numgrid">
           <SizeRow
             label="Width"
-            value={layout.fullWidth ? "100%" : layout.width}
+            value={effectiveWidthMode === "fill" ? "100%" : layout.width}
             computedPx={computed?.width}
             units={["px", "%", "vw", "rem"]}
             onChange={(width) =>
               patch(
                 {
                   width,
+                  widthMode: width ? "fixed" : undefined,
                   fullWidth: undefined,
                 },
                 width
-                  ? `Custom width ${width} on ${BREAKPOINT_LABELS[device]}`
+                  ? `Fixed width ${width} on ${BREAKPOINT_LABELS[device]}`
                   : `Auto width on ${BREAKPOINT_LABELS[device]}`,
               )
             }
           />
           <SizeRow
             label="Height"
-            value={layout.height}
+            value={effectiveHeightMode === "fill" ? "100%" : layout.height}
             computedPx={computed?.height}
             units={["px", "%", "vh", "rem"]}
             onChange={(height) =>
               patch(
                 {
                   height,
-                  fullWidth: height ? undefined : layout.fullWidth,
+                  heightMode: height ? "fixed" : undefined,
                 },
                 height
-                  ? `Custom height ${height} on ${BREAKPOINT_LABELS[device]}`
+                  ? `Fixed height ${height} on ${BREAKPOINT_LABELS[device]}`
                   : `Auto height on ${BREAKPOINT_LABELS[device]}`,
               )
             }
@@ -1021,7 +1103,7 @@ function SizePositionPanel({
         {/* Per-device Content Alignment (Horizontal: Left | Center | Right) */}
         <div className="adm-ri__ctrl">
           <div className="adm-ri__ctrlhead">
-            <span className="adm-ri__ctrllabel">Content Align</span>
+            <span className="adm-ri__ctrllabel">Horizontal Align</span>
             {layout.align && (
               <button
                 type="button"
@@ -1064,36 +1146,76 @@ function SizePositionPanel({
           </div>
         </div>
 
-        {/* Per-device Vertical Alignment (Top | Middle | Bottom) for frames/containers */}
+        {/* Per-device Vertical Alignment (Top | Middle | Bottom) for any frame or element */}
+        <div className="adm-ri__ctrl">
+          <div className="adm-ri__ctrlhead">
+            <span className="adm-ri__ctrllabel">Vertical Align</span>
+            {layout.vAlign && (
+              <button
+                type="button"
+                className="adm-ri__clearbtn"
+                onClick={() => patch({ vAlign: undefined }, "Vertical align reset")}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <div className="adm-ri__segrow adm-ri__segrow--3">
+            {VALIGN_OPTIONS.map((opt) => {
+              const active = layout.vAlign === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={active}
+                  className={cx("adm-ri__segbtn", active && "is-active")}
+                  onClick={() =>
+                    patch(
+                      { vAlign: active ? undefined : opt.value },
+                      active
+                        ? `Vertical align reset on ${BREAKPOINT_LABELS[device]}`
+                        : `Aligned ${opt.label} on ${BREAKPOINT_LABELS[device]}`,
+                    )
+                  }
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Per-device Distribution / Justify (Start | Center | End | Space Between) for frames/groups */}
         {showFrameLayout && (
           <div className="adm-ri__ctrl">
             <div className="adm-ri__ctrlhead">
-              <span className="adm-ri__ctrllabel">Vertical Align</span>
-              {layout.vAlign && (
+              <span className="adm-ri__ctrllabel">Distribution (Justify)</span>
+              {layout.justify && (
                 <button
                   type="button"
                   className="adm-ri__clearbtn"
-                  onClick={() => patch({ vAlign: undefined }, "Vertical align reset")}
+                  onClick={() => patch({ justify: undefined }, "Distribution reset")}
                 >
                   Clear
                 </button>
               )}
             </div>
-            <div className="adm-ri__segrow adm-ri__segrow--3">
-              {VALIGN_OPTIONS.map((opt) => {
-                const active = layout.vAlign === opt.value;
+            <div className="adm-ri__segrow adm-ri__segrow--4">
+              {JUSTIFY_OPTIONS.map((opt) => {
+                const active = layout.justify === opt.value;
                 return (
                   <button
                     key={opt.value}
                     type="button"
+                    title={opt.title}
                     aria-pressed={active}
                     className={cx("adm-ri__segbtn", active && "is-active")}
                     onClick={() =>
                       patch(
-                        { vAlign: active ? undefined : opt.value },
+                        { justify: active ? undefined : opt.value },
                         active
-                          ? `Vertical align reset on ${BREAKPOINT_LABELS[device]}`
-                          : `Aligned ${opt.label} on ${BREAKPOINT_LABELS[device]}`,
+                          ? `Distribution reset on ${BREAKPOINT_LABELS[device]}`
+                          : `Distribution ${opt.label} on ${BREAKPOINT_LABELS[device]}`,
                       )
                     }
                   >

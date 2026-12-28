@@ -67,6 +67,12 @@ const VALIGN_MAP: Record<string, string> = {
   Middle: "center",
   Bottom: "flex-end",
 };
+const JUSTIFY_MAP: Record<string, string> = {
+  start: "flex-start",
+  center: "center",
+  end: "flex-end",
+  between: "space-between",
+};
 
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -106,7 +112,7 @@ export function groupStyleCss(
   if (groupKey === "row") {
     selector = `${root} .row:first-of-type,${root} .head,${root} .inner,${root} > section > .container > :first-child`;
   } else if (groupKey === "col") {
-    selector = `${root} .content,${root} .col-lg-6:first-child,${root} .col-lg-7:first-child,${root} .col-md-6:first-child,${root} .left,${root} .copy,${root} .jp-flex-col`;
+    selector = `${root} [data-pv-group="col"],${root} .content,${root} .col-lg-6:first-child,${root} .col-lg-7:first-child,${root} .col-md-6:first-child,${root} .left,${root} .copy,${root} .jp-flex-col`;
   } else if (groupKey === "txt") {
     selector = `${root} [data-pv-object="eyebrow"],${root} [data-pv-object="heading"],${root} [data-pv-object="subheading"],${root} [data-pv-object="text"]`;
   } else {
@@ -185,24 +191,39 @@ function alignRules(selector: string, align: string): string {
 function declarations(l: ComponentLayout | undefined, preview: boolean): string[] {
   if (!l) return [];
   const out: string[] = [];
-  if (l.fullWidth) {
+  if (l.widthMode === "fill" || (l.fullWidth && l.widthMode !== "hug" && l.widthMode !== "fixed")) {
     out.push(
       "width:100%!important",
       "max-width:100%!important",
-      "flex-basis:100%!important",
+      "flex:1 1 100%!important",
       "margin-left:0!important",
       "margin-right:0!important",
       "box-sizing:border-box!important",
     );
+  } else if (l.widthMode === "hug") {
+    out.push("width:fit-content!important", "max-width:100%!important", "flex:0 0 auto!important");
   } else if (typeof l.width === "string" && SIZE.test(l.width)) {
-    out.push(`width:${l.width}!important`, "max-width:none!important", "box-sizing:border-box");
+    out.push(
+      `width:${l.width}!important`,
+      "max-width:none!important",
+      "flex:0 0 auto!important",
+      "box-sizing:border-box!important",
+    );
   }
-  if (typeof l.height === "string" && SIZE.test(l.height)) {
+  if (l.heightMode === "fill") {
+    out.push(
+      "height:100%!important",
+      "align-self:stretch!important",
+      "box-sizing:border-box!important",
+    );
+  } else if (l.heightMode === "hug") {
+    out.push("height:auto!important", "min-height:0!important");
+  } else if (typeof l.height === "string" && SIZE.test(l.height)) {
     out.push(
       `height:${l.height}!important`,
       "min-height:0!important",
       "max-height:none!important",
-      "box-sizing:border-box",
+      "box-sizing:border-box!important",
     );
   }
   if (finite(l.fontSize)) {
@@ -294,13 +315,13 @@ function frameRules(selector: string, l: ComponentLayout | undefined): string {
   if (!l) return "";
   const out: string[] = [];
 
-  if (l.fullWidth || l.width === "100%") {
+  if (l.fullWidth || l.widthMode === "fill" || l.width === "100%") {
     out.push(
       `${scoped(selector, " .post-single-list")},${scoped(selector, " .botForm")},${scoped(selector, " .container")},${scoped(selector, " .buildTogetherInfo p")}{max-width:100%!important;width:100%!important;margin-left:0!important;margin-right:0!important}`,
     );
   }
 
-  if (typeof l.height === "string" && SIZE.test(l.height)) {
+  if (typeof l.height === "string" && SIZE.test(l.height) && l.heightMode !== "hug") {
     out.push(
       `${scoped(selector, " > img")},${scoped(selector, " .featuredServImg > img")}{height:100%!important;width:100%!important;object-fit:cover!important}`,
     );
@@ -308,8 +329,8 @@ function frameRules(selector: string, l: ComponentLayout | undefined): string {
 
   if (l.layoutMode === "stack") {
     out.push(
-      `${selector}{flex-direction:column!important;grid-template-columns:minmax(0,1fr)!important}`,
-      `${scoped(selector, " .row")}{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important}`,
+      `${selector}{display:flex!important;flex-direction:column!important;grid-template-columns:minmax(0,1fr)!important}`,
+      `${scoped(selector, " .row")},${scoped(selector, " .jp-cta-content")}{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important}`,
       `${scoped(selector, ' .row > [class*="col-"]')},${scoped(selector, ' > [class*="col-"]')}{flex:0 0 100%!important;max-width:100%!important;width:100%!important;margin-left:0!important;margin-right:0!important}`,
       `${scoped(selector, " .pl-0")}{padding-left:15px!important}`,
       `${scoped(selector, " .botForm")}{margin-left:0!important;margin-top:20px!important}`,
@@ -318,8 +339,8 @@ function frameRules(selector: string, l: ComponentLayout | undefined): string {
     );
   } else if (l.layoutMode === "row") {
     out.push(
-      `${selector}{flex-direction:row!important;flex-wrap:nowrap!important}`,
-      `${scoped(selector, " .row")}{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important}`,
+      `${selector}{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important}`,
+      `${scoped(selector, " .row")},${scoped(selector, " .jp-cta-content")}{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important}`,
     );
   } else if (l.layoutMode === "cols-2" || l.layoutMode === "cols-3" || l.layoutMode === "cols-4") {
     const n = l.layoutMode === "cols-2" ? 2 : l.layoutMode === "cols-3" ? 3 : 4;
@@ -340,13 +361,22 @@ function frameRules(selector: string, l: ComponentLayout | undefined): string {
   if (l.vAlign && VALIGN_MAP[l.vAlign]) {
     const v = VALIGN_MAP[l.vAlign];
     out.push(
-      `${selector},${scoped(selector, " > .row")},${scoped(selector, " .align-items-center")}{align-items:${v}!important;align-content:${v}!important}`,
+      `${selector},${scoped(selector, " > .row")},${scoped(selector, " .align-items-center")},${scoped(selector, " .jp-cta-content")}{align-items:${v}!important;align-content:${v}!important;align-self:${v}!important}`,
+    );
+  }
+
+  if (l.justify && JUSTIFY_MAP[l.justify]) {
+    const j = JUSTIFY_MAP[l.justify];
+    out.push(
+      `${selector},${scoped(selector, " > .row")},${scoped(selector, " .jp-cta-content")}{justify-content:${j}!important}`,
     );
   }
 
   if (finite(l.gap)) {
     const g = clamp(l.gap, 0, 200);
-    out.push(`${scoped(selector, " .row")}{row-gap:${g}px!important}`);
+    out.push(
+      `${selector},${scoped(selector, " .row")},${scoped(selector, " .jp-cta-content")},${scoped(selector, " .jp-flex-col")}{gap:${g}px!important;column-gap:${g}px!important;row-gap:${g}px!important}`,
+    );
   }
 
   return out.join("");
@@ -408,8 +438,8 @@ function breakpointBlock(
   const imgCss = imageFrameRules(selector, l);
   const ovCss = overlayRules(selector, l);
   const inlineBlock =
-    l?.width || l?.height || l?.fullWidth
-      ? `a${selector},span${selector}{display:inline-block}`
+    l?.width || l?.height || l?.fullWidth || l?.widthMode || l?.heightMode || l?.align || l?.vAlign
+      ? `a${selector},span${selector}{display:inline-flex;align-items:center;justify-content:center}`
       : "";
   const inner = `${inlineBlock}${decls.length ? `${selector}{${decls.join(";")}}` : ""}${extra}${imgCss}${ovCss}`;
   if (!inner) return "";
