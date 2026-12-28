@@ -11,13 +11,14 @@ import type { ComponentLayout, ComponentStyleOverride, ComponentStylesMap } from
  * Pure module: shared by SSR (`SectionRenderer`) and instant live patching (`LivePreviewBridge`).
  */
 
-export const MEDIA_DESKTOP = "(min-width: 1367px)";
+export const MEDIA_DESKTOP =
+  "(min-width: 1441px), (min-width: 1367px) and (min-aspect-ratio: 156/100)";
 export const MEDIA_LAPTOP =
-  "(min-width: 1025px) and (max-width: 1366px) and (min-aspect-ratio: 1601/1000)";
+  "(min-width: 1025px) and (max-width: 1366px) and (min-aspect-ratio: 156/100)";
 export const MEDIA_TABLET_LANDSCAPE =
-  "(min-width: 744px) and (max-width: 1366px) and (orientation: landscape) and (min-height: 501px) and (max-aspect-ratio: 16/10)";
+  "(min-width: 744px) and (max-width: 1440px) and (orientation: landscape) and (min-height: 501px) and (max-aspect-ratio: 155/100)";
 export const MEDIA_TABLET =
-  "(min-width: 744px) and (max-width: 1024px) and (orientation: portrait)";
+  "(min-width: 744px) and (max-width: 1050px) and (orientation: portrait)";
 export const MEDIA_MOBILE_LANDSCAPE =
   "(max-width: 1024px) and (orientation: landscape) and (max-height: 500px)";
 export const MEDIA_MOBILE = "(min-width: 381px) and (max-width: 743px) and (orientation: portrait)";
@@ -110,7 +111,7 @@ export function groupStyleCss(
 
   let selector: string;
   if (groupKey === "row") {
-    selector = `${root} .row:first-of-type,${root} .head,${root} .inner,${root} > section > .container > :first-child`;
+    selector = `${root} [data-pv-group="row"],${root} .row:first-of-type,${root} .head,${root} .inner,${root} > section > .container > :first-child`;
   } else if (groupKey === "col") {
     selector = `${root} [data-pv-group="col"],${root} .content,${root} .col-lg-6:first-child,${root} .col-lg-7:first-child,${root} .col-md-6:first-child,${root} .left,${root} .copy,${root} .jp-flex-col`;
   } else if (groupKey === "txt") {
@@ -330,7 +331,7 @@ function frameRules(selector: string, l: ComponentLayout | undefined): string {
   if (l.layoutMode === "stack") {
     out.push(
       `${selector}{display:flex!important;flex-direction:column!important;grid-template-columns:minmax(0,1fr)!important}`,
-      `${scoped(selector, " .row")},${scoped(selector, " .jp-cta-content")}{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important}`,
+      `${scoped(selector, " .row")},${scoped(selector, " .jp-cta-content")},${scoped(selector, " .jp-contact-grid")},${scoped(selector, " .jp-botform-grid")}{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important}`,
       `${scoped(selector, ' .row > [class*="col-"]')},${scoped(selector, ' > [class*="col-"]')}{flex:0 0 100%!important;max-width:100%!important;width:100%!important;margin-left:0!important;margin-right:0!important}`,
       `${scoped(selector, " .pl-0")}{padding-left:15px!important}`,
       `${scoped(selector, " .botForm")}{margin-left:0!important;margin-top:20px!important}`,
@@ -340,16 +341,16 @@ function frameRules(selector: string, l: ComponentLayout | undefined): string {
   } else if (l.layoutMode === "row") {
     out.push(
       `${selector}{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important}`,
-      `${scoped(selector, " .row")},${scoped(selector, " .jp-cta-content")}{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important}`,
+      `${scoped(selector, " .row")},${scoped(selector, " .jp-cta-content")},${scoped(selector, " .jp-contact-grid")},${scoped(selector, " .jp-botform-grid")}{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important}`,
     );
   } else if (l.layoutMode === "cols-2" || l.layoutMode === "cols-3" || l.layoutMode === "cols-4") {
     const n = l.layoutMode === "cols-2" ? 2 : l.layoutMode === "cols-3" ? 3 : 4;
     const pct = (100 / n).toFixed(4);
     out.push(
-      `${selector}{grid-template-columns:repeat(${n},minmax(0,1fr))!important}`,
+      `${selector}{display:grid!important;grid-template-columns:repeat(${n},minmax(0,1fr))!important}`,
       `${scoped(selector, " .row")}{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important}`,
       `${scoped(selector, ' .row > [class*="col-"]')},${scoped(selector, ' > [class*="col-"]')}{flex:0 0 ${pct}%!important;max-width:${pct}%!important;width:${pct}%!important}`,
-      `${scoped(selector, ' [class*="__grid"]')},${scoped(selector, ' [class*="__cards"]')},${scoped(selector, " .jp-svc-benefits")},${scoped(selector, " .jp-cb-layout")}{grid-template-columns:repeat(${n},minmax(0,1fr))!important}`,
+      `${scoped(selector, " .jp-contact-grid")},${scoped(selector, " .jp-botform-grid")},${scoped(selector, ' [class*="__grid"]')},${scoped(selector, ' [class*="__cards"]')},${scoped(selector, " .jp-svc-benefits")},${scoped(selector, " .jp-cb-layout")}{display:grid!important;grid-template-columns:repeat(${n},minmax(0,1fr))!important}`,
       `${scoped(selector, " .slick-slider")},${selector}.slick-slider{--sts:${n}!important}`,
     );
   }
@@ -368,14 +369,14 @@ function frameRules(selector: string, l: ComponentLayout | undefined): string {
   if (l.justify && JUSTIFY_MAP[l.justify]) {
     const j = JUSTIFY_MAP[l.justify];
     out.push(
-      `${selector},${scoped(selector, " > .row")},${scoped(selector, " .jp-cta-content")}{justify-content:${j}!important}`,
+      `${selector},${scoped(selector, " > .row")},${scoped(selector, " .jp-cta-content")},${scoped(selector, " .jp-botform-submit")},${scoped(selector, " .submit")}{justify-content:${j}!important}`,
     );
   }
 
   if (finite(l.gap)) {
     const g = clamp(l.gap, 0, 200);
     out.push(
-      `${selector},${scoped(selector, " .row")},${scoped(selector, " .jp-cta-content")},${scoped(selector, " .jp-flex-col")}{gap:${g}px!important;column-gap:${g}px!important;row-gap:${g}px!important}`,
+      `${selector},${scoped(selector, " .row")},${scoped(selector, " .jp-cta-content")},${scoped(selector, " .jp-contact-grid")},${scoped(selector, " .jp-botform-grid")},${scoped(selector, " .jp-flex-col")}{gap:${g}px!important;column-gap:${g}px!important;row-gap:${g}px!important}`,
     );
   }
 
