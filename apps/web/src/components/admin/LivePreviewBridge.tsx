@@ -374,29 +374,19 @@ function applyStylePatch(el: HTMLElement, override: ComponentStyleOverride) {
   if (st.borderColor !== undefined) el.style.borderColor = String(st.borderColor);
   if (st.width !== undefined) el.style.width = String(st.width);
   if (st.height !== undefined) el.style.height = String(st.height);
-  if (st.objectFit !== undefined)
-    el.style.setProperty("object-fit", String(st.objectFit), "important");
-  if (st.objectPosition !== undefined) {
-    el.style.setProperty("object-position", String(st.objectPosition), "important");
-  }
-  if (st.transformOrigin !== undefined) {
-    el.style.setProperty("transform-origin", String(st.transformOrigin), "important");
-  }
-  if (st.transform !== undefined)
-    el.style.setProperty("transform", String(st.transform), "important");
+  if (st.objectFit !== undefined) el.style.objectFit = String(st.objectFit);
+  if (st.objectPosition !== undefined) el.style.objectPosition = String(st.objectPosition);
+  if (st.transformOrigin !== undefined) el.style.transformOrigin = String(st.transformOrigin);
+  if (st.transform !== undefined) el.style.transform = String(st.transform);
   if (st.opacity !== undefined) el.style.opacity = String(st.opacity);
   if (el.tagName !== "IMG") {
     const hasPos = override.imagePosX !== undefined || override.imagePosY !== undefined;
     const hasScale = override.imageScale !== undefined && override.imageScale !== 100;
     if (hasPos) {
-      el.style.setProperty(
-        "background-position",
-        `${override.imagePosX ?? 50}% ${override.imagePosY ?? 50}%`,
-        "important",
-      );
+      el.style.backgroundPosition = `${override.imagePosX ?? 50}% ${override.imagePosY ?? 50}%`;
     }
     if (hasScale && override.imageScale) {
-      el.style.setProperty("background-size", `${override.imageScale}%`, "important");
+      el.style.backgroundSize = `${override.imageScale}%`;
     }
   }
   if (st["--jp-cs-color"]) el.style.setProperty("--jp-cs-color", String(st["--jp-cs-color"]));
@@ -686,36 +676,6 @@ export function LivePreviewBridge() {
             if (combined) liveRules.set(key, combined);
             else liveRules.delete(key);
             liveStyle.textContent = [...liveRules.values()].join("\n");
-            // Live-patch background-image framing (scale & focal position) on background sections,
-            // including sections using CSS theme backgrounds (e.g. cta-bg.png, hero, joinTeam).
-            const bgTargets = wrap.querySelectorAll<HTMLElement>(
-              ":scope > section, :scope > .bannerSlider .bannerSec, :scope > section .align-items-center",
-            );
-            const hasBgPos =
-              e.data.style.imagePosX !== undefined || e.data.style.imagePosY !== undefined;
-            const hasBgScale =
-              e.data.style.imageScale !== undefined && e.data.style.imageScale !== 100;
-            for (const t of bgTargets) {
-              const hasBgImg =
-                Boolean(t.style.backgroundImage) ||
-                t.classList.contains("bannerSec") ||
-                window.getComputedStyle(t).backgroundImage !== "none";
-              if (!hasBgImg) continue;
-              if (hasBgPos) {
-                t.style.setProperty(
-                  "background-position",
-                  `${e.data.style.imagePosX ?? 50}% ${e.data.style.imagePosY ?? 50}%`,
-                  "important",
-                );
-              } else {
-                t.style.removeProperty("background-position");
-              }
-              if (hasBgScale && e.data.style.imageScale) {
-                t.style.setProperty("background-size", `${e.data.style.imageScale}%`, "important");
-              } else {
-                t.style.removeProperty("background-size");
-              }
-            }
             scheduleRedraw();
             window.setTimeout(redraw, 60);
           }

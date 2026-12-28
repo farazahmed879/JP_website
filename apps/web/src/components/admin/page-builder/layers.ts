@@ -4171,14 +4171,19 @@ export function isLayerHidden(section: Record<string, unknown>, objectId: string
   return getComponentStyle(section, objectId).hidden === true;
 }
 
-/** Drops unset / empty size & position values (and the whole object when nothing is left). */
+/** Drops unset / empty size, position & image-framing values (and the whole object when nothing is left). */
 function pruneLayout(layout: ComponentLayout | undefined): ComponentLayout | undefined {
   if (!layout) return undefined;
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(layout)) {
     if (v === undefined || v === null || v === "" || v === false) continue;
     if (typeof v === "number" && !Number.isFinite(v)) continue;
+    if (k === "imageScale" && v === 100) continue;
     out[k] = v;
+  }
+  if (out.imagePosX === 50 && out.imagePosY === 50) {
+    delete out.imagePosX;
+    delete out.imagePosY;
   }
   return Object.keys(out).length ? (out as ComponentLayout) : undefined;
 }
@@ -4237,7 +4242,15 @@ export function updateComponentStyle<T extends Record<string, unknown>>(
   ) {
     cleaned.opacity = nextOverride.opacity;
   }
-  for (const key of ["layout", "laptop", "tablet", "mobile", "mobileSm"] as const) {
+  for (const key of [
+    "layout",
+    "laptop",
+    "tabletLandscape",
+    "tablet",
+    "mobileLandscape",
+    "mobile",
+    "mobileSm",
+  ] as const) {
     const layout = pruneLayout(nextOverride[key]);
     if (layout) cleaned[key] = layout;
   }

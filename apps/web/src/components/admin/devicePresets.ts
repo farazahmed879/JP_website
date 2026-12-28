@@ -1,40 +1,66 @@
-/** Viewport presets of the page builder canvas. Widths are the real CSS pixel widths the site is laid out at. */
+/** Viewport presets of the page builder canvas. Widths & heights are the real CSS viewport dimensions. */
 
 export type DeviceClass = "desktop" | "tablet" | "mobile";
 
-/** 5-tier responsive CSS breakpoint cascade (Desktop base -> Laptop -> Tablet -> Mobile -> Small Mobile). */
-export type ResponsiveBreakpoint = "desktop" | "laptop" | "tablet" | "mobile" | "mobileSm";
+/**
+ * 7 completely isolated, non-overlapping responsive screen buckets:
+ * edits saved in any bucket apply ONLY to that exact screen class & orientation
+ * and never cascade into or overwrite other screens.
+ */
+export type ResponsiveBreakpoint =
+  "desktop" | "laptop" | "tabletLandscape" | "tablet" | "mobileLandscape" | "mobile" | "mobileSm";
 
 export const BREAKPOINT_ORDER: readonly ResponsiveBreakpoint[] = [
   "desktop",
   "laptop",
+  "tabletLandscape",
   "tablet",
+  "mobileLandscape",
   "mobile",
   "mobileSm",
 ];
 
 export const BREAKPOINT_LABELS: Record<ResponsiveBreakpoint, string> = {
   desktop: "Desktop",
-  laptop: "Laptop",
-  tablet: "Tablet",
-  mobile: "Mobile",
+  laptop: "Small Laptop",
+  tabletLandscape: "Tablet Landscape",
+  tablet: "Tablet Portrait",
+  mobileLandscape: "Mobile Landscape",
+  mobile: "Mobile Portrait",
   mobileSm: "Small Mobile",
 };
 
 export const BREAKPOINT_SHORT: Record<ResponsiveBreakpoint, string> = {
   desktop: "Desktop",
-  laptop: "≤1280",
-  tablet: "≤1024",
-  mobile: "≤767",
-  mobileSm: "≤380",
+  laptop: "Laptop",
+  tabletLandscape: "Tab Land.",
+  tablet: "Tab Port.",
+  mobileLandscape: "Mob Land.",
+  mobile: "Mob Port.",
+  mobileSm: "≤380 Port.",
 };
 
-export function breakpointForWidth(width: number): ResponsiveBreakpoint {
+/**
+ * Maps an exact CSS viewport `(width, height)` to its unique, mutually exclusive responsive bucket.
+ * Kept 1-to-1 with the disjoint `@media` queries in `responsiveCss.ts`.
+ */
+export function breakpointForViewport(width: number, height: number): ResponsiveBreakpoint {
+  if (width >= 1367) return "desktop";
+  const isLandscape = width > height;
+  if (isLandscape) {
+    if (width <= 1024 && height <= 500) return "mobileLandscape";
+    if (width >= 1025 && width * 1000 >= height * 1601) return "laptop";
+    if (width >= 744 && height >= 501 && width * 10 <= height * 16) return "tabletLandscape";
+    return width >= 1025 ? "laptop" : "mobileLandscape";
+  }
   if (width <= 380) return "mobileSm";
-  if (width <= 767) return "mobile";
+  if (width <= 743) return "mobile";
   if (width <= 1024) return "tablet";
-  if (width <= 1280) return "laptop";
   return "desktop";
+}
+
+export function breakpointForWidth(width: number): ResponsiveBreakpoint {
+  return breakpointForViewport(width, width >= 1025 ? 800 : 1024);
 }
 
 export type DevicePreset = {

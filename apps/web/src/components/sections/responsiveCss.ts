@@ -1,22 +1,44 @@
 import type { ComponentLayout, ComponentStyleOverride, ComponentStylesMap } from "@jp/schemas";
 
 /**
- * Per-device size, frame layout, alignment & position overrides -> real CSS media queries.
+ * Isolated per-screen size, frame layout, alignment, position & image framing overrides -> real
+ * mutually exclusive CSS `@media` queries.
  *
- * `layout` applies at every width, `laptop` up to 1280px, `tablet` up to 1024px, `mobile` up to
- * 767px, and `mobileSm` up to 380px (later rules win, so smaller devices override larger ones).
- * Every value is a validated enum, number, or length (see `componentLayoutSchema`), and is checked
- * again here so no free-form CSS ever reaches the stylesheet.
+ * Every breakpoint below is strictly disjoint (non-overlapping), so edits saved for one screen
+ * (Desktop, Small Laptop, Tablet Landscape, Tablet Portrait, Mobile Landscape, Mobile Portrait,
+ * or Small Mobile) remain scoped ONLY to that screen and never leak into any other screen.
+ *
  * Pure module: shared by SSR (`SectionRenderer`) and instant live patching (`LivePreviewBridge`).
  */
 
-export const LAPTOP_MAX = 1280;
-export const TABLET_MAX = 1024;
-export const MOBILE_MAX = 767;
-export const MOBILE_SM_MAX = 380;
+export const MEDIA_DESKTOP = "(min-width: 1367px)";
+export const MEDIA_LAPTOP =
+  "(min-width: 1025px) and (max-width: 1366px) and (min-aspect-ratio: 1601/1000)";
+export const MEDIA_TABLET_LANDSCAPE =
+  "(min-width: 744px) and (max-width: 1366px) and (orientation: landscape) and (min-height: 501px) and (max-aspect-ratio: 16/10)";
+export const MEDIA_TABLET =
+  "(min-width: 744px) and (max-width: 1024px) and (orientation: portrait)";
+export const MEDIA_MOBILE_LANDSCAPE =
+  "(max-width: 1024px) and (orientation: landscape) and (max-height: 500px)";
+export const MEDIA_MOBILE = "(min-width: 381px) and (max-width: 743px) and (orientation: portrait)";
+export const MEDIA_MOBILE_SM = "(max-width: 380px) and (orientation: portrait)";
+
+type LayoutBucketKey =
+  "layout" | "laptop" | "tabletLandscape" | "tablet" | "mobileLandscape" | "mobile" | "mobileSm";
+
+const BREAKPOINT_BUCKETS: readonly { key: LayoutBucketKey; media: string }[] = [
+  { key: "layout", media: MEDIA_DESKTOP },
+  { key: "laptop", media: MEDIA_LAPTOP },
+  { key: "tabletLandscape", media: MEDIA_TABLET_LANDSCAPE },
+  { key: "tablet", media: MEDIA_TABLET },
+  { key: "mobileLandscape", media: MEDIA_MOBILE_LANDSCAPE },
+  { key: "mobile", media: MEDIA_MOBILE },
+  { key: "mobileSm", media: MEDIA_MOBILE_SM },
+];
 
 const SIZE = /^\d{1,4}(?:\.\d{1,2})?(?:px|%|vw|vh|rem)$/;
 const SAFE_COLOR = /^(?:#[0-9a-fA-F]{3,8}|rgba?\([0-9.,\s%/]+\)|transparent)$/;
+const SAFE_FIT = new Set(["cover", "contain", "fill"]);
 const RADIUS_MAP: Record<string, string> = {
   None: "0px",
   MD: "8px",
@@ -118,19 +140,15 @@ export function groupStyleCss(
   const baseCss = layoutCss(selector, o, preview);
   if (baseCss) parts.push(baseCss);
 
-  // For Text Group, `gap` controls vertical spacing between text elements.
+  // For Text Group, `gap` controls vertical spacing between text elements per isolated screen.
   if (groupKey === "txt") {
-    const emitTxtGap = (l: ComponentLayout | undefined, media?: string) => {
-      if (!l || !finite(l.gap)) return;
+    for (const { key, media } of BREAKPOINT_BUCKETS) {
+      const l = o[key];
+      if (!l || !finite(l.gap)) continue;
       const g = clamp(l.gap, 0, 200);
       const body = `${root} [data-pv-object="eyebrow"],${root} [data-pv-object="heading"],${root} [data-pv-object="subheading"]{margin-bottom:${g}px!important}`;
-      parts.push(media ? `@media (${media}){${body}}` : body);
-    };
-    emitTxtGap(o.layout);
-    emitTxtGap(o.laptop, `max-width:${LAPTOP_MAX}px`);
-    emitTxtGap(o.tablet, `max-width:${TABLET_MAX}px`);
-    emitTxtGap(o.mobile, `max-width:${MOBILE_MAX}px`);
-    emitTxtGap(o.mobileSm, `max-width:${MOBILE_SM_MAX}px`);
+      parts.push(`@media ${media}{${body}}`);
+    }
   }
 
   return parts.join("");
@@ -149,14 +167,8 @@ export function hasLayoutValues(layout: ComponentLayout | undefined): boolean {
 }
 
 export function hasResponsive(o: ComponentStyleOverride | undefined): boolean {
-  return (
-    !!o &&
-    (hasLayoutValues(o.layout) ||
-      hasLayoutValues(o.laptop) ||
-      hasLayoutValues(o.tablet) ||
-      hasLayoutValues(o.mobile) ||
-      hasLayoutValues(o.mobileSm))
-  );
+  if (!o) return false;
+  return BREAKPOINT_BUCKETS.some(({ key }) => hasLayoutValues(o[key]));
 }
 
 function alignRules(selector: string, align: string): string {
@@ -227,6 +239,50 @@ function declarations(l: ComponentLayout | undefined, preview: boolean): string[
     );
   }
   return out;
+}
+
+/** Per-screen image fit, focal position & zoom rules (both `<img>` and CSS background layers). */
+function imageFrameRules(selector: string, l: ComponentLayout | undefined): string {
+  if (!l) return "";
+  const hasFit = typeof l.imageFit === "string" && SAFE_FIT.has(l.imageFit);
+  const hasPos = finite(l.imagePosX) || finite(l.imagePosY);
+  const hasScale = finite(l.imageScale) && l.imageScale !== 100;
+  if (!hasFit && !hasPos && !hasScale) return "";
+
+  const posX = finite(l.imagePosX) ? clamp(l.imagePosX, 0, 100) : 50;
+  const posY = finite(l.imagePosY) ? clamp(l.imagePosY, 0, 100) : 50;
+  const imgDecls: string[] = [];
+  if (hasFit && l.imageFit) {
+    imgDecls.push(`object-fit:${l.imageFit}!important`);
+  } else if (hasPos || hasScale) {
+    imgDecls.push("object-fit:cover!important");
+  }
+  if (hasPos || hasScale) {
+    imgDecls.push(
+      `object-position:${posX}% ${posY}%!important`,
+      `transform-origin:${posX}% ${posY}%!important`,
+    );
+  }
+  if (hasScale && finite(l.imageScale)) {
+    const sc = clamp(l.imageScale, 50, 250) / 100;
+    imgDecls.push(`transform:scale(${sc})!important`);
+  }
+
+  const out: string[] = [];
+  if (imgDecls.length) {
+    out.push(`${scoped(selector, ":is(img)")}{${imgDecls.join(";")}}`);
+  }
+  if (hasPos || hasScale) {
+    const bgDecls: string[] = [];
+    if (hasPos) bgDecls.push(`background-position:${posX}% ${posY}%!important`);
+    if (hasScale && finite(l.imageScale)) {
+      bgDecls.push(`background-size:${clamp(l.imageScale, 50, 250)}%!important`);
+    }
+    if (bgDecls.length) {
+      out.push(`${scoped(selector, ":not(img)")}{${bgDecls.join(";")}}`);
+    }
+  }
+  return out.join("");
 }
 
 /**
@@ -300,16 +356,24 @@ function breakpointBlock(
   selector: string,
   l: ComponentLayout | undefined,
   preview: boolean,
-  media?: string,
+  media: string,
 ): string {
   const decls = declarations(l, preview);
   const extra = frameRules(selector, l);
-  const inner = `${decls.length ? `${selector}{${decls.join(";")}}` : ""}${extra}`;
+  const imgCss = imageFrameRules(selector, l);
+  const inlineBlock =
+    l?.width || l?.height || l?.fullWidth
+      ? `a${selector},span${selector}{display:inline-block}`
+      : "";
+  const inner = `${inlineBlock}${decls.length ? `${selector}{${decls.join(";")}}` : ""}${extra}${imgCss}`;
   if (!inner) return "";
-  return media ? `@media (${media}){${inner}}` : inner;
+  return `@media ${media}{${inner}}`;
 }
 
-/** CSS (base + laptop + tablet + mobile + mobileSm rules) for one component, or "" when nothing is set. */
+/**
+ * Isolated CSS across all 7 mutually exclusive breakpoints for one component,
+ * or "" when nothing is set. Zero cascading between screens.
+ */
 export function layoutCss(
   selector: string,
   o: ComponentStyleOverride | undefined,
@@ -317,24 +381,10 @@ export function layoutCss(
 ): string {
   if (!o) return "";
   const parts: string[] = [];
-  const base = breakpointBlock(selector, o.layout, preview);
-  if (base) parts.push(base);
-  // A width or height has no effect on plain inline links / spans: make them behave like a block/button.
-  if (
-    [o.layout, o.laptop, o.tablet, o.mobile, o.mobileSm].some(
-      (l) => l?.width || l?.height || l?.fullWidth,
-    )
-  ) {
-    parts.push(`a${selector},span${selector}{display:inline-block}`);
+  for (const { key, media } of BREAKPOINT_BUCKETS) {
+    const block = breakpointBlock(selector, o[key], preview, media);
+    if (block) parts.push(block);
   }
-  const laptop = breakpointBlock(selector, o.laptop, preview, `max-width:${LAPTOP_MAX}px`);
-  if (laptop) parts.push(laptop);
-  const tablet = breakpointBlock(selector, o.tablet, preview, `max-width:${TABLET_MAX}px`);
-  if (tablet) parts.push(tablet);
-  const mobile = breakpointBlock(selector, o.mobile, preview, `max-width:${MOBILE_MAX}px`);
-  if (mobile) parts.push(mobile);
-  const mobileSm = breakpointBlock(selector, o.mobileSm, preview, `max-width:${MOBILE_SM_MAX}px`);
-  if (mobileSm) parts.push(mobileSm);
   return parts.join("");
 }
 
@@ -347,38 +397,54 @@ export function sectionStyleCss(
   if (!override) return "";
   const root = `[data-jp-sec="${secKey}"]`;
   const secSel = `${root} > section`;
+  const bgSel = `${root} > section,${root} > .bannerSlider .bannerSec,${root} > section.ctaSec .align-items-center`;
   const parts: string[] = [];
-  const css = layoutCss(secSel, override, preview);
-  if (css) parts.push(css);
 
-  const emitGap = (l: ComponentLayout | undefined, media?: string) => {
-    if (!l || !finite(l.gap)) return;
-    const g = clamp(l.gap, 0, 200);
-    const body = `${root} .jp-flex-col,${root} .row{row-gap:${g}px!important}${root} .jp-extra-slot,${root} .list{margin-top:${g}px!important}`;
-    parts.push(media ? `@media (${media}){${body}}` : body);
-  };
-  emitGap(override.layout);
-  emitGap(override.laptop, `max-width:${LAPTOP_MAX}px`);
-  emitGap(override.tablet, `max-width:${TABLET_MAX}px`);
-  emitGap(override.mobile, `max-width:${MOBILE_MAX}px`);
-  emitGap(override.mobileSm, `max-width:${MOBILE_SM_MAX}px`);
-
-  // Ensure background-image framing overrides theme responsive rules with !important.
-  const hasPos = override.imagePosX !== undefined || override.imagePosY !== undefined;
-  const hasScale = override.imageScale !== undefined && override.imageScale !== 100;
-  if (hasPos || hasScale) {
+  // Legacy base background-image framing (falls underneath any per-breakpoint override).
+  const hasLegacyPos = override.imagePosX !== undefined || override.imagePosY !== undefined;
+  const hasLegacyScale = override.imageScale !== undefined && override.imageScale !== 100;
+  if (hasLegacyPos || hasLegacyScale) {
     const bgDecls: string[] = [];
-    if (hasPos) {
+    if (hasLegacyPos) {
       bgDecls.push(
         `background-position:${clamp(override.imagePosX ?? 50, 0, 100)}% ${clamp(override.imagePosY ?? 50, 0, 100)}%!important`,
       );
     }
-    if (hasScale && override.imageScale) {
+    if (hasLegacyScale && override.imageScale) {
       bgDecls.push(`background-size:${clamp(override.imageScale, 50, 250)}%!important`);
     }
-    parts.push(
-      `${root} > section,${root} > .bannerSlider .bannerSec,${root} > section.ctaSec .align-items-center{${bgDecls.join(";")}}`,
-    );
+    if (bgDecls.length) parts.push(`${bgSel}{${bgDecls.join(";")}}`);
+  }
+
+  const css = layoutCss(secSel, override, preview);
+  if (css) parts.push(css);
+
+  for (const { key, media } of BREAKPOINT_BUCKETS) {
+    const l = override[key];
+    if (!l) continue;
+    const inner: string[] = [];
+    if (finite(l.gap)) {
+      const g = clamp(l.gap, 0, 200);
+      inner.push(
+        `${root} .jp-flex-col,${root} .row{row-gap:${g}px!important}`,
+        `${root} .jp-extra-slot,${root} .list{margin-top:${g}px!important}`,
+      );
+    }
+    const hasPos = finite(l.imagePosX) || finite(l.imagePosY);
+    const hasScale = finite(l.imageScale) && l.imageScale !== 100;
+    if (hasPos || hasScale) {
+      const bgDecls: string[] = [];
+      if (hasPos) {
+        bgDecls.push(
+          `background-position:${clamp(l.imagePosX ?? 50, 0, 100)}% ${clamp(l.imagePosY ?? 50, 0, 100)}%!important`,
+        );
+      }
+      if (hasScale && finite(l.imageScale)) {
+        bgDecls.push(`background-size:${clamp(l.imageScale, 50, 250)}%!important`);
+      }
+      if (bgDecls.length) inner.push(`${bgSel}{${bgDecls.join(";")}}`);
+    }
+    if (inner.length) parts.push(`@media ${media}{${inner.join("")}}`);
   }
 
   return parts.join("\n");
@@ -416,8 +482,6 @@ export function sectionResponsiveCss(
     }
     if (!hasResponsive(override) && !hasBackgroundFraming(override)) continue;
     const selector = `[data-jp-r="${responsiveKey(sectionId, objectId)}"]`;
-    const css = layoutCss(selector, override, preview);
-    if (css) rules.push(css);
     if (hasBackgroundFraming(override)) {
       const bgDecls: string[] = [];
       if (override.imagePosX !== undefined || override.imagePosY !== undefined) {
@@ -430,6 +494,8 @@ export function sectionResponsiveCss(
       }
       if (bgDecls.length) rules.push(`${selector}:not(img){${bgDecls.join(";")}}`);
     }
+    const css = layoutCss(selector, override, preview);
+    if (css) rules.push(css);
   }
   return rules.join("\n");
 }

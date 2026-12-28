@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { cx } from "@/lib/cx";
 import { ApiError, api, errorMessage } from "./api";
 import {
-  breakpointForWidth,
+  breakpointForViewport,
   DEFAULT_PRESET_ID,
   DEVICE_LABELS,
   DEVICE_PRESETS,
@@ -211,8 +211,8 @@ export function LivePreview({
   }, [device, onDeviceChange]);
 
   useEffect(() => {
-    onBreakpointChange?.(breakpointForWidth(viewportWidth));
-  }, [viewportWidth, onBreakpointChange]);
+    onBreakpointChange?.(breakpointForViewport(viewportWidth, viewportHeight));
+  }, [viewportWidth, viewportHeight, onBreakpointChange]);
 
   // Send the content (debounced), then load it into the inactive double-buffered frame.
   useEffect(() => {
@@ -327,7 +327,21 @@ export function LivePreview({
   // ResizeObserver's contentRect already excludes `.adm-livepv__stage`'s 12px padding on all sides.
   const availableWidth = Math.max(240, Math.floor(box.width));
   const availableHeight = Math.max(320, Math.floor(box.height));
-  const autoScale = box.width > 0 ? Math.min(1, Math.max(0.1, availableWidth / width)) : 1;
+  // Keep true device width × height aspect ratio on Tablet, Mobile (portrait & landscape), and
+  // Small Laptop so orientation/height/aspect-ratio CSS media queries match 1:1 with real screens.
+  const useDeviceHeight = device !== "desktop" || activePreset.id === "small-laptop";
+  const autoScale =
+    box.width > 0
+      ? Math.min(
+          1,
+          Math.max(
+            0.1,
+            useDeviceHeight
+              ? Math.min(availableWidth / width, availableHeight / viewportHeight)
+              : availableWidth / width,
+          ),
+        )
+      : 1;
   const scale = zoomMode === "auto" ? autoScale : manualZoom;
   const zoomPercent = Math.round(scale * 100);
 
@@ -339,13 +353,15 @@ export function LivePreview({
   };
 
   const scaledWidth = Math.round(width * scale);
+  const frameHeight = useDeviceHeight ? viewportHeight : Math.ceil(availableHeight / scale);
+  const scaledHeight = useDeviceHeight ? Math.round(viewportHeight * scale) : availableHeight;
   const artboardStyle = {
     width: `${scaledWidth}px`,
-    height: `${availableHeight}px`,
+    height: `${scaledHeight}px`,
   };
   const frameStyle = {
     width: `${width}px`,
-    height: `${Math.ceil(availableHeight / scale)}px`,
+    height: `${frameHeight}px`,
     transform: `scale(${scale})`,
   };
 

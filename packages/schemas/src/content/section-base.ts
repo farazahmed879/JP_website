@@ -63,7 +63,12 @@ export const componentLayoutSchema = z.object({
   paddingY: z.number().min(0).max(400).optional(),
   /** Vertical/flex gap between child components inside a section or group (px). */
   gap: z.number().min(0).max(200).optional(),
-  /** Hide the component on this device class only. */
+  /** Per-screen image fit & focal zoom/pan overrides. */
+  imageFit: customImageFitSchema.optional(),
+  imageScale: z.number().int().min(50).max(250).optional(),
+  imagePosX: z.number().int().min(0).max(100).optional(),
+  imagePosY: z.number().int().min(0).max(100).optional(),
+  /** Hide the component on this screen breakpoint only. */
   hidden: z.boolean().optional(),
 });
 
@@ -79,7 +84,7 @@ export const componentStyleOverrideSchema = z.object({
   borderColor: safeColor.optional(),
   radius: componentRadiusSchema.optional(),
   align: componentAlignSchema.optional(),
-  /** Image box fit, framing (scale/position) & visual effects for any IMG or background image. */
+  /** Legacy / base image box sizing, fit, framing & visual effects. */
   imageWidthMode: customImageWidthModeSchema.optional(),
   imageHeightMode: customImageHeightModeSchema.optional(),
   imageHeight: z.number().int().min(24).max(2000).optional(),
@@ -89,15 +94,19 @@ export const componentStyleOverrideSchema = z.object({
   imagePosY: z.number().int().min(0).max(100).optional(),
   shadow: customShadowSchema.optional(),
   opacity: z.number().int().min(0).max(100).optional(),
-  /** Size & position: applies at every width unless smaller breakpoints override it. */
+  /** Isolated Desktop screen overrides (width >= 1367px). */
   layout: componentLayoutSchema.optional(),
-  /** Overrides `layout` on small laptops (viewport up to 1280px wide). */
+  /** Isolated Small Laptop screen overrides (1025px..1366px wide, widescreen). */
   laptop: componentLayoutSchema.optional(),
-  /** Overrides `layout`/`laptop` on tablets (viewport up to 1024px wide). */
+  /** Isolated Tablet Landscape overrides (744px..1366px landscape, height >= 501px, aspect <= 16:10). */
+  tabletLandscape: componentLayoutSchema.optional(),
+  /** Isolated Tablet Portrait overrides (744px..1024px portrait). */
   tablet: componentLayoutSchema.optional(),
-  /** Overrides larger breakpoints on standard phones (viewport up to 767px wide). */
+  /** Isolated Mobile Landscape overrides (<= 1024px landscape, height <= 500px). */
+  mobileLandscape: componentLayoutSchema.optional(),
+  /** Isolated Mobile Portrait overrides (381px..743px portrait). */
   mobile: componentLayoutSchema.optional(),
-  /** Overrides larger breakpoints on compact phones like iPhone SE (viewport up to 380px wide). */
+  /** Isolated Small Mobile Portrait overrides (<= 380px portrait). */
   mobileSm: componentLayoutSchema.optional(),
 });
 

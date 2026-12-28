@@ -334,7 +334,9 @@ function ComponentStylePanel({
     (value.opacity !== undefined && value.opacity < 100) ||
     layoutHasValues(value.layout) ||
     layoutHasValues(value.laptop) ||
+    layoutHasValues(value.tabletLandscape) ||
     layoutHasValues(value.tablet) ||
+    layoutHasValues(value.mobileLandscape) ||
     layoutHasValues(value.mobile) ||
     layoutHasValues(value.mobileSm),
   );
@@ -618,11 +620,13 @@ function ComponentStylePanel({
 
 const LAYOUT_KEY: Record<
   ResponsiveBreakpoint,
-  "layout" | "laptop" | "tablet" | "mobile" | "mobileSm"
+  "layout" | "laptop" | "tabletLandscape" | "tablet" | "mobileLandscape" | "mobile" | "mobileSm"
 > = {
   desktop: "layout",
   laptop: "laptop",
+  tabletLandscape: "tabletLandscape",
   tablet: "tablet",
+  mobileLandscape: "mobileLandscape",
   mobile: "mobile",
   mobileSm: "mobileSm",
 };
@@ -830,7 +834,23 @@ function SizePositionPanel({
     flash(feedback ?? `Updated ${BREAKPOINT_LABELS[device]}`);
   };
 
-  const dirtyHere = layoutHasValues(value[key]);
+  const dirtyHere = Boolean(
+    layout.width ||
+    layout.height ||
+    layout.fullWidth ||
+    layout.layoutMode ||
+    layout.align ||
+    layout.vAlign ||
+    layout.fontSize !== undefined ||
+    layout.offsetX !== undefined ||
+    layout.offsetY !== undefined ||
+    layout.marginTop !== undefined ||
+    layout.marginBottom !== undefined ||
+    layout.paddingX !== undefined ||
+    layout.paddingY !== undefined ||
+    layout.gap !== undefined ||
+    layout.hidden,
+  );
   const sizeMode: "auto" | "full" | "custom" =
     layout.fullWidth && !layout.height ? "full" : layout.width || layout.height ? "custom" : "auto";
 
@@ -1173,8 +1193,16 @@ function SizePositionPanel({
             type="button"
             className="adm-ri__resetfull"
             onClick={() => {
-              onChange({ ...value, [key]: undefined });
-              flash(`Reset ${BREAKPOINT_LABELS[device]} overrides`);
+              const preserved: ComponentLayout = {};
+              if (layout.imageFit !== undefined) preserved.imageFit = layout.imageFit;
+              if (layout.imageScale !== undefined) preserved.imageScale = layout.imageScale;
+              if (layout.imagePosX !== undefined) preserved.imagePosX = layout.imagePosX;
+              if (layout.imagePosY !== undefined) preserved.imagePosY = layout.imagePosY;
+              onChange({
+                ...value,
+                [key]: layoutHasValues(preserved) ? preserved : undefined,
+              });
+              flash(`Reset ${BREAKPOINT_LABELS[device]} layout & spacing`);
             }}
           >
             <InspectorGlyph kind="reset" />
@@ -2619,8 +2647,26 @@ export function RightInspector({
                     (isBgLayer ? readImageSrc(section.background) : undefined);
 
                   const st = getComponentStyle(section, targetObjectId);
+                  const bpKey = LAYOUT_KEY[device];
+                  const bpLayout: ComponentLayout = st[bpKey] ?? {};
+                  const bpImageScale = bpLayout.imageScale ?? st.imageScale;
+                  const bpImagePosX = bpLayout.imagePosX ?? st.imagePosX;
+                  const bpImagePosY = bpLayout.imagePosY ?? st.imagePosY;
+                  const bpImageFit = bpLayout.imageFit ?? st.imageFit;
+                  const imgDirtyHere = Boolean(
+                    bpLayout.imageFit ||
+                    (bpLayout.imageScale !== undefined && bpLayout.imageScale !== 100) ||
+                    bpLayout.imagePosX !== undefined ||
+                    bpLayout.imagePosY !== undefined,
+                  );
                   const patchImg = (partial: Partial<ComponentStyleOverride>, coalesce = false) =>
                     onUpdateComponentStyle(targetObjectId, { ...st, ...partial }, coalesce);
+                  const patchBpImg = (partial: Partial<ComponentLayout>, coalesce = false) =>
+                    onUpdateComponentStyle(
+                      targetObjectId,
+                      { ...st, [bpKey]: { ...bpLayout, ...partial } },
+                      coalesce,
+                    );
 
                   return (
                     <section className="adm-ri__card" aria-label="Image Box and Framing">
@@ -2632,24 +2678,27 @@ export function RightInspector({
                               ? "Card Image Focus & Zoom"
                               : "Image Box & Framing"}
                         </span>
+                        <span className={cx("adm-ri__devbadge", imgDirtyHere && "is-dirty")}>
+                          {BREAKPOINT_LABELS[device]}
+                        </span>
                       </div>
                       <div className="adm-ri__cardbody">
                         {isBgLayer && (
                           <p className="adm-hint adm-ri__bgcrop-hint">
-                            Adjusts the background photo crop only. Use{" "}
+                            Saved for <strong>{BREAKPOINT_LABELS[device]}</strong> only. Use{" "}
                             <strong>Content Align</strong> below to align text &amp; buttons.
                           </p>
                         )}
                         <ImageFrameControl
                           value={{
-                            imageScale: st.imageScale,
-                            imagePosX: st.imagePosX,
-                            imagePosY: st.imagePosY,
+                            imageScale: bpImageScale,
+                            imagePosX: bpImagePosX,
+                            imagePosY: bpImagePosY,
                           }}
                           previewSrc={previewSrc}
-                          imageFit={st.imageFit ?? "cover"}
+                          imageFit={bpImageFit ?? "cover"}
                           disabled={locked}
-                          onChange={(nextFrame, coalesce) => patchImg(nextFrame, coalesce)}
+                          onChange={(nextFrame, coalesce) => patchBpImg(nextFrame, coalesce)}
                         />
 
                         {!isBgLayer && (
@@ -2745,14 +2794,14 @@ export function RightInspector({
                               </div>
                               <div className="adm-ri__segrow adm-ri__segrow--3">
                                 {(["cover", "contain", "fill"] as const).map((fit) => {
-                                  const active = st.imageFit === fit;
+                                  const active = bpImageFit === fit;
                                   return (
                                     <button
                                       key={fit}
                                       type="button"
                                       className={cx("adm-ri__segbtn", active && "is-active")}
                                       onClick={() =>
-                                        patchImg({ imageFit: active ? undefined : fit })
+                                        patchBpImg({ imageFit: active ? undefined : fit })
                                       }
                                     >
                                       {fit.charAt(0).toUpperCase() + fit.slice(1)}
@@ -2881,21 +2930,31 @@ export function RightInspector({
                 hasSectionBackgroundImage &&
                 (() => {
                   const secStyle = getComponentStyle(section, "__section__");
+                  const bpKey = LAYOUT_KEY[device];
+                  const bpLayout: ComponentLayout = secStyle[bpKey] ?? {};
+                  const bgDirtyHere = Boolean(
+                    (bpLayout.imageScale !== undefined && bpLayout.imageScale !== 100) ||
+                    bpLayout.imagePosX !== undefined ||
+                    bpLayout.imagePosY !== undefined,
+                  );
                   return (
                     <section className="adm-ri__card" aria-label="Background Photo Zoom and Crop">
                       <div className="adm-ri__cardhead">
                         <span className="adm-ri__cardtitle">Background Photo Zoom &amp; Crop</span>
+                        <span className={cx("adm-ri__devbadge", bgDirtyHere && "is-dirty")}>
+                          {BREAKPOINT_LABELS[device]}
+                        </span>
                       </div>
                       <div className="adm-ri__cardbody">
                         <p className="adm-hint adm-ri__bgcrop-hint">
-                          Adjusts the background photo crop only. Use <strong>Content Align</strong>{" "}
-                          above to align text &amp; buttons.
+                          Saved for <strong>{BREAKPOINT_LABELS[device]}</strong> only. Use{" "}
+                          <strong>Content Align</strong> above to align text &amp; buttons.
                         </p>
                         <ImageFrameControl
                           value={{
-                            imageScale: secStyle.imageScale,
-                            imagePosX: secStyle.imagePosX,
-                            imagePosY: secStyle.imagePosY,
+                            imageScale: bpLayout.imageScale ?? secStyle.imageScale,
+                            imagePosX: bpLayout.imagePosX ?? secStyle.imagePosX,
+                            imagePosY: bpLayout.imagePosY ?? secStyle.imagePosY,
                           }}
                           previewSrc={
                             readImageSrc(section.background) ?? readImageSrc(section.image)
@@ -2904,7 +2963,7 @@ export function RightInspector({
                           onChange={(nextFrame, coalesce) =>
                             onUpdateComponentStyle(
                               "__section__",
-                              { ...secStyle, ...nextFrame },
+                              { ...secStyle, [bpKey]: { ...bpLayout, ...nextFrame } },
                               coalesce,
                             )
                           }
