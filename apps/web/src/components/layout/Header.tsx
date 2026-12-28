@@ -132,7 +132,7 @@ export function Header({
   };
 
   return (
-    <>
+    <div className="jp-header-wrap">
       <div
         id="serviceList"
         className={cx(
@@ -350,6 +350,6 @@ export function Header({
           </div>
         </div>
       </header>
-    </>
+    </div>
   );
 }

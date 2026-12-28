@@ -9,7 +9,7 @@ export default async function NavigationLivePreviewPage({
   searchParams: Promise<{ area?: string }>;
 }) {
   const { area } = await searchParams;
-  const initialArea: NavPreviewArea = area === "footer" ? "footer" : "header";
+  const initialArea: NavPreviewArea = area === "header" || area === "footer" ? area : "both";
   const navigation = await getNavigation();
 
   return (

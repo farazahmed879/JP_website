@@ -3141,3 +3141,35 @@ h2 * {
 .featuredServImg .contArea {
   z-index: 3;
 }
+
+/* Dynamic Header & Mega-Menu height: expand downward as items are added while preserving fixed bottom padding. */
+.header .row.align-items-center {
+  height: auto;
+  min-height: 78px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+.mainMenu > ul {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+@media (min-width: 1026px) {
+  .jp-header-wrap {
+    position: relative;
+    z-index: 20;
+  }
+  .subMenu {
+    top: 100%;
+    height: auto;
+    min-height: 270px;
+    padding-bottom: 32px;
+  }
+  #productList.subMenu {
+    height: auto;
+    min-height: 170px;
+    padding-bottom: 28px;
+  }
+  .menuLeftInfo:before {
+    height: 100%;
+  }
+}

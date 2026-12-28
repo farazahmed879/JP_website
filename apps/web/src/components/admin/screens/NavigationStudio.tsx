@@ -7,7 +7,6 @@ import type {
   ProductMenuItem,
   ServiceGroup,
 } from "@jp/schemas";
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cx } from "@/lib/cx";
 import { ApiError, api, errorMessage, useApi } from "../api";
@@ -25,8 +24,7 @@ import { Badge, Button, Loading, Notice, useToast, useUnsavedWarning } from "../
 const DEVICE_ORDER: readonly DeviceClass[] = ["desktop", "tablet", "mobile"];
 const ZOOM_PRESETS = [0.25, 0.5, 0.75, 0.9, 1, 1.25] as const;
 
-type HeaderTab = "main" | "services" | "products";
-type FooterTab = "all" | "services" | "products" | "company" | "contact";
+type RightTab = "main" | "services" | "products" | "footerLists" | "footerInfo";
 
 function DeviceIcon({ device }: { device: DeviceClass }) {
   if (device === "desktop") {
@@ -93,37 +91,74 @@ function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
   return copy;
 }
 
-function mainItemMeta(item: MainNavItem): {
-  kind: string;
-  tone: "blue" | "green" | "amber" | "neutral";
-} {
-  if (item.popup) return { kind: "Popup", tone: "amber" };
-  if (item.megaMenu === "services") return { kind: "Services menu", tone: "green" };
-  if (item.megaMenu === "products") return { kind: "Products menu", tone: "green" };
-  return { kind: item.href || "Link", tone: "neutral" };
+/** Splits a flat link list evenly across up to two columns for `.fotLinks.halfLi`. */
+function splitIntoTwoColumns(links: NavLink[]): NavLink[][] {
+  if (links.length === 0) return [];
+  if (links.length === 1) return [links];
+  const mid = Math.ceil(links.length / 2);
+  return [links.slice(0, mid), links.slice(mid)];
 }
 
 /**
- * Page-builder-style visual Studio for either the Header (`/admin/navigation/header`) or Footer
- * (`/admin/navigation/footer`). Shows the live site design in the center responsive canvas and
- * stacks all menu items vertically on the far right for reordering and editing.
+ * Mirrors shared Header menu items into the Footer so both stay 100% in sync:
+ * - `servicesMenu` -> `footer.serviceGroups`
+ * - visible `productsMenu` cards -> `footer.productLists` (2 balanced columns)
+ * - `mainNav` regular page links (excluding mega-menu triggers & Header-only CTA popups) -> `footer.companyLists`
+ * Keeps Header-only CTA popups and Footer-only copyright/contact details untouched.
  */
-export function NavigationStudio({ area }: { area: NavPreviewArea }) {
+function syncFooterFromHeader(nav: Navigation): Navigation {
+  const next = structuredClone(nav);
+
+  next.footer.serviceGroups = structuredClone(next.servicesMenu);
+
+  const visibleProducts: NavLink[] = next.productsMenu
+    .flat()
+    .filter((p) => !p.hidden && p.title.trim())
+    .map((p) => ({ label: p.title.trim(), href: p.href?.trim() || "#" }));
+  next.footer.productLists = splitIntoTwoColumns(visibleProducts);
+
+  const companyLinks: NavLink[] = next.mainNav
+    .filter((m) => !m.megaMenu && !m.popup && m.label.trim())
+    .map((m) => ({ label: m.label.trim(), href: m.href?.trim() || "/" }));
+  next.footer.companyLists = splitIntoTwoColumns(companyLinks);
+
+  return next;
+}
+
+function mainItemBadge(
+  item: MainNavItem,
+  syncEnabled: boolean,
+): { label: string; tone: "blue" | "green" | "amber" | "neutral" } {
+  if (item.popup) return { label: "Header CTA", tone: "amber" };
+  if (item.megaMenu === "services") return { label: "Services menu", tone: "green" };
+  if (item.megaMenu === "products") return { label: "Products menu", tone: "green" };
+  return {
+    label: syncEnabled ? "Header + Footer" : item.href || "Link",
+    tone: syncEnabled ? "blue" : "neutral",
+  };
+}
+
+/**
+ * Unified Menus & Footer Studio: renders live Header + Footer (or either focused individually) in
+ * the center responsive canvas, with one auto-synced stacked menu inspector on the far right.
+ */
+export function NavigationStudio({ initialArea = "both" }: { initialArea?: NavPreviewArea }) {
   const toast = useToast();
   const { data, error, reload } = useApi<{ navigation: Navigation }>("/admin/settings/navigation");
 
+  const [area, setArea] = useState<NavPreviewArea>(initialArea);
+  const [syncEnabled, setSyncEnabled] = useState(true);
   const [draft, setDraft] = useState<Navigation | null>(null);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   useUnsavedWarning(dirty);
 
-  const [headerTab, setHeaderTab] = useState<HeaderTab>("main");
-  const [footerTab, setFooterTab] = useState<FooterTab>("all");
-  const [megaMenu, setMegaMenu] = useState<NavPreviewMegaMenu>(null);
-  const [expandedKey, setExpandedKey] = useState<string | null>(
-    area === "header" ? "main-0" : "fsvc-0",
+  const [rightTab, setRightTab] = useState<RightTab>(
+    initialArea === "footer" ? "footerInfo" : "main",
   );
+  const [megaMenu, setMegaMenu] = useState<NavPreviewMegaMenu>(null);
+  const [expandedKey, setExpandedKey] = useState<string | null>("main-0");
   const [dragIdx, setDragIdx] = useState<number | null>(null);
 
   // Responsive viewport & zoom state (mirrors Page Builder LivePreview)
@@ -140,6 +175,7 @@ export function NavigationStudio({ area }: { area: NavPreviewArea }) {
   const [manualZoom, setManualZoom] = useState(1);
   const [box, setBox] = useState({ width: 0, height: 0 });
   const [frameReady, setFrameReady] = useState(false);
+  const [measuredHeight, setMeasuredHeight] = useState(720);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -148,15 +184,17 @@ export function NavigationStudio({ area }: { area: NavPreviewArea }) {
   const nav = draft ?? data?.navigation ?? null;
 
   const updateNav = useCallback(
-    (updater: (current: Navigation) => Navigation) => {
+    (updater: (current: Navigation) => Navigation, options?: { sync?: boolean }) => {
+      const shouldSync = options?.sync ?? syncEnabled;
       setDraft((prev) => {
         const base = prev ?? data?.navigation;
         if (!base) return prev;
-        return updater(structuredClone(base));
+        const updated = updater(structuredClone(base));
+        return shouldSync ? syncFooterFromHeader(updated) : updated;
       });
       setDirty(true);
     },
-    [data?.navigation],
+    [data?.navigation, syncEnabled],
   );
 
   // Measure center stage box for Auto-fit zoom
@@ -181,12 +219,15 @@ export function NavigationStudio({ area }: { area: NavPreviewArea }) {
     return () => window.removeEventListener("mousedown", onDown);
   }, [menuOpen]);
 
-  // Listen for iframe ready handshake
+  // Listen for iframe ready handshake & dynamic rendered height updates
   useEffect(() => {
     const onMsg = (e: MessageEvent<unknown>) => {
       if (e.origin !== window.location.origin) return;
-      const msg = e.data as { type?: string } | null;
+      const msg = e.data as { type?: string; height?: number } | null;
       if (msg?.type === "jp-nav-preview:ready") setFrameReady(true);
+      if (msg?.type === "jp-nav-preview:height" && typeof msg.height === "number") {
+        setMeasuredHeight(Math.max(480, Math.min(2400, Math.ceil(msg.height))));
+      }
     };
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
@@ -201,7 +242,7 @@ export function NavigationStudio({ area }: { area: NavPreviewArea }) {
       type: "jp-nav-preview:update",
       area,
       navigation: nav,
-      megaMenu: area === "header" ? megaMenu : null,
+      megaMenu: area === "footer" ? null : megaMenu,
     };
     win.postMessage(msg, window.location.origin);
   }, [frameReady, nav, area, megaMenu]);
@@ -214,13 +255,24 @@ export function NavigationStudio({ area }: { area: NavPreviewArea }) {
   const autoScale =
     box.width > 40 ? Math.min(1, Math.max(0.2, (box.width - 24) / viewportWidth)) : 0.75;
   const scale = zoomMode === "auto" ? autoScale : manualZoom;
-  const frameHeight = Math.max(area === "footer" ? 560 : 460, Math.min(viewportHeight, 760));
+  const frameHeight = Math.max(measuredHeight, Math.min(viewportHeight, 680));
 
-  function selectHeaderTab(tab: HeaderTab) {
-    setHeaderTab(tab);
-    if (tab === "services") setMegaMenu("services");
-    else if (tab === "products") setMegaMenu("products");
-    else setMegaMenu(null);
+  function selectRightTab(tab: RightTab) {
+    setRightTab(tab);
+    if (area !== "footer") {
+      if (tab === "services") setMegaMenu("services");
+      else if (tab === "products") setMegaMenu("products");
+      else setMegaMenu(null);
+    }
+  }
+
+  function handleSyncToggle(enabled: boolean) {
+    setSyncEnabled(enabled);
+    if (enabled) {
+      if (rightTab === "footerLists") setRightTab("main");
+      updateNav((n) => n, { sync: true });
+      toast("success", "Header & Footer synced from the shared menu list.");
+    }
   }
 
   function undoChanges() {
@@ -245,7 +297,7 @@ export function NavigationStudio({ area }: { area: NavPreviewArea }) {
       toast(
         r.revalidated ? "success" : "error",
         r.revalidated
-          ? `${area === "header" ? "Header" : "Footer"} saved and published across all pages.`
+          ? "Menus & footer saved and published across every page."
           : "Saved, but the live site could not be refreshed yet.",
       );
     } catch (err) {
@@ -257,34 +309,33 @@ export function NavigationStudio({ area }: { area: NavPreviewArea }) {
   }
 
   const toggleExpand = (key: string) => setExpandedKey((prev) => (prev === key ? null : key));
-
   const errorEntries = Object.entries(errors);
 
   return (
     <div className="adm-studio adm-navstudio">
       <header className="adm-studio__bar">
         <div className="adm-tb__cluster">
-          <Link href="/admin/navigation" className="adm-tb__back">
-            ← Menus &amp; footer
-          </Link>
+          <strong className="adm-navstudio__brand">Menus &amp; footer</strong>
           <span className="adm-tb__divider" aria-hidden="true" />
-          <div className="adm-navstudio__switch" role="tablist" aria-label="Navigation area">
-            <Link
-              href="/admin/navigation/header"
-              role="tab"
-              aria-selected={area === "header"}
-              className={cx("adm-navstudio__swbtn", area === "header" && "is-active")}
-            >
-              Header
-            </Link>
-            <Link
-              href="/admin/navigation/footer"
-              role="tab"
-              aria-selected={area === "footer"}
-              className={cx("adm-navstudio__swbtn", area === "footer" && "is-active")}
-            >
-              Footer
-            </Link>
+          <div className="adm-navstudio__switch" role="tablist" aria-label="Preview view">
+            {(
+              [
+                ["both", "Header + Footer"],
+                ["header", "Header"],
+                ["footer", "Footer"],
+              ] as const
+            ).map(([val, label]) => (
+              <button
+                key={val}
+                type="button"
+                role="tab"
+                aria-selected={area === val}
+                className={cx("adm-navstudio__swbtn", area === val && "is-active")}
+                onClick={() => setArea(val)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
           {dirty && <Badge tone="amber">Unsaved</Badge>}
         </div>
@@ -315,9 +366,9 @@ export function NavigationStudio({ area }: { area: NavPreviewArea }) {
           <Loading shape="editor" label="Loading navigation…" />
         </div>
       ) : (
-        <div className="adm-navstudio__work">
-          {/* CENTER: Live visual design canvas (identical feel to Page Builder) */}
-          <section className="adm-navstudio__canvas" aria-label="Live design preview">
+        <div className="adm-navstudio__work adm-navstudio__work--wide">
+          {/* CENTER: Live visual design canvas (Header grows downward, Footer grows upward) */}
+          <section className="adm-navstudio__canvas" aria-label="Live Header and Footer preview">
             <div className="adm-livepv__bar adm-livepv__bar--clean adm-navstudio__vpbar">
               <div className="adm-livepv__group" role="group" aria-label="Preview device">
                 {DEVICE_ORDER.map((d) => (
@@ -414,7 +465,7 @@ export function NavigationStudio({ area }: { area: NavPreviewArea }) {
                 ))}
               </select>
 
-              {area === "header" && (
+              {area !== "footer" && (
                 <div className="adm-navstudio__megabar" role="group" aria-label="Preview mega-menu">
                   <span className="adm-navstudio__megalabel">Dropdown:</span>
                   {(
@@ -449,8 +500,8 @@ export function NavigationStudio({ area }: { area: NavPreviewArea }) {
               >
                 <iframe
                   ref={iframeRef}
-                  src={`/admin/live-preview/navigation?area=${area}`}
-                  title={area === "header" ? "Header live preview" : "Footer live preview"}
+                  src={`/admin/live-preview/navigation?area=${initialArea}`}
+                  title="Header and Footer live preview"
                   className="adm-navstudio__iframe"
                   style={{
                     width: viewportWidth,
@@ -463,85 +514,100 @@ export function NavigationStudio({ area }: { area: NavPreviewArea }) {
             </div>
           </section>
 
-          {/* FAR RIGHT: Stacked menu items panel */}
-          <aside className="adm-navstudio__right" aria-label="Menu items stack">
+          {/* FAR RIGHT: Unified stacked menu items inspector */}
+          <aside className="adm-navstudio__right" aria-label="Shared menu items stack">
             <div className="adm-navstudio__right-head">
               <div>
-                <span className="adm-ri__kicker">
-                  {area === "header" ? "HEADER NAVIGATION" : "FOOTER NAVIGATION"}
-                </span>
-                <h2 className="adm-ri__title">
-                  {area === "header" ? "Header Menu Items" : "Footer Columns & Links"}
-                </h2>
+                <span className="adm-ri__kicker">SHARED MENU &amp; FOOTER</span>
+                <h2 className="adm-ri__title">Menu Items (Stacked)</h2>
               </div>
 
-              {area === "header" ? (
-                <div className="adm-navstudio__tabs adm-navstudio__tabs--3" role="tablist">
+              <div className="adm-navsync">
+                <label className="adm-navsync__toggle">
+                  <input
+                    type="checkbox"
+                    checked={syncEnabled}
+                    onChange={(e) => handleSyncToggle(e.target.checked)}
+                  />
+                  <span>
+                    <strong>Sync Header &amp; Footer</strong>
+                    <small>
+                      {syncEnabled
+                        ? "Edits automatically mirror to both Header and Footer."
+                        : "Custom mode: edit Footer lists independently."}
+                    </small>
+                  </span>
+                </label>
+              </div>
+
+              <div
+                className={cx(
+                  "adm-navstudio__tabs",
+                  syncEnabled ? "adm-navstudio__tabs--4" : "adm-navstudio__tabs--5",
+                )}
+                role="tablist"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={rightTab === "main"}
+                  className={cx("adm-ri__tab", rightTab === "main" && "is-active")}
+                  onClick={() => selectRightTab("main")}
+                >
+                  Main ({nav.mainNav.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={rightTab === "services"}
+                  className={cx("adm-ri__tab", rightTab === "services" && "is-active")}
+                  onClick={() => selectRightTab("services")}
+                >
+                  Services
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={rightTab === "products"}
+                  className={cx("adm-ri__tab", rightTab === "products" && "is-active")}
+                  onClick={() => selectRightTab("products")}
+                >
+                  Products
+                </button>
+                {!syncEnabled && (
                   <button
                     type="button"
                     role="tab"
-                    aria-selected={headerTab === "main"}
-                    className={cx("adm-ri__tab", headerTab === "main" && "is-active")}
-                    onClick={() => selectHeaderTab("main")}
+                    aria-selected={rightTab === "footerLists"}
+                    className={cx("adm-ri__tab", rightTab === "footerLists" && "is-active")}
+                    onClick={() => selectRightTab("footerLists")}
                   >
-                    Main ({nav.mainNav.length})
+                    Ftr Lists
                   </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={headerTab === "services"}
-                    className={cx("adm-ri__tab", headerTab === "services" && "is-active")}
-                    onClick={() => selectHeaderTab("services")}
-                  >
-                    Services ({nav.servicesMenu.length})
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={headerTab === "products"}
-                    className={cx("adm-ri__tab", headerTab === "products" && "is-active")}
-                    onClick={() => selectHeaderTab("products")}
-                  >
-                    Products ({nav.productsMenu.flat().length})
-                  </button>
-                </div>
-              ) : (
-                <div className="adm-navstudio__tabs adm-navstudio__tabs--5" role="tablist">
-                  {(
-                    [
-                      ["all", "All"],
-                      ["services", "Services"],
-                      ["products", "Products"],
-                      ["company", "Company"],
-                      ["contact", "Contact"],
-                    ] as const
-                  ).map(([val, label]) => (
-                    <button
-                      key={val}
-                      type="button"
-                      role="tab"
-                      aria-selected={footerTab === val}
-                      className={cx("adm-ri__tab", footerTab === val && "is-active")}
-                      onClick={() => setFooterTab(val)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              )}
+                )}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={rightTab === "footerInfo"}
+                  className={cx("adm-ri__tab", rightTab === "footerInfo" && "is-active")}
+                  onClick={() => selectRightTab("footerInfo")}
+                >
+                  Footer
+                </button>
+              </div>
             </div>
 
             <div className="adm-navstudio__right-body">
-              {area === "header" && headerTab === "main" && (
+              {rightTab === "main" && (
                 <div className="adm-navstack">
                   <p className="adm-navstack__hint">
-                    Drag or use arrows to reorder top-bar items. Order here matches left-to-right in
-                    the Header.
+                    Drag or use arrows to reorder items. Page links mirror to Footer{" "}
+                    <strong>Our Company</strong>; CTA popups stay in the Header only.
                   </p>
                   {nav.mainNav.map((item, idx) => {
                     const key = `main-${idx}`;
                     const open = expandedKey === key;
-                    const meta = mainItemMeta(item);
+                    const badge = mainItemBadge(item, syncEnabled);
                     const actionMode = item.popup ? "popup" : item.megaMenu ? "megaMenu" : "link";
 
                     return (
@@ -583,7 +649,7 @@ export function NavigationStudio({ area }: { area: NavPreviewArea }) {
                             <span className="adm-navitem__title">
                               {item.label || "(Untitled item)"}
                             </span>
-                            <Badge tone={meta.tone}>{meta.kind}</Badge>
+                            <Badge tone={badge.tone}>{badge.label}</Badge>
                           </button>
                           <div className="adm-navitem__ctrls">
                             <button
@@ -674,9 +740,9 @@ export function NavigationStudio({ area }: { area: NavPreviewArea }) {
                                   });
                                 }}
                               >
-                                <option value="link">Page link</option>
+                                <option value="link">Page link (Header + Footer)</option>
                                 <option value="megaMenu">Mega-menu dropdown</option>
-                                <option value="popup">Popup form button</option>
+                                <option value="popup">CTA Popup button (Header only)</option>
                               </select>
                             </label>
 
@@ -763,132 +829,155 @@ export function NavigationStudio({ area }: { area: NavPreviewArea }) {
                 </div>
               )}
 
-              {area === "header" && headerTab === "services" && (
-                <ServiceGroupsStack
-                  groups={nav.servicesMenu}
-                  keyPrefix="hsvc"
-                  expandedKey={expandedKey}
-                  onToggle={toggleExpand}
-                  onChange={(nextGroups) => updateNav((n) => ({ ...n, servicesMenu: nextGroups }))}
-                />
-              )}
-
-              {area === "header" && headerTab === "products" && (
-                <ProductsMenuStack
-                  columns={nav.productsMenu}
-                  expandedKey={expandedKey}
-                  onToggle={toggleExpand}
-                  onChange={(nextCols) => updateNav((n) => ({ ...n, productsMenu: nextCols }))}
-                />
-              )}
-
-              {area === "footer" && (
+              {rightTab === "services" && (
                 <div className="adm-navstack">
-                  {(footerTab === "all" || footerTab === "services") && (
-                    <div className="adm-navsection">
-                      <h3 className="adm-navsection__title">Services Columns</h3>
-                      <ServiceGroupsStack
-                        groups={nav.footer.serviceGroups}
-                        keyPrefix="fsvc"
-                        expandedKey={expandedKey}
-                        onToggle={toggleExpand}
-                        onChange={(nextGroups) =>
-                          updateNav((n) => ({
-                            ...n,
-                            footer: { ...n.footer, serviceGroups: nextGroups },
-                          }))
-                        }
-                      />
-                    </div>
-                  )}
+                  <p className="adm-navstack__hint">
+                    {syncEnabled
+                      ? "Shared Services columns: updates both the Header Services dropdown and Footer Services columns."
+                      : "Editing Header Services dropdown only (Footer sync is paused)."}
+                  </p>
+                  <ServiceGroupsStack
+                    groups={nav.servicesMenu}
+                    keyPrefix="hsvc"
+                    expandedKey={expandedKey}
+                    onToggle={toggleExpand}
+                    onChange={(nextGroups) =>
+                      updateNav((n) => ({ ...n, servicesMenu: nextGroups }))
+                    }
+                  />
+                </div>
+              )}
 
-                  {(footerTab === "all" || footerTab === "products") && (
-                    <div className="adm-navsection">
-                      <h3 className="adm-navsection__title">Products Links</h3>
-                      <LinkListsStack
-                        lists={nav.footer.productLists}
-                        keyPrefix="fprod"
-                        noun="Products list"
-                        expandedKey={expandedKey}
-                        onToggle={toggleExpand}
-                        onChange={(nextLists) =>
-                          updateNav((n) => ({
-                            ...n,
-                            footer: { ...n.footer, productLists: nextLists },
-                          }))
-                        }
-                      />
-                    </div>
-                  )}
+              {rightTab === "products" && (
+                <div className="adm-navstack">
+                  <p className="adm-navstack__hint">
+                    {syncEnabled
+                      ? "Shared Products: visible products appear in both the Header dropdown cards and Footer Products links."
+                      : "Editing Header Products dropdown only (Footer sync is paused)."}
+                  </p>
+                  <ProductsMenuStack
+                    columns={nav.productsMenu}
+                    expandedKey={expandedKey}
+                    onToggle={toggleExpand}
+                    onChange={(nextCols) => updateNav((n) => ({ ...n, productsMenu: nextCols }))}
+                  />
+                </div>
+              )}
 
-                  {(footerTab === "all" || footerTab === "company") && (
-                    <div className="adm-navsection">
-                      <h3 className="adm-navsection__title">Our Company Links</h3>
-                      <LinkListsStack
-                        lists={nav.footer.companyLists}
-                        keyPrefix="fcomp"
-                        noun="Company list"
-                        expandedKey={expandedKey}
-                        onToggle={toggleExpand}
-                        onChange={(nextLists) =>
-                          updateNav((n) => ({
-                            ...n,
-                            footer: { ...n.footer, companyLists: nextLists },
-                          }))
-                        }
-                      />
-                    </div>
-                  )}
+              {rightTab === "footerLists" && !syncEnabled && (
+                <div className="adm-navstack">
+                  <div className="adm-navsection">
+                    <h3 className="adm-navsection__title">Footer Services Columns</h3>
+                    <ServiceGroupsStack
+                      groups={nav.footer.serviceGroups}
+                      keyPrefix="fsvc"
+                      expandedKey={expandedKey}
+                      onToggle={toggleExpand}
+                      onChange={(nextGroups) =>
+                        updateNav(
+                          (n) => ({ ...n, footer: { ...n.footer, serviceGroups: nextGroups } }),
+                          { sync: false },
+                        )
+                      }
+                    />
+                  </div>
+                  <div className="adm-navsection">
+                    <h3 className="adm-navsection__title">Footer Products Links</h3>
+                    <LinkListsStack
+                      lists={nav.footer.productLists}
+                      keyPrefix="fprod"
+                      noun="Products list"
+                      expandedKey={expandedKey}
+                      onToggle={toggleExpand}
+                      onChange={(nextLists) =>
+                        updateNav(
+                          (n) => ({ ...n, footer: { ...n.footer, productLists: nextLists } }),
+                          { sync: false },
+                        )
+                      }
+                    />
+                  </div>
+                  <div className="adm-navsection">
+                    <h3 className="adm-navsection__title">Footer Our Company Links</h3>
+                    <LinkListsStack
+                      lists={nav.footer.companyLists}
+                      keyPrefix="fcomp"
+                      noun="Company list"
+                      expandedKey={expandedKey}
+                      onToggle={toggleExpand}
+                      onChange={(nextLists) =>
+                        updateNav(
+                          (n) => ({ ...n, footer: { ...n.footer, companyLists: nextLists } }),
+                          { sync: false },
+                        )
+                      }
+                    />
+                  </div>
+                </div>
+              )}
 
-                  {(footerTab === "all" || footerTab === "contact") && (
-                    <div className="adm-navsection">
-                      <h3 className="adm-navsection__title">Copyright &amp; Contact</h3>
-                      <div className="adm-navitem is-open">
-                        <div className="adm-navitem__body">
-                          <label className="adm-navfield">
-                            <span>Copyright Name</span>
-                            <input
-                              className="adm-input"
-                              value={nav.footer.copyrightName}
-                              onChange={(e) =>
-                                updateNav((n) => ({
-                                  ...n,
-                                  footer: { ...n.footer, copyrightName: e.target.value },
-                                }))
-                              }
-                            />
-                          </label>
-                          <label className="adm-navfield">
-                            <span>Phone Number</span>
-                            <input
-                              className="adm-input"
-                              value={nav.footer.phone}
-                              onChange={(e) =>
-                                updateNav((n) => ({
-                                  ...n,
-                                  footer: { ...n.footer, phone: e.target.value },
-                                }))
-                              }
-                            />
-                          </label>
-                          <label className="adm-navfield">
-                            <span>Email Address</span>
-                            <input
-                              className="adm-input"
-                              type="email"
-                              value={nav.footer.email}
-                              onChange={(e) =>
-                                updateNav((n) => ({
-                                  ...n,
-                                  footer: { ...n.footer, email: e.target.value },
-                                }))
-                              }
-                            />
-                          </label>
-                        </div>
-                      </div>
+              {rightTab === "footerInfo" && (
+                <div className="adm-navstack">
+                  <p className="adm-navstack__hint">
+                    Footer-only copyright &amp; contact details shown in the bottom bar across every
+                    page.
+                  </p>
+                  <div className="adm-navitem is-open">
+                    <div className="adm-navitem__body">
+                      <label className="adm-navfield">
+                        <span>Copyright Name</span>
+                        <input
+                          className="adm-input"
+                          value={nav.footer.copyrightName}
+                          onChange={(e) =>
+                            updateNav(
+                              (n) => ({
+                                ...n,
+                                footer: { ...n.footer, copyrightName: e.target.value },
+                              }),
+                              { sync: false },
+                            )
+                          }
+                        />
+                      </label>
+                      <label className="adm-navfield">
+                        <span>Phone Number</span>
+                        <input
+                          className="adm-input"
+                          value={nav.footer.phone}
+                          onChange={(e) =>
+                            updateNav(
+                              (n) => ({
+                                ...n,
+                                footer: { ...n.footer, phone: e.target.value },
+                              }),
+                              { sync: false },
+                            )
+                          }
+                        />
+                      </label>
+                      <label className="adm-navfield">
+                        <span>Email Address</span>
+                        <input
+                          className="adm-input"
+                          type="email"
+                          value={nav.footer.email}
+                          onChange={(e) =>
+                            updateNav(
+                              (n) => ({
+                                ...n,
+                                footer: { ...n.footer, email: e.target.value },
+                              }),
+                              { sync: false },
+                            )
+                          }
+                        />
+                      </label>
                     </div>
-                  )}
+                  </div>
+                  <p className="adm-navstack__hint">
+                    Social media icons are currently hidden on the live footer.
+                  </p>
                 </div>
               )}
             </div>
@@ -1215,7 +1304,7 @@ function ProductsMenuStack({
                       />
                     </label>
                     <label className="adm-navfield">
-                      <span>Summary</span>
+                      <span>Summary (Header mega-menu card)</span>
                       <textarea
                         className="adm-input"
                         rows={2}
@@ -1244,7 +1333,7 @@ function ProductsMenuStack({
                         checked={Boolean(prod.hidden)}
                         onChange={(e) => patchProd((p) => (p.hidden = e.target.checked))}
                       />
-                      <span>Hide in mega-menu (coming soon)</span>
+                      <span>Hide in menus (coming soon)</span>
                     </label>
                   </div>
                 )}

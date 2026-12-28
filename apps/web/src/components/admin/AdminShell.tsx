@@ -83,6 +83,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   const [studioExpanded, setStudioExpanded] = useState(false);
   const isStudio =
     pathname === "/admin/pages/edit" ||
+    pathname === "/admin/navigation" ||
     pathname === "/admin/navigation/header" ||
     pathname === "/admin/navigation/footer";
   const collapsed = isStudio ? !studioExpanded : savedCollapsed;
