@@ -3033,3 +3033,49 @@ h2 * {
     --crumb-gap: 9px;
   }
 }
+
+/*
+ * IDC "Services Provided": every icon gets the same square box, whatever the picture's shape, so
+ * the labels start on one line; equal columns keep the icons evenly spaced.
+ */
+.idcServices ul {
+  align-items: flex-start;
+}
+
+.idcServices ul:before,
+.idcServices ul:after {
+  display: none;
+}
+
+.idcServices ul li img,
+.idcServices ul li .jp-lucide-icon {
+  display: flex;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+@media (min-width: 768px) {
+  .idcServices ul {
+    flex-wrap: wrap;
+    gap: 40px;
+  }
+
+  .idcServices ul li {
+    flex: 0 1 180px;
+    width: auto;
+    margin-bottom: 0;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  .idcServices ul {
+    gap: 24px 16px;
+  }
+
+  .idcServices ul li {
+    flex-basis: 150px;
+  }
+}
