@@ -5,6 +5,7 @@ import {
   FORM_LIMITS,
   contactLeadSchema,
   contactPageLeadSchema,
+  resolveMainCtaFormName,
 } from "@jp/schemas";
 import { Fragment } from "react";
 import { inspectable } from "@/components/sections/componentStyle";
@@ -37,10 +38,23 @@ export function ContactForm({
   preview = false,
 }: ContactFormProps) {
   const isPage = layout === "page";
+  const { email, formSource } = usePopups();
   const form = useCf7Form(isPage ? contactPageLeadSchema : contactLeadSchema, {
     endpoint: isPage ? "/api/leads/contact?form=page" : "/api/leads/contact",
+    getFormSource: () => {
+      if (layout === "page") {
+        return { formCategory: "general_enquiry", formName: "Contact Us Form (Main CTA)" };
+      }
+      if (layout === "block") {
+        const path = typeof window !== "undefined" ? window.location.pathname : "/";
+        return { formCategory: "general_enquiry", formName: resolveMainCtaFormName(path) };
+      }
+      return {
+        formCategory: formSource?.formCategory ?? "general_enquiry",
+        formName: formSource?.formName ?? "Header (Get in Touch Form)",
+      };
+    },
   });
-  const { email } = usePopups();
   const companyLabel = isPage ? "Company Name" : "Company Name (Optional)";
   const { errors } = form;
   const inRow = layout !== "popup";

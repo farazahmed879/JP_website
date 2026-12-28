@@ -43,7 +43,12 @@ export function Cta({
             )}
             {!button.omit && (
               <div className="jp-cta-action">
-                <a href="#" {...button.props}>
+                <a
+                  href="#"
+                  {...button.props}
+                  data-form-category="project_pitch"
+                  data-form-name="Home Page (Tech challenges)"
+                >
                   {section.buttonLabel} <Icon name="chevron-right" />
                 </a>
               </div>

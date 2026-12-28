@@ -1,5 +1,6 @@
 "use client";
 
+import type { StoredUserRole } from "@jp/schemas";
 import { createContext, useContext, useEffect, useState } from "react";
 import { api, errorMessage } from "./api";
 
@@ -7,7 +8,7 @@ export type AdminUser = {
   id: string;
   email: string;
   name: string;
-  role: "admin" | "editor";
+  role: StoredUserRole;
   active: boolean;
   lastLoginAt: string | null;
   /** Default or admin-assigned password: the shell keeps asking for a new one. */

@@ -66,7 +66,14 @@ export function JoinTeam({
                 )}
                 {!button.omit && (
                   <p style={{ maxWidth: "inherit" }}>
-                    <a data-aos-delay="100" data-aos="fade-right" href="#" {...button.props}>
+                    <a
+                      data-aos-delay="100"
+                      data-aos="fade-right"
+                      href="#"
+                      {...button.props}
+                      data-form-category="careers"
+                      data-form-name="Home Page (Join the team)"
+                    >
                       {section.buttonLabel} <Icon name="chevron-right" />
                     </a>
                   </p>

@@ -1,6 +1,7 @@
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
+import { formCategorySchema, normalizeSourcePage } from "@jp/schemas";
 import { Router } from "express";
 import { z } from "zod";
 import { audit } from "../../lib/audit";
@@ -15,6 +16,8 @@ const filters = z.object({
   status: status.optional(),
   kind: z.enum(["contact", "partner"]).optional(),
   source: z.string().trim().max(150).optional(),
+  formCategory: formCategorySchema.optional(),
+  sourcePage: z.string().trim().max(300).optional(),
 });
 const update = z.object({ status: status.optional(), note: z.string().max(5000).optional() });
 
@@ -23,10 +26,13 @@ export const leadsAdminRouter = Router();
 
 leadsAdminRouter.get("/", async (req, res) => {
   const { page, limit, skip } = paging(req.query);
-  const { status: s, kind, source } = parseOr400(filters, req.query);
+  const { status: s, kind, source, formCategory, sourcePage } = parseOr400(filters, req.query);
+  const normalizedPage = sourcePage ? normalizeSourcePage(sourcePage) : undefined;
   const where: Record<string, unknown> = {
     ...(s ? { status: s } : {}),
     ...(kind ? { kind } : {}),
+    ...(formCategory ? { formCategory } : {}),
+    ...(normalizedPage ? { sourcePage: normalizedPage } : {}),
   };
   if (source) {
     if (source === "Direct") {
@@ -42,7 +48,7 @@ leadsAdminRouter.get("/", async (req, res) => {
       where["attribution.sourceLabel"] = source;
     }
   }
-  const [items, total, unread, rawSources, hasUnattributed] = await Promise.all([
+  const [items, total, unread, rawSources, hasUnattributed, rawSourcePages] = await Promise.all([
     Lead.find(where).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
     Lead.countDocuments(where),
     Lead.countDocuments({ status: "new" }),
@@ -54,6 +60,7 @@ leadsAdminRouter.get("/", async (req, res) => {
         { "attribution.sourceLabel": { $exists: false } },
       ],
     }),
+    Lead.distinct("sourcePage"),
   ]);
   const sourceSet = new Set<string>();
   for (const entry of rawSources) {
@@ -61,7 +68,14 @@ leadsAdminRouter.get("/", async (req, res) => {
   }
   if (hasUnattributed) sourceSet.add("Direct");
   const sources = [...sourceSet].sort((a, b) => a.localeCompare(b));
-  res.json({ items, total, unread, page, limit, sources });
+
+  const pageSet = new Set<string>();
+  for (const entry of rawSourcePages) {
+    if (typeof entry === "string" && entry.trim()) pageSet.add(entry.trim());
+  }
+  const sourcePages = [...pageSet].sort((a, b) => a.localeCompare(b));
+
+  res.json({ items, total, unread, page, limit, sources, sourcePages });
 });
 
 leadsAdminRouter.get("/:id", async (req, res) => {

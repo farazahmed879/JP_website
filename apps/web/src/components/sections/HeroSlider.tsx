@@ -88,7 +88,12 @@ export function HeroSlider({
                     {!text.omit && <p {...text.props}>{slide.text}</p>}
                     {!button.omit && (
                       <div className="banBtn">
-                        <a href="#" {...button.props}>
+                        <a
+                          href="#"
+                          {...button.props}
+                          data-form-category="project_pitch"
+                          data-form-name="Home Page (Slider - Let's build together)"
+                        >
                           {slide.buttonLabel}
                         </a>
                       </div>

@@ -1,10 +1,14 @@
 import {
   DEFAULT_MARKETING_SETTINGS,
+  FORM_CATEGORIES,
+  FORM_CATEGORY_META,
+  WEBSITE_FORMS_REGISTRY,
   analyticsRangeSchema,
   marketingSettingsSchema,
   type AnalyticsDashboardData,
   type AnalyticsPageRow,
   type AnalyticsRange,
+  type MarketingFormsDirectoryResponse,
   type MarketingSettings,
   type MarketingSettingsLike,
   type OrganizationSchemaConfig,
@@ -22,7 +26,7 @@ import {
 import { revalidate, tags } from "../../lib/revalidate";
 import { parseOr400 } from "../../middleware/validate";
 import { AnalyticsPageSnapshotModel } from "../../models/analytics-snapshot";
-import { Lead } from "../../models/lead";
+import { CareerApplication, Lead } from "../../models/lead";
 import { MarketingSettingsModel } from "../../models/marketing-settings";
 import { PageModel } from "../../models/page";
 
@@ -347,4 +351,68 @@ marketingAdminRouter.post("/analytics/sync", async (req, res) => {
 
   const payload = await buildAnalyticsDashboard(range);
   res.json({ ...payload, syncResult });
+});
+
+/**
+ * Read-only Website Forms Directory (`GET /api/admin/marketing/forms`).
+ * Returns the 5 form categories, all 17 registered website form placements, and live MongoDB
+ * submission counts grouped by `formCategory`, `formName`, and `sourcePage`.
+ */
+marketingAdminRouter.get("/forms", async (_req, res) => {
+  const [leads, careers] = await Promise.all([
+    Lead.find({}, { formCategory: 1, formName: 1, sourcePage: 1 }).lean(),
+    CareerApplication.find({}, { formCategory: 1, formName: 1, sourcePage: 1 }).lean(),
+  ]);
+
+  const byCategory = new Map<string, number>();
+  const byName = new Map<string, number>();
+  const byPage = new Map<string, number>();
+  let trackedSubmissions = 0;
+  let legacySubmissions = 0;
+
+  const all = [...leads, ...careers];
+  for (const row of all) {
+    const cat = typeof row.formCategory === "string" && row.formCategory ? row.formCategory : null;
+    const name = typeof row.formName === "string" && row.formName ? row.formName : null;
+    const page = typeof row.sourcePage === "string" && row.sourcePage ? row.sourcePage : null;
+
+    if (cat || name) trackedSubmissions += 1;
+    else legacySubmissions += 1;
+
+    if (cat) byCategory.set(cat, (byCategory.get(cat) ?? 0) + 1);
+    if (name) byName.set(name, (byName.get(name) ?? 0) + 1);
+    if (page) byPage.set(page, (byPage.get(page) ?? 0) + 1);
+  }
+
+  const categories = FORM_CATEGORIES.map((id) => {
+    const meta = FORM_CATEGORY_META[id];
+    const placementCount = WEBSITE_FORMS_REGISTRY.filter((f) => f.formCategory === id).length;
+    return {
+      ...meta,
+      placementCount,
+      submissions: byCategory.get(id) ?? 0,
+    };
+  });
+
+  const forms = WEBSITE_FORMS_REGISTRY.map((placement) => ({
+    ...placement,
+    submissions: byName.get(placement.formName) ?? 0,
+  }));
+
+  const bySourcePage = [...byPage.entries()]
+    .map(([sourcePage, submissions]) => ({ sourcePage, submissions }))
+    .sort((a, b) => b.submissions - a.submissions || a.sourcePage.localeCompare(b.sourcePage));
+
+  const payload: MarketingFormsDirectoryResponse = {
+    categories,
+    forms,
+    bySourcePage,
+    totals: {
+      totalSubmissions: all.length,
+      trackedSubmissions,
+      legacySubmissions,
+    },
+  };
+
+  res.json(payload);
 });

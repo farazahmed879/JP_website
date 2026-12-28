@@ -60,7 +60,12 @@ export function PartnersNetwork({
               {(!partnerButton.omit || !learnMore.omit) && (
                 <p style={layerOrderStyle(section.layerOrder, "partnerButton", 2)}>
                   {!partnerButton.omit && (
-                    <a href="#" {...partnerButton.props}>
+                    <a
+                      href="#"
+                      {...partnerButton.props}
+                      data-form-category="partnership"
+                      data-form-name="Home Page (Become a partner)"
+                    >
                       {section.partnerButtonLabel}
                     </a>
                   )}{" "}

@@ -1,5 +1,6 @@
 "use client";
 
+import { USER_ROLES, USER_ROLE_LABELS, getUserRoleLabel, type UserRole } from "@jp/schemas";
 import { useState } from "react";
 import { ApiError, api, errorMessage, useApi } from "../api";
 import { type AdminUser, useSession } from "../session";
@@ -18,9 +19,28 @@ import {
 } from "../ui";
 
 type Form =
-  | { mode: "create"; name: string; email: string; role: "admin" | "editor"; password: string }
-  | { mode: "edit"; user: AdminUser; name: string; role: "admin" | "editor"; active: boolean }
+  | { mode: "create"; name: string; email: string; role: UserRole; password: string }
+  | { mode: "edit"; user: AdminUser; name: string; role: UserRole; active: boolean }
   | { mode: "password"; user: AdminUser; password: string };
+
+function normalizeSelectableRole(role: string): UserRole {
+  return (USER_ROLES as readonly string[]).includes(role) ? (role as UserRole) : "manager";
+}
+
+function roleBadgeTone(role: string): "green" | "blue" | "amber" | "neutral" {
+  switch (role) {
+    case "admin":
+      return "green";
+    case "manager":
+    case "marketing":
+      return "blue";
+    case "designer":
+    case "qa_engineer":
+      return "amber";
+    default:
+      return "neutral";
+  }
+}
 
 /** A strong random password the admin can hand over (the user changes it after signing in). */
 function generatePassword() {
@@ -98,7 +118,7 @@ export function Users() {
     <>
       <PageHeader
         title="Users"
-        description="Admins can do everything. Editors can edit content and read the inbox, but cannot manage users or see the activity log."
+        description="Manage team accounts. All roles have full Admin Panel access and are recorded on every change in the Activity log."
         actions={
           <Button
             variant="primary"
@@ -107,7 +127,7 @@ export function Users() {
                 mode: "create",
                 name: "",
                 email: "",
-                role: "editor",
+                role: "admin",
                 password: generatePassword(),
               })
             }
@@ -139,7 +159,9 @@ export function Users() {
                     {!u.active && <Badge tone="red">Disabled</Badge>}
                   </td>
                   <td className="adm-muted">{u.email}</td>
-                  <td>{u.role === "admin" ? "Admin" : "Editor"}</td>
+                  <td>
+                    <Badge tone={roleBadgeTone(u.role)}>{getUserRoleLabel(u.role)}</Badge>
+                  </td>
                   <td className="adm-muted adm-nowrap">{formatDate(u.lastLoginAt)}</td>
                   <td className="adm-right adm-nowrap">
                     <Button
@@ -150,7 +172,7 @@ export function Users() {
                           mode: "edit",
                           user: u,
                           name: u.name,
-                          role: u.role,
+                          role: normalizeSelectableRole(u.role),
                           active: u.active,
                         })
                       }
@@ -263,23 +285,20 @@ export function Users() {
   );
 }
 
-function RoleSelect({
-  value,
-  onChange,
-}: {
-  value: "admin" | "editor";
-  onChange: (role: "admin" | "editor") => void;
-}) {
+function RoleSelect({ value, onChange }: { value: UserRole; onChange: (role: UserRole) => void }) {
   return (
-    <Field label="Role" htmlFor="user-role">
+    <Field label="User Type / Role" htmlFor="user-role">
       <select
         id="user-role"
         className="adm-input"
         value={value}
-        onChange={(e) => onChange(e.target.value as "admin" | "editor")}
+        onChange={(e) => onChange(e.target.value as UserRole)}
       >
-        <option value="editor">Editor — content and inbox</option>
-        <option value="admin">Admin — everything, including users</option>
+        {USER_ROLES.map((r) => (
+          <option key={r} value={r}>
+            {USER_ROLE_LABELS[r]}
+          </option>
+        ))}
       </select>
     </Field>
   );

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireAuth, requireRole, sameOrigin } from "../../middleware/auth";
+import { requireAuth, sameOrigin } from "../../middleware/auth";
 import { adminLimiter } from "../../middleware/rateLimit";
 import { auditRouter } from "./audit";
 import { caseStudiesRouter, clientLogosRouter } from "./collections";
@@ -35,5 +35,5 @@ adminRouter.use("/client-logos", clientLogosRouter);
 adminRouter.use("/media", mediaRouter);
 adminRouter.use("/leads", leadsAdminRouter);
 adminRouter.use("/careers", careersAdminRouter);
-adminRouter.use("/users", requireRole("admin"), usersRouter);
-adminRouter.use("/audit", requireRole("admin"), auditRouter);
+adminRouter.use("/users", usersRouter);
+adminRouter.use("/audit", auditRouter);

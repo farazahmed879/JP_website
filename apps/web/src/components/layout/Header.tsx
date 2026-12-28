@@ -296,7 +296,24 @@ export function Header({ navigation }: { navigation: Navigation }) {
                           </>
                         )}
                         {item.popup ? (
-                          <a href="#" className={POPUP_TRIGGERS[item.popup]}>
+                          <a
+                            href="#"
+                            className={POPUP_TRIGGERS[item.popup]}
+                            data-form-category={
+                              item.popup === "partnerForm"
+                                ? "partnership"
+                                : item.popup === "JoinOurTeamForm"
+                                  ? "careers"
+                                  : "general_enquiry"
+                            }
+                            data-form-name={
+                              item.popup === "partnerForm"
+                                ? "Home Page (Become a partner)"
+                                : item.popup === "JoinOurTeamForm"
+                                  ? "Home Page (Join the team)"
+                                  : "Header (Get in Touch Form)"
+                            }
+                          >
                             {item.label}
                           </a>
                         ) : item.href ? (

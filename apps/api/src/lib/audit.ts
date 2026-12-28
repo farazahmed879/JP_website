@@ -2,17 +2,25 @@ import type { Request } from "express";
 import { logger } from "../logger";
 import { AuditLog } from "../models/audit";
 
-/** Record an action. Never throws: a failed audit write must not break the request. */
+/** Record an action with actor name & role attribution. Never throws. */
 export async function audit(
   req: Request,
   action: string,
   target?: string,
-  extra?: { userId?: string; email?: string; meta?: Record<string, unknown> },
+  extra?: {
+    userId?: string;
+    email?: string;
+    actorName?: string;
+    actorRole?: string;
+    meta?: Record<string, unknown>;
+  },
 ) {
   try {
     await AuditLog.create({
       user: extra?.userId ?? req.user?.id ?? null,
-      email: extra?.email,
+      actorName: extra?.actorName ?? req.user?.name,
+      actorRole: extra?.actorRole ?? req.user?.role,
+      email: extra?.email ?? req.user?.email,
       action,
       target,
       ip: req.ip,

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { formSourceFields } from "./forms";
 
 /**
  * Form schemas, shared by the site (instant validation) and the API (authoritative validation).
@@ -298,6 +299,7 @@ export const contactLeadSchema = z.object({
   phone,
   message,
   attribution: leadAttributionSchema.optional(),
+  ...formSourceFields,
   ...honeypot,
 });
 
@@ -314,6 +316,7 @@ export const partnerLeadSchema = z.object({
   email,
   phone,
   attribution: leadAttributionSchema.optional(),
+  ...formSourceFields,
   ...honeypot,
 });
 
@@ -401,6 +404,7 @@ export const careerApplicationSchema = z.object({
   expertise: oneOf(EXPERTISE_OPTIONS),
   lastRole: oneOf(ROLE_OPTIONS),
   experience,
+  ...formSourceFields,
   ...honeypot,
 });
 

@@ -9247,3 +9247,86 @@ fieldset.adm-lock:disabled {
 .adm-mkt-enqlink {
   text-decoration: none;
 }
+
+/* Phase 5: User role pill in sidebar + Website Forms Directory + Inbox Form Source cells */
+.adm-userbox__namerow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.adm-userbox__namerow strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-userbox__text .adm-userbox__role {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 1px 7px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.1);
+  color: #e9eee8;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.adm-forms-cats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 1120px) {
+  .adm-forms-cats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .adm-forms-cats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.adm-forms-cat__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.adm-forms-cat__places {
+  font-size: 11px;
+  color: var(--adm-muted);
+  white-space: nowrap;
+}
+
+.adm-forms-loc {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.adm-inbox-formcell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.adm-inbox-formname {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--adm-text);
+  line-height: 1.3;
+}

@@ -575,7 +575,12 @@ export function ServiceSplitCta({
             )}
             {!button.omit && (
               <div className="jp-cat-split__cta">
-                <a href="#" {...button.props}>
+                <a
+                  href="#"
+                  {...button.props}
+                  data-form-category="project_pitch"
+                  data-form-name="Service Page (Cover - Let's build future together)"
+                >
                   <span>{section.buttonLabel}</span>
                   <span aria-hidden="true">›</span>
                 </a>
@@ -729,7 +734,12 @@ export function ServiceExecutionModels({
                     <Lines text={model.footerPrompt} />
                   </p>
                   {!btn.omit && (
-                    <a href="#" {...btn.props}>
+                    <a
+                      href="#"
+                      {...btn.props}
+                      data-form-category="strategy_call"
+                      data-form-name="Service Page (Strategy Call)"
+                    >
                       <span>{model.buttonLabel}</span>
                       <span aria-hidden="true">›</span>
                     </a>
@@ -764,7 +774,16 @@ export function ServiceStrategyBanner({
   };
   /** A valid email opens the enquiry form with it filled in. */
   const submit = () => {
-    if (!preview && check(email)) open("generalForm", email.trim());
+    if (!preview && check(email)) {
+      const path = typeof window !== "undefined" ? window.location.pathname : "/services";
+      open("generalForm", email.trim(), {
+        formCategory: "strategy_call",
+        formName:
+          path === "/clients-and-partners"
+            ? "Clients & Partners (Strategy Call)"
+            : "Service Page (Strategy Call)",
+      });
+    }
   };
   const eyebrow = inspectable(section.componentStyles, "eyebrow", "Eyebrow", preview, {
     className: "jp-cat-strat__eyebrow",

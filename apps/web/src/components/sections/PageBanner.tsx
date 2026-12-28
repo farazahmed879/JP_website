@@ -81,7 +81,12 @@ export function PageBanner({
               )}
               {section.buttonLabel && !button.omit && (
                 <div className="banBtn">
-                  <a href="#" {...button.props}>
+                  <a
+                    href="#"
+                    {...button.props}
+                    data-form-category="project_pitch"
+                    data-form-name="Service Page (Cover - Let's build future together)"
+                  >
                     {section.buttonLabel}
                   </a>
                 </div>

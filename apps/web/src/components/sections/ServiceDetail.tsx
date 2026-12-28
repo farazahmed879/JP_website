@@ -226,7 +226,12 @@ export function ServiceCtaBanner({
               </h3>
             )}
             {!button.omit && (
-              <a href="#" {...button.props}>
+              <a
+                href="#"
+                {...button.props}
+                data-form-category="project_pitch"
+                data-form-name="Service Page (Cover - Let's build future together)"
+              >
                 {section.buttonLabel}
               </a>
             )}
@@ -723,7 +728,12 @@ export function ServiceProcess({
 
               {!button.omit && (
                 <div className="jp-svc-proc__cta">
-                  <a href="#" {...button.props}>
+                  <a
+                    href="#"
+                    {...button.props}
+                    data-form-category="general_enquiry"
+                    data-form-name="Service Page (Main CTA)"
+                  >
                     {section.buttonLabel}
                   </a>
                 </div>

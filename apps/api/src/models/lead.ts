@@ -1,7 +1,13 @@
+import { FORM_CATEGORIES } from "@jp/schemas";
 import { Schema, model } from "mongoose";
 
 const leadStatus = { type: String, enum: ["new", "read", "archived"], default: "new", index: true };
 const meta = { ip: String, userAgent: String, page: String };
+const formSource = {
+  formCategory: { type: String, enum: FORM_CATEGORIES, index: true },
+  formName: { type: String, index: true },
+  sourcePage: { type: String, index: true },
+};
 const attribution = {
   utmSource: String,
   utmMedium: String,
@@ -26,6 +32,7 @@ const leadSchema = new Schema(
     status: leadStatus,
     note: String,
     meta,
+    ...formSource,
     attribution: { type: attribution, required: false },
   },
   { timestamps: true },
@@ -52,6 +59,7 @@ const careerSchema = new Schema(
     status: leadStatus,
     note: String,
     meta,
+    ...formSource,
   },
   { timestamps: true },
 );

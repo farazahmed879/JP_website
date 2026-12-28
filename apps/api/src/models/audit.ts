@@ -4,6 +4,8 @@ import { Schema, Types, model } from "mongoose";
 const auditSchema = new Schema({
   at: { type: Date, default: () => new Date() },
   user: { type: Types.ObjectId, ref: "User", default: null },
+  actorName: String,
+  actorRole: String,
   email: String,
   action: { type: String, required: true }, // e.g. "page.publish", "auth.login_failed"
   target: String, // e.g. "page:services"

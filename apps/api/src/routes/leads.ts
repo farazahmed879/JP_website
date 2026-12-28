@@ -6,7 +6,9 @@ import {
   contactPageLeadSchema,
   getLeadSourceLabel,
   normalizeLeadAttribution,
+  normalizeSourcePage,
   partnerLeadSchema,
+  type FormSourceMeta,
   type LeadAttribution,
 } from "@jp/schemas";
 import { Router, type Request } from "express";
@@ -44,6 +46,15 @@ const buildAttribution = (raw?: LeadAttribution) => {
   return { ...normalized, sourceLabel: getLeadSourceLabel(normalized) };
 };
 
+const buildFormSource = (raw: FormSourceMeta) => {
+  const sourcePage = normalizeSourcePage(raw.sourcePage);
+  return {
+    ...(raw.formCategory ? { formCategory: raw.formCategory } : {}),
+    ...(raw.formName ? { formName: raw.formName } : {}),
+    ...(sourcePage ? { sourcePage } : {}),
+  };
+};
+
 leadsRouter.post("/leads/contact", formLimiter, async (req, res) => {
   if (isBot(req.body)) return void res.status(201).json({ ok: true });
   // The Contact Us page's form has its own rules (?form=page).
@@ -58,6 +69,7 @@ leadsRouter.post("/leads/contact", formLimiter, async (req, res) => {
     phone: data.phone,
     message: empty(data.message),
     meta: meta(req),
+    ...buildFormSource(data),
     ...(attribution ? { attribution } : {}),
   });
   res.status(201).json({ ok: true });
@@ -74,6 +86,7 @@ leadsRouter.post("/leads/partner", formLimiter, async (req, res) => {
     email: data.email,
     phone: data.phone,
     meta: meta(req),
+    ...buildFormSource(data),
     ...(attribution ? { attribution } : {}),
   });
   res.status(201).json({ ok: true });
@@ -95,11 +108,12 @@ leadsRouter.post("/careers/apply", formLimiter, upload.single("resume"), async (
     const message = "Please upload a PDF, DOC or DOCX file.";
     throw new HttpError(400, "Invalid data", { resume: message });
   }
-  const { [HONEYPOT_FIELD]: _honeypot, ...fields } = data;
+  const { [HONEYPOT_FIELD]: _honeypot, formCategory, formName, sourcePage, ...fields } = data;
   const name = await saveFile(PRIVATE_DIR, type.ext, file.buffer);
   try {
     await CareerApplication.create({
       ...fields,
+      ...buildFormSource({ formCategory, formName, sourcePage }),
       resume: {
         file: name,
         originalName: file.originalname.slice(0, 200),

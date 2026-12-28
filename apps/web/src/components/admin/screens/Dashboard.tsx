@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useApi } from "../api";
 import { useSession } from "../session";
 import { Loading, Notice, PageHeader, formatDate } from "../ui";
-import { type AuditItem, describeAction } from "./Activity";
+import { type AuditItem, describeAction, formatAuditActor } from "./Activity";
 
 type Summary = {
   pages: number;
@@ -75,27 +75,25 @@ export function Dashboard() {
                 </li>
               </ul>
             </section>
-            {user.role === "admin" && (
-              <section className="adm-card">
-                <h2>
-                  Recent activity{" "}
-                  <Link href="/admin/activity" className="adm-small">
-                    See all
-                  </Link>
-                </h2>
-                <ul className="adm-feed">
-                  {data.recent.map((a) => (
-                    <li key={a._id}>
-                      <span>{describeAction(a)}</span>
-                      <small>
-                        {a.user?.name ?? a.email ?? "Someone"} · {formatDate(a.at)}
-                      </small>
-                    </li>
-                  ))}
-                  {data.recent.length === 0 && <li>No activity yet.</li>}
-                </ul>
-              </section>
-            )}
+            <section className="adm-card">
+              <h2>
+                Recent activity{" "}
+                <Link href="/admin/activity" className="adm-small">
+                  See all
+                </Link>
+              </h2>
+              <ul className="adm-feed">
+                {data.recent.map((a) => (
+                  <li key={a._id}>
+                    <span>{describeAction(a)}</span>
+                    <small>
+                      {formatAuditActor(a)} · {formatDate(a.at)}
+                    </small>
+                  </li>
+                ))}
+                {data.recent.length === 0 && <li>No activity yet.</li>}
+              </ul>
+            </section>
           </div>
         </>
       )}

@@ -53,7 +53,16 @@ export function FocusBanner({
                   </p>
                 )}
                 {section.button && !button.omit && (
-                  <a href="#" {...button.props}>
+                  <a
+                    href="#"
+                    {...button.props}
+                    data-form-category={
+                      section.button.popup === "partner" ? "partnership" : "strategy_call"
+                    }
+                    data-form-slot={
+                      section.button.popup === "partner" ? "become-partner" : "strategy-call"
+                    }
+                  >
                     {section.button.label}
                   </a>
                 )}
