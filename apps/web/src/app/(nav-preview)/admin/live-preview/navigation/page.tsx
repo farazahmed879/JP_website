@@ -1,0 +1,22 @@
+import { NavPreviewFrame, type NavPreviewArea } from "@/components/admin/NavPreviewFrame";
+import { getNavigation } from "@/content";
+
+export const dynamic = "force-dynamic";
+
+export default async function NavigationLivePreviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ area?: string }>;
+}) {
+  const { area } = await searchParams;
+  const initialArea: NavPreviewArea = area === "footer" ? "footer" : "header";
+  const navigation = await getNavigation();
+
+  return (
+    <NavPreviewFrame
+      initialArea={initialArea}
+      initialNavigation={navigation}
+      year={new Date().getFullYear()}
+    />
+  );
+}

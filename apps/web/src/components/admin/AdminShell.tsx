@@ -81,7 +81,10 @@ function Frame({ children }: { children: React.ReactNode }) {
   // The page editor needs the width, so there the sidebar starts as the icon strip. Opening it
   // there lasts for this visit only and does not change the choice kept for the other screens.
   const [studioExpanded, setStudioExpanded] = useState(false);
-  const isStudio = pathname === "/admin/pages/edit";
+  const isStudio =
+    pathname === "/admin/pages/edit" ||
+    pathname === "/admin/navigation/header" ||
+    pathname === "/admin/navigation/footer";
   const collapsed = isStudio ? !studioExpanded : savedCollapsed;
   const isStudioRef = useRef(isStudio);
   useEffect(() => {
