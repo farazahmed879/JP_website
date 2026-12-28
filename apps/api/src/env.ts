@@ -30,6 +30,23 @@ const schema = z.object({
   WEB_INTERNAL_URL: z.url().default("http://localhost:3000"),
   /** Uploaded files: <dir>/media is public (images), <dir>/private is never served directly (CVs). */
   STORAGE_DIR: z.string().default(fileURLToPath(new URL("../../../storage", import.meta.url))),
+
+  /** Optional server-only Google Analytics 4 & Search Console API credentials (never sent to clients). */
+  GA4_PROPERTY_ID: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  GSC_SITE_URL: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  GOOGLE_SERVICE_ACCOUNT_JSON: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
 });
 
 const parsed = schema.safeParse(process.env);

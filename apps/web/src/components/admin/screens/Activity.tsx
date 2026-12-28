@@ -42,6 +42,7 @@ const ACTIONS: Record<string, string> = {
   "redirect.update": "Changed a redirect",
   "redirect.delete": "Deleted a redirect",
   "marketing.settings_update": "Updated Marketing & SEO tracking settings",
+  "marketing.analytics_sync": "Synced GA4 & Search Console analytics",
 };
 
 const COLLECTIONS: Record<string, string> = {

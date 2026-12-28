@@ -1,15 +1,28 @@
 import {
   DEFAULT_MARKETING_SETTINGS,
+  analyticsRangeSchema,
   marketingSettingsSchema,
+  type AnalyticsDashboardData,
+  type AnalyticsPageRow,
+  type AnalyticsRange,
   type MarketingSettings,
   type MarketingSettingsLike,
   type OrganizationSchemaConfig,
   type Seo,
 } from "@jp/schemas";
 import { Router } from "express";
+import { env } from "../../env";
 import { audit } from "../../lib/audit";
+import {
+  getGoogleAnalyticsConnection,
+  normalizePathToSlug,
+  rangeToDays,
+  syncAnalyticsSnapshots,
+} from "../../lib/google-analytics";
 import { revalidate, tags } from "../../lib/revalidate";
 import { parseOr400 } from "../../middleware/validate";
+import { AnalyticsPageSnapshotModel } from "../../models/analytics-snapshot";
+import { Lead } from "../../models/lead";
 import { MarketingSettingsModel } from "../../models/marketing-settings";
 import { PageModel } from "../../models/page";
 
@@ -184,4 +197,154 @@ marketingAdminRouter.get("/seo-audit", async (_req, res) => {
   });
 
   res.json({ pages });
+});
+
+async function buildAnalyticsDashboard(range: AnalyticsRange): Promise<AnalyticsDashboardData> {
+  const days = rangeToDays(range);
+  const sinceDate = new Date(Date.now() - days * 86_400_000);
+  const googleConn = getGoogleAnalyticsConnection();
+
+  const [publishedPages, snapshots, settingsDoc, recentLeads] = await Promise.all([
+    PageModel.find(
+      { hidden: { $ne: true }, pendingFirstPublish: { $ne: true } },
+      { slug: 1, title: 1 },
+    )
+      .sort({ slug: 1 })
+      .lean(),
+    AnalyticsPageSnapshotModel.find({ range }).lean(),
+    MarketingSettingsModel.findOne({ key: "singleton" }).lean(),
+    Lead.find(
+      { createdAt: { $gte: sinceDate } },
+      { "attribution.conversionPage": 1, "meta.page": 1 },
+    ).lean(),
+  ]);
+
+  const settings = serializeSettings(settingsDoc);
+
+  const snapshotBySlug = new Map<string, (typeof snapshots)[number]>();
+  let lastSyncedAtMs = 0;
+  for (const snap of snapshots) {
+    snapshotBySlug.set(snap.slug, snap);
+    const ts = snap.syncedAt ? new Date(snap.syncedAt).getTime() : 0;
+    if (ts > lastSyncedAtMs) lastSyncedAtMs = ts;
+  }
+
+  const enquiriesBySlug = new Map<string, number>();
+  let totalEnquiries = 0;
+  for (const lead of recentLeads) {
+    totalEnquiries += 1;
+    const rawPage =
+      (lead.attribution as { conversionPage?: string } | null | undefined)?.conversionPage ??
+      (lead.meta as { page?: string } | null | undefined)?.page;
+    const slug = normalizePathToSlug(rawPage);
+    if (slug !== null) {
+      enquiriesBySlug.set(slug, (enquiriesBySlug.get(slug) ?? 0) + 1);
+    }
+  }
+
+  let totalSessions = 0;
+  let totalPageviews = 0;
+  let totalGscClicks = 0;
+  let totalGscImpressions = 0;
+
+  const pages: AnalyticsPageRow[] = publishedPages.map((p) => {
+    const snap = snapshotBySlug.get(p.slug);
+    const sessions = snap?.sessions ?? 0;
+    const pageviews = snap?.pageviews ?? 0;
+    const avgEngagementSec = snap?.avgEngagementSec ?? 0;
+    const gscClicks = snap?.gscClicks ?? 0;
+    const gscImpressions = snap?.gscImpressions ?? 0;
+    const gscCtr = snap?.gscCtr ?? 0;
+    const gscPosition = snap?.gscPosition ?? 0;
+    const enquiries = enquiriesBySlug.get(p.slug) ?? 0;
+
+    totalSessions += sessions;
+    totalPageviews += pageviews;
+    totalGscClicks += gscClicks;
+    totalGscImpressions += gscImpressions;
+
+    return {
+      slug: p.slug,
+      title: p.title,
+      sessions,
+      pageviews,
+      avgEngagementSec,
+      ...(snap?.topSource ? { topSource: snap.topSource } : {}),
+      gscClicks,
+      gscImpressions,
+      gscCtr,
+      gscPosition,
+      enquiries,
+      syncedAt: snap?.syncedAt ? new Date(snap.syncedAt).toISOString() : null,
+    };
+  });
+
+  return {
+    range,
+    connected: {
+      ga4: googleConn.ga4,
+      gsc: googleConn.gsc,
+      clarity: Boolean(settings.clarityProjectId || settings.clarityProjectUrl),
+      ga4TagConfigured: Boolean(settings.ga4MeasurementId),
+      trackingEnabled: settings.trackingEnabled,
+    },
+    clarity: {
+      ...(settings.clarityProjectId ? { projectId: settings.clarityProjectId } : {}),
+      ...(settings.clarityProjectUrl ? { projectUrl: settings.clarityProjectUrl } : {}),
+    },
+    siteUrl: env.NEXT_PUBLIC_SITE_URL,
+    lastSyncedAt: lastSyncedAtMs > 0 ? new Date(lastSyncedAtMs).toISOString() : null,
+    totals: {
+      sessions: totalSessions,
+      pageviews: totalPageviews,
+      gscClicks: totalGscClicks,
+      gscImpressions: totalGscImpressions,
+      enquiries: totalEnquiries,
+    },
+    pages,
+  };
+}
+
+/**
+ * Analytics & Heatmaps read endpoint (`GET /api/admin/marketing/analytics?range=7d|30d|90d`).
+ * Always returns live first-party CRM enquiries per conversionPage even when GA4/GSC are not yet configured.
+ */
+marketingAdminRouter.get("/analytics", async (req, res) => {
+  const rawRange = typeof req.query.range === "string" ? req.query.range : "30d";
+  const range = parseOr400(analyticsRangeSchema, rawRange);
+  const payload = await buildAnalyticsDashboard(range);
+  res.json(payload);
+});
+
+/**
+ * Triggers an on-demand sync from GA4 Data API & Google Search Console API into `analyticsPageSnapshots`
+ * (`POST /api/admin/marketing/analytics/sync`).
+ */
+marketingAdminRouter.post("/analytics/sync", async (req, res) => {
+  const bodyRange =
+    req.body && typeof req.body === "object" && "range" in req.body
+      ? (req.body as { range?: unknown }).range
+      : undefined;
+  const rawRange =
+    typeof bodyRange === "string"
+      ? bodyRange
+      : typeof req.query.range === "string"
+        ? req.query.range
+        : "30d";
+  const range = parseOr400(analyticsRangeSchema, rawRange);
+
+  const syncResult = await syncAnalyticsSnapshots(range);
+  if (syncResult.synced) {
+    await audit(req, "marketing.analytics_sync", `marketing:analytics:${range}`, {
+      meta: {
+        range,
+        ga4Synced: syncResult.ga4Synced,
+        gscSynced: syncResult.gscSynced,
+        upsertedCount: syncResult.upsertedCount,
+      },
+    });
+  }
+
+  const payload = await buildAnalyticsDashboard(range);
+  res.json({ ...payload, syncResult });
 });

@@ -141,3 +141,73 @@ export function pickPublicMarketingSettings(
   if (org) out.organizationSchema = org;
   return out;
 }
+
+export const ANALYTICS_RANGES = ["7d", "30d", "90d"] as const;
+export const analyticsRangeSchema = z.enum(ANALYTICS_RANGES);
+export type AnalyticsRange = z.infer<typeof analyticsRangeSchema>;
+
+export const analyticsPageSnapshotSchema = z.object({
+  slug: z.string(),
+  range: analyticsRangeSchema.default("30d"),
+  sessions: z.number().nonnegative().default(0),
+  pageviews: z.number().nonnegative().default(0),
+  avgEngagementSec: z.number().nonnegative().default(0),
+  topSource: z.string().optional(),
+  gscClicks: z.number().nonnegative().default(0),
+  gscImpressions: z.number().nonnegative().default(0),
+  gscCtr: z.number().nonnegative().default(0),
+  gscPosition: z.number().nonnegative().default(0),
+  syncedAt: z.string(),
+});
+
+export type AnalyticsPageSnapshot = z.infer<typeof analyticsPageSnapshotSchema>;
+
+export type AnalyticsPageRow = {
+  slug: string;
+  title: string;
+  sessions: number;
+  pageviews: number;
+  avgEngagementSec: number;
+  topSource?: string;
+  gscClicks: number;
+  gscImpressions: number;
+  gscCtr: number;
+  gscPosition: number;
+  enquiries: number;
+  syncedAt: string | null;
+};
+
+export type AnalyticsSyncResult = {
+  synced: boolean;
+  ga4Synced: boolean;
+  gscSynced: boolean;
+  upsertedCount: number;
+  syncedAt: string | null;
+  warnings: string[];
+};
+
+export type AnalyticsDashboardData = {
+  range: AnalyticsRange;
+  connected: {
+    ga4: boolean;
+    gsc: boolean;
+    clarity: boolean;
+    ga4TagConfigured: boolean;
+    trackingEnabled: boolean;
+  };
+  clarity: {
+    projectId?: string;
+    projectUrl?: string;
+  };
+  siteUrl: string;
+  lastSyncedAt: string | null;
+  totals: {
+    sessions: number;
+    pageviews: number;
+    gscClicks: number;
+    gscImpressions: number;
+    enquiries: number;
+  };
+  pages: AnalyticsPageRow[];
+  syncResult?: AnalyticsSyncResult;
+};

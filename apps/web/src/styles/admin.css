@@ -9151,3 +9151,99 @@ fieldset.adm-lock:disabled {
   font-weight: 600;
   word-break: break-all;
 }
+
+/* Analytics & Heatmaps Hub */
+.adm-mkt-an-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.adm-mkt-conn {
+  margin-bottom: 16px;
+}
+
+.adm-mkt-conn__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.adm-mkt-conn__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+
+.adm-mkt-conn__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.adm-mkt-conn__name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--adm-text);
+}
+
+.adm-mkt-conn__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.adm-mkt-conn__sync {
+  font-size: 12px;
+}
+
+.adm-mkt-conn__hint {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--adm-line);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--adm-muted);
+}
+
+.adm-mkt-conn__hint code {
+  padding: 1px 5px;
+  border: 1px solid var(--adm-line);
+  border-radius: 4px;
+  background: var(--adm-bg);
+  color: var(--adm-text);
+  font: 500 11.5px var(--adm-mono);
+}
+
+.adm-mkt-an-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.adm-mkt-an-meta h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.adm-mkt-pagecell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.adm-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-mkt-enqlink {
+  text-decoration: none;
+}
