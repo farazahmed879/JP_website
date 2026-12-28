@@ -15,7 +15,7 @@ export const TABLET_MAX = 1024;
 export const MOBILE_MAX = 767;
 export const MOBILE_SM_MAX = 380;
 
-const SIZE = /^\d{1,4}(?:\.\d{1,2})?(?:px|%|vw|rem)$/;
+const SIZE = /^\d{1,4}(?:\.\d{1,2})?(?:px|%|vw|vh|rem)$/;
 const SAFE_COLOR = /^(?:#[0-9a-fA-F]{3,8}|rgba?\([0-9.,\s%/]+\)|transparent)$/;
 const RADIUS_MAP: Record<string, string> = {
   None: "0px",
@@ -185,6 +185,14 @@ function declarations(l: ComponentLayout | undefined, preview: boolean): string[
   } else if (typeof l.width === "string" && SIZE.test(l.width)) {
     out.push(`width:${l.width}!important`, "max-width:none!important", "box-sizing:border-box");
   }
+  if (typeof l.height === "string" && SIZE.test(l.height)) {
+    out.push(
+      `height:${l.height}!important`,
+      "min-height:0!important",
+      "max-height:none!important",
+      "box-sizing:border-box",
+    );
+  }
   if (finite(l.fontSize)) {
     out.push(`font-size:${clamp(l.fontSize, 8, 200)}px!important`, "line-height:1.35!important");
   }
@@ -233,6 +241,12 @@ function frameRules(selector: string, l: ComponentLayout | undefined): string {
   if (l.fullWidth || l.width === "100%") {
     out.push(
       `${scoped(selector, " .post-single-list")},${scoped(selector, " .botForm")},${scoped(selector, " .container")},${scoped(selector, " .buildTogetherInfo p")}{max-width:100%!important;width:100%!important;margin-left:0!important;margin-right:0!important}`,
+    );
+  }
+
+  if (typeof l.height === "string" && SIZE.test(l.height)) {
+    out.push(
+      `${scoped(selector, " > img")},${scoped(selector, " .featuredServImg > img")}{height:100%!important;width:100%!important;object-fit:cover!important}`,
     );
   }
 
@@ -305,8 +319,12 @@ export function layoutCss(
   const parts: string[] = [];
   const base = breakpointBlock(selector, o.layout, preview);
   if (base) parts.push(base);
-  // A width has no effect on plain inline links / spans: make them behave like a button.
-  if ([o.layout, o.laptop, o.tablet, o.mobile, o.mobileSm].some((l) => l?.width || l?.fullWidth)) {
+  // A width or height has no effect on plain inline links / spans: make them behave like a block/button.
+  if (
+    [o.layout, o.laptop, o.tablet, o.mobile, o.mobileSm].some(
+      (l) => l?.width || l?.height || l?.fullWidth,
+    )
+  ) {
     parts.push(`a${selector},span${selector}{display:inline-block}`);
   }
   const laptop = breakpointBlock(selector, o.laptop, preview, `max-width:${LAPTOP_MAX}px`);

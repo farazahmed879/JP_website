@@ -32,10 +32,10 @@ export const componentLayoutModeSchema = z.enum(["stack", "row", "cols-2", "cols
 
 export const componentVariantSchema = z.enum(["Default", "Soft", "Solid", "Outline"]);
 
-/** A CSS length the editor can produce: a number with px, %, vw or rem (no free-form CSS). */
+/** A CSS length the editor can produce: a number with px, %, vw, vh or rem (no free-form CSS). */
 export const componentSize = z
   .string()
-  .regex(/^\d{1,4}(?:\.\d{1,2})?(?:px|%|vw|rem)$/, "Use a number with px, %, vw or rem");
+  .regex(/^\d{1,4}(?:\.\d{1,2})?(?:px|%|vw|vh|rem)$/, "Use a number with px, %, vw, vh or rem");
 
 /**
  * Size & position of one component on one device class. Every value is numeric (or a validated
@@ -43,6 +43,7 @@ export const componentSize = z
  */
 export const componentLayoutSchema = z.object({
   width: componentSize.optional(),
+  height: componentSize.optional(),
   /** Stretch component/frame to 100% width on this device (overrides legacy max-width bounds). */
   fullWidth: z.boolean().optional(),
   /** Stack columns into 1 column, keep a single row, or arrange into 2/3/4 columns on this device. */

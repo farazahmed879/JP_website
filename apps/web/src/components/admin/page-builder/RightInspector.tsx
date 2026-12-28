@@ -571,7 +571,7 @@ function layoutHasValues(l: ComponentLayout | undefined): boolean {
   return !!l && Object.values(l).some((v) => v !== undefined && v !== false);
 }
 
-const WIDTH_RE = /^(\d{1,4}(?:\.\d{1,2})?)(px|%|vw|rem)$/;
+const SIZE_RE = /^(\d{1,4}(?:\.\d{1,2})?)(px|%|vw|vh|rem)$/;
 const clampNum = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
 function NumberRow({
@@ -636,17 +636,21 @@ function NumberRow({
   );
 }
 
-function WidthRow({
+function SizeRow({
+  label,
   value,
   computedPx,
+  units = ["px", "%", "vw", "rem"],
   onChange,
 }: {
+  label: string;
   value: string | undefined;
   computedPx?: number;
+  units?: readonly string[];
   onChange: (next: string | undefined) => void;
 }) {
-  const match = value ? WIDTH_RE.exec(value) : null;
-  const [unit, setUnit] = useState<string>(match?.[2] ?? (computedPx ? "px" : "%"));
+  const match = value ? SIZE_RE.exec(value) : null;
+  const [unit, setUnit] = useState<string>(match?.[2] ?? (computedPx ? "px" : (units[0] ?? "px")));
   const amount = match?.[1] ?? "";
   const isSet = Boolean(amount);
   return (
@@ -654,13 +658,13 @@ function WidthRow({
       className={cx("adm-ri__numrow", isSet && "is-set")}
       title={
         isSet
-          ? `Width: ${value} (custom override)`
+          ? `${label}: ${value} (custom override)`
           : computedPx !== undefined
-            ? `Width: ${computedPx}px (live computed at current screen size)`
-            : "Width: automatic"
+            ? `${label}: ${computedPx}px (live computed at current screen size)`
+            : `${label}: automatic`
       }
     >
-      <span>Width</span>
+      <span>{label}</span>
       <span className="adm-ri__numbox">
         <input
           type="number"
@@ -670,6 +674,17 @@ function WidthRow({
           min={0}
           max={9999}
           step={unit === "px" ? 1 : 0.5}
+          onKeyDown={(e) => {
+            if (!amount && computedPx !== undefined && unit === "px") {
+              if (e.key === "ArrowUp") {
+                e.preventDefault();
+                onChange(`${clampNum(computedPx + 1, 0, 9999)}px`);
+              } else if (e.key === "ArrowDown") {
+                e.preventDefault();
+                onChange(`${clampNum(computedPx - 1, 0, 9999)}px`);
+              }
+            }
+          }}
           onChange={(e) => {
             const raw = e.target.value;
             if (raw === "") return onChange(undefined);
@@ -678,17 +693,18 @@ function WidthRow({
           }}
         />
         <select
-          aria-label="Width unit"
+          aria-label={`${label} unit`}
           value={unit}
           onChange={(e) => {
             setUnit(e.target.value);
             if (amount) onChange(`${amount}${e.target.value}`);
           }}
         >
-          <option value="%">%</option>
-          <option value="px">px</option>
-          <option value="vw">vw</option>
-          <option value="rem">rem</option>
+          {units.map((u) => (
+            <option key={u} value={u}>
+              {u}
+            </option>
+          ))}
         </select>
       </span>
     </label>
@@ -883,21 +899,39 @@ function SizePositionPanel({
           </div>
         </div>
 
-        <WidthRow
-          value={layout.fullWidth ? "100%" : layout.width}
-          computedPx={computed?.width}
-          onChange={(width) =>
-            patch(
-              {
-                width,
-                fullWidth: width === "100%" ? true : undefined,
-              },
-              width
-                ? `Width ${width} on ${BREAKPOINT_LABELS[device]}`
-                : `Auto width on ${BREAKPOINT_LABELS[device]}`,
-            )
-          }
-        />
+        <div className="adm-ri__numgrid">
+          <SizeRow
+            label="Width"
+            value={layout.fullWidth ? "100%" : layout.width}
+            computedPx={computed?.width}
+            units={["px", "%", "vw", "rem"]}
+            onChange={(width) =>
+              patch(
+                {
+                  width,
+                  fullWidth: width === "100%" ? true : undefined,
+                },
+                width
+                  ? `Width ${width} on ${BREAKPOINT_LABELS[device]}`
+                  : `Auto width on ${BREAKPOINT_LABELS[device]}`,
+              )
+            }
+          />
+          <SizeRow
+            label="Height"
+            value={layout.height}
+            computedPx={computed?.height}
+            units={["px", "%", "vh", "rem"]}
+            onChange={(height) =>
+              patch(
+                { height },
+                height
+                  ? `Height ${height} on ${BREAKPOINT_LABELS[device]}`
+                  : `Auto height on ${BREAKPOINT_LABELS[device]}`,
+              )
+            }
+          />
+        </div>
 
         {/* Per-device Content Alignment (Horizontal: Left | Center | Right) */}
         <div className="adm-ri__ctrl">

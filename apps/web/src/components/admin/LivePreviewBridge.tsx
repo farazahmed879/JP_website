@@ -25,6 +25,7 @@ import {
 
 export type ComputedMetrics = {
   width?: number;
+  height?: number;
   fontSize?: number;
   marginTop?: number;
   marginBottom?: number;
@@ -299,6 +300,7 @@ function measureElement(marker: Element, objectId: string | null): ComputedMetri
 
   return {
     width: rect.width > 0 ? Math.round(rect.width) : undefined,
+    height: rect.height > 0 ? Math.round(rect.height) : undefined,
     fontSize: px(cs.fontSize),
     marginTop: px(cs.marginTop),
     marginBottom: px(cs.marginBottom),
@@ -591,7 +593,7 @@ export function LivePreviewBridge() {
       }
       const metrics = measureElement(marker, sel.objectId);
       if (!metrics) return;
-      const sig = `${sel.index}|${sel.objectId ?? ""}|${metrics.width}|${metrics.fontSize}|${metrics.marginTop}|${metrics.marginBottom}|${metrics.paddingX}|${metrics.paddingY}|${metrics.gap}`;
+      const sig = `${sel.index}|${sel.objectId ?? ""}|${metrics.width}|${metrics.height}|${metrics.fontSize}|${metrics.marginTop}|${metrics.marginBottom}|${metrics.paddingX}|${metrics.paddingY}|${metrics.gap}`;
       if (sig === lastComputedSig) return;
       lastComputedSig = sig;
       send({
