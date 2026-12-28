@@ -2,6 +2,7 @@
 
 import {
   EXPERTISE_OPTIONS,
+  FORM_LIMITS,
   RESUME_ACCEPT,
   RESUME_MAX_BYTES,
   RESUME_MIME_TYPES,
@@ -20,11 +21,13 @@ function checkResume(form: HTMLFormElement): Record<string, string> {
   const input = form.elements.namedItem("resume") as HTMLInputElement | null;
   const file = input?.files?.[0];
   if (!file) return { resume: REQUIRED_MESSAGE };
+  // Some systems don't report a type; the API checks the file's real contents.
   const okType =
-    (RESUME_MIME_TYPES as readonly string[]).includes(file.type) ||
-    /\.(pdf|docx?)$/i.test(file.name);
-  if (!okType) return { resume: "You are not allowed to upload files of this type." };
-  if (file.size > RESUME_MAX_BYTES) return { resume: "The uploaded file is too large." };
+    /\.(pdf|docx?)$/i.test(file.name) &&
+    (!file.type || (RESUME_MIME_TYPES as readonly string[]).includes(file.type));
+  if (!okType) return { resume: "Please upload a PDF, DOC or DOCX file." };
+  if (file.size === 0) return { resume: "This file is empty. Please choose another one." };
+  if (file.size > RESUME_MAX_BYTES) return { resume: "This file is too large (5 MB at most)." };
   return {};
 }
 
@@ -64,7 +67,7 @@ export function CareerForm() {
           <input
             {...controlProps("fullName", "Your Full Name", errors, REQUIRED_TEXT, true)}
             size={40}
-            maxLength={400}
+            maxLength={FORM_LIMITS.fullName}
             autoComplete="name"
             placeholder="Enter your name"
             type="text"
@@ -80,7 +83,7 @@ export function CareerForm() {
               true,
             )}
             size={40}
-            maxLength={400}
+            maxLength={FORM_LIMITS.email}
             autoComplete="email"
             placeholder="Enter your email"
             type="email"
@@ -90,7 +93,7 @@ export function CareerForm() {
           <input
             {...controlProps("phone", "Phone Number", errors, REQUIRED_TEXT, true)}
             size={40}
-            maxLength={400}
+            maxLength={FORM_LIMITS.phone}
             autoComplete="tel"
             inputMode="tel"
             placeholder="Enter your phone number"
@@ -107,7 +110,7 @@ export function CareerForm() {
               true,
             )}
             size={40}
-            maxLength={400}
+            maxLength={FORM_LIMITS.location}
             autoComplete="address-level2"
             placeholder="Enter your area and city"
             type="text"
@@ -145,7 +148,7 @@ export function CareerForm() {
           <input
             {...controlProps("experience", "Years Of Experience", errors, REQUIRED_TEXT, true)}
             size={40}
-            maxLength={400}
+            maxLength={FORM_LIMITS.experience}
             placeholder="Enter your years of experience"
             type="text"
           />

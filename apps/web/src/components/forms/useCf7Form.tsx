@@ -1,7 +1,7 @@
 "use client";
 
 import { HONEYPOT_FIELD, REQUIRED_MESSAGE } from "@jp/schemas";
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FocusEvent, type FormEvent, type ReactNode } from "react";
 import type { z } from "zod";
 
 /** Form states, named like Contact Form 7's form classes (the theme CSS may target them). */
@@ -30,6 +30,8 @@ export function useCf7Form(schema: z.ZodType, { endpoint, multipart, extraValida
   const [status, setStatus] = useState<FormStatus>("init");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const attempted = useRef(false);
+  /** Fields edited since they were last checked. */
+  const edited = useRef(new Set<string>());
 
   const validate = (form: HTMLFormElement) => {
     const data = new FormData(form);
@@ -73,6 +75,7 @@ export function useCf7Form(schema: z.ZodType, { endpoint, multipart, extraValida
       if (res.ok) {
         form.reset();
         attempted.current = false;
+        edited.current.clear();
         setErrors({});
         setStatus("sent");
         return;
@@ -92,14 +95,34 @@ export function useCf7Form(schema: z.ZodType, { endpoint, multipart, extraValida
     }
   };
 
-  /** After the first submit attempt, re-check fields as the user fixes them (like CF7). */
+  /** Check one field and leave the others' messages as they are. */
+  const checkField = (form: HTMLFormElement, name: string) => {
+    edited.current.delete(name);
+    const error = validate(form).found[name];
+    setErrors(({ [name]: _old, ...others }) => (error ? { ...others, [name]: error } : others));
+  };
+
+  /**
+   * Like CF7, a field is checked as soon as the user is done with it: on leaving a text field,
+   * at once for a list or file. A field showing an error, and every field after the first submit
+   * attempt, is re-checked while typing.
+   */
   const onChange = (e: FormEvent<HTMLFormElement>) => {
-    if (!attempted.current) return;
-    setErrors(validate(e.currentTarget).found);
+    const field = e.target as HTMLInputElement;
+    if (!field.name || field.name === HONEYPOT_FIELD) return;
+    if (attempted.current) return setErrors(validate(e.currentTarget).found);
+    edited.current.add(field.name);
+    if (field.tagName === "SELECT" || field.type === "file" || errors[field.name]) {
+      checkField(e.currentTarget, field.name);
+    }
+  };
+  const onBlur = (e: FocusEvent<HTMLFormElement>) => {
+    const { name } = e.target as unknown as HTMLInputElement;
+    if (name && edited.current.has(name)) checkField(e.currentTarget, name);
   };
 
   const message = status === "init" || status === "submitting" ? "" : MESSAGES[status];
-  return { status, errors, message, onSubmit, onChange };
+  return { status, errors, message, onSubmit, onChange, onBlur };
 }
 
 type Cf7FormProps = {
@@ -132,6 +155,7 @@ export function Cf7Form({ form, ariaLabel = "Contact form", multipart, children 
         encType={multipart ? "multipart/form-data" : undefined}
         onSubmit={form.onSubmit}
         onChange={form.onChange}
+        onBlur={form.onBlur}
       >
         <fieldset className="hidden-fields-container">
           {/* Honeypot: hidden from people, filled in by bots; the API rejects it. */}

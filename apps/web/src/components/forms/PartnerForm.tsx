@@ -1,6 +1,6 @@
 "use client";
 
-import { partnerLeadSchema } from "@jp/schemas";
+import { FORM_LIMITS, partnerLeadSchema } from "@jp/schemas";
 import { SubmitButton } from "./SubmitButton";
 import { Cf7Form, Field, controlProps, useCf7Form } from "./useCf7Form";
 
@@ -23,7 +23,7 @@ export function PartnerForm() {
             <input
               {...controlProps("fullName", "Your Full Name", errors, REQUIRED_TEXT, true)}
               size={40}
-              maxLength={400}
+              maxLength={FORM_LIMITS.fullName}
               autoComplete="name"
               placeholder="Enter your name"
               type="text"
@@ -33,7 +33,7 @@ export function PartnerForm() {
             <input
               {...controlProps("companyName", "Company Name", errors, TEXT)}
               size={40}
-              maxLength={400}
+              maxLength={FORM_LIMITS.companyName}
               autoComplete="organization"
               placeholder="Enter your company name"
               type="text"
@@ -51,7 +51,7 @@ export function PartnerForm() {
                 true,
               )}
               size={40}
-              maxLength={400}
+              maxLength={FORM_LIMITS.email}
               autoComplete="email"
               placeholder="Enter your work email"
               type="email"
@@ -61,7 +61,7 @@ export function PartnerForm() {
             <input
               {...controlProps("phone", "Phone Number", errors, REQUIRED_TEXT, true)}
               size={40}
-              maxLength={400}
+              maxLength={FORM_LIMITS.phone}
               autoComplete="tel"
               inputMode="tel"
               placeholder="Enter your phone number"

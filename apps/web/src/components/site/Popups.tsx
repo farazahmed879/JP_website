@@ -28,7 +28,9 @@ type PopupState = {
   active: PopupName | null;
   /** Increments on every close; use as a React key to reset form fields (the theme cleared them). */
   session: number;
-  open: (name: PopupName) => void;
+  /** Email typed before opening the popup, to start its form with. */
+  email: string;
+  open: (name: PopupName, email?: string) => void;
   close: () => void;
 };
 
@@ -43,14 +45,20 @@ export function usePopups() {
 export function PopupProvider({ children }: { children: ReactNode }) {
   const [active, setActive] = useState<PopupName | null>(null);
   const [session, setSession] = useState(0);
+  const [email, setEmail] = useState("");
   const opener = useRef<HTMLElement | null>(null);
 
-  const open = useCallback((name: PopupName) => {
+  const open = useCallback((name: PopupName, withEmail?: string) => {
+    if (withEmail) {
+      setEmail(withEmail);
+      setSession((n) => n + 1); // a fresh form, so it starts with this email
+    }
     opener.current = document.activeElement as HTMLElement | null;
     setActive(name);
   }, []);
   const close = useCallback(() => {
     setActive(null);
+    setEmail("");
     setSession((n) => n + 1);
     opener.current?.focus();
   }, []);
@@ -59,7 +67,8 @@ export function PopupProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       const trigger = (e.target as Element | null)?.closest<HTMLElement>(TRIGGER_SELECTOR);
-      if (!trigger) return;
+      // data-popup-manual: the component opens the popup itself (after checking its own field).
+      if (!trigger || "popupManual" in trigger.dataset) return;
       const name = Object.entries(TRIGGERS).find(([cls]) => trigger.classList.contains(cls))?.[1];
       if (!name) return;
       e.preventDefault();
@@ -81,7 +90,10 @@ export function PopupProvider({ children }: { children: ReactNode }) {
     };
   }, [active, close]);
 
-  const value = useMemo(() => ({ active, session, open, close }), [active, session, open, close]);
+  const value = useMemo(
+    () => ({ active, session, email, open, close }),
+    [active, session, email, open, close],
+  );
   return <PopupContext.Provider value={value}>{children}</PopupContext.Provider>;
 }
 

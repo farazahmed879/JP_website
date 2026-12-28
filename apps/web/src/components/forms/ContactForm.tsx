@@ -1,7 +1,8 @@
 "use client";
 
-import { contactLeadSchema } from "@jp/schemas";
+import { FORM_LIMITS, contactLeadSchema, contactPageLeadSchema } from "@jp/schemas";
 import { Fragment } from "react";
+import { usePopups } from "@/components/site/Popups";
 import { SubmitButton } from "./SubmitButton";
 import { Cf7Form, Field, controlProps, useCf7Form } from "./useCf7Form";
 
@@ -9,7 +10,8 @@ type ContactFormProps = {
   submitLabel: string;
   /**
    * "block": inside a .row (the "Partner With Us" section). "page": the Contact Us page variant
-   * (same, but the message column has .pl-0 and the phone field keeps its margin). "popup": columns
+   * (same, but the message column has .pl-0, the phone field keeps its margin and the company name
+   * is required). "popup": columns
    * directly in the form, as on the live popup.
    */
   layout: "block" | "page" | "popup";
@@ -20,7 +22,12 @@ const REQUIRED_TEXT = `${TEXT} wpcf7-validates-as-required`;
 
 /** Project enquiry form: the "Partner With Us" block and the "Get In Touch" popup. */
 export function ContactForm({ submitLabel, layout }: ContactFormProps) {
-  const form = useCf7Form(contactLeadSchema, { endpoint: "/api/leads/contact" });
+  const isPage = layout === "page";
+  const form = useCf7Form(isPage ? contactPageLeadSchema : contactLeadSchema, {
+    endpoint: isPage ? "/api/leads/contact?form=page" : "/api/leads/contact",
+  });
+  const { email } = usePopups();
+  const companyLabel = isPage ? "Company Name" : "Company Name (Optional)";
   const { errors } = form;
   const inRow = layout !== "popup";
   const Wrap = inRow ? "div" : Fragment;
@@ -37,17 +44,23 @@ export function ContactForm({ submitLabel, layout }: ContactFormProps) {
             <input
               {...controlProps("fullName", "Your Full Name", errors, REQUIRED_TEXT, true)}
               size={40}
-              maxLength={400}
+              maxLength={FORM_LIMITS.fullName}
               autoComplete="name"
               placeholder="Enter your name"
               type="text"
             />
           </Field>
-          <Field label="Company Name (Optional)" name="companyName" error={errors.companyName}>
+          <Field label={companyLabel} name="companyName" error={errors.companyName}>
             <input
-              {...controlProps("companyName", "Company Name (Optional)", errors, TEXT)}
+              {...controlProps(
+                "companyName",
+                companyLabel,
+                errors,
+                isPage ? REQUIRED_TEXT : TEXT,
+                isPage,
+              )}
               size={40}
-              maxLength={400}
+              maxLength={FORM_LIMITS.companyName}
               autoComplete="organization"
               placeholder="Enter your company name"
               type="text"
@@ -57,9 +70,10 @@ export function ContactForm({ submitLabel, layout }: ContactFormProps) {
             <input
               {...controlProps("email", "Email Address", errors, emailClasses, true)}
               size={40}
-              maxLength={400}
+              maxLength={FORM_LIMITS.email}
               autoComplete="email"
               placeholder="Enter your work email"
+              defaultValue={layout === "popup" ? email : undefined}
               type="email"
             />
           </Field>
@@ -72,7 +86,7 @@ export function ContactForm({ submitLabel, layout }: ContactFormProps) {
             <input
               {...controlProps("phone", "Phone Number", errors, REQUIRED_TEXT, true)}
               size={40}
-              maxLength={400}
+              maxLength={FORM_LIMITS.phone}
               autoComplete="tel"
               inputMode="tel"
               placeholder="Enter your phone number"
@@ -96,7 +110,7 @@ export function ContactForm({ submitLabel, layout }: ContactFormProps) {
               )}
               cols={40}
               rows={10}
-              maxLength={2000}
+              maxLength={FORM_LIMITS.message}
               placeholder="Briefly describe your project with us.."
             />
           </Field>

@@ -3,6 +3,7 @@ import {
   RESUME_MAX_BYTES,
   careerApplicationSchema,
   contactLeadSchema,
+  contactPageLeadSchema,
   partnerLeadSchema,
 } from "@jp/schemas";
 import { Router, type Request } from "express";
@@ -36,7 +37,9 @@ const empty = (v?: string) => (v ? v : undefined);
 
 leadsRouter.post("/leads/contact", formLimiter, async (req, res) => {
   if (isBot(req.body)) return void res.status(201).json({ ok: true });
-  const data = parseOr400(contactLeadSchema, req.body);
+  // The Contact Us page's form has its own rules (?form=page).
+  const schema = req.query.form === "page" ? contactPageLeadSchema : contactLeadSchema;
+  const data = parseOr400(schema, req.body);
   await Lead.create({
     kind: "contact",
     fullName: data.fullName,
@@ -76,7 +79,7 @@ leadsRouter.post("/careers/apply", formLimiter, upload.single("resume"), async (
   if (!file) throw new HttpError(400, "Invalid data", { resume: "Please fill out this field." });
   const type = detectDocument(file.buffer);
   if (!type) {
-    const message = "You are not allowed to upload files of this type.";
+    const message = "Please upload a PDF, DOC or DOCX file.";
     throw new HttpError(400, "Invalid data", { resume: message });
   }
   const { [HONEYPOT_FIELD]: _honeypot, ...fields } = data;

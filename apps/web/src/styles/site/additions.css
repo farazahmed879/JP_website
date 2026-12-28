@@ -2744,6 +2744,12 @@
   white-space: nowrap;
 }
 
+.jp-cat-strat__error {
+  margin: -26px 0 0; /* close to the form, inside the column's 36px gap */
+  color: #ff9b94;
+  font-size: 15px;
+}
+
 .jp-cat-strat__right {
   position: relative;
   min-height: 360px;

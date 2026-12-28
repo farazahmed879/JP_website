@@ -1,11 +1,11 @@
 "use client";
 
-import type { SectionOf } from "@jp/schemas";
+import { FORM_LIMITS, emailOnlySchema, type SectionOf } from "@jp/schemas";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { usePopups } from "@/components/site/Popups";
 import { Lines } from "@/components/ui/Lines";
-import { cx } from "@/lib/cx";
 import { inspectable } from "./componentStyle";
 import { InspectableImg } from "./InspectableImg";
 
@@ -734,6 +734,19 @@ export function ServiceStrategyBanner({
   preview?: boolean;
 }) {
   const [email, setEmail] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const errorId = useId();
+  const { open } = usePopups();
+  const check = (value: string) => {
+    const result = emailOnlySchema.safeParse({ email: value });
+    const message = result.success ? null : (result.error.issues[0]?.message ?? null);
+    setError(message);
+    return message === null;
+  };
+  /** A valid email opens the enquiry form with it filled in. */
+  const submit = () => {
+    if (!preview && check(email)) open("generalForm", email.trim());
+  };
   const eyebrow = inspectable(section.componentStyles, "eyebrow", "Eyebrow", preview, {
     className: "jp-cat-strat__eyebrow",
   });
@@ -767,18 +780,26 @@ export function ServiceStrategyBanner({
 
           <form
             className="jp-cat-strat__form"
+            noValidate
             onSubmit={(e) => {
               e.preventDefault();
-              if (preview) return;
-              const trigger = document.querySelector<HTMLElement>(".jp-cat-strat__trigger");
-              trigger?.click();
+              submit();
             }}
           >
             <input
               type="email"
               className="jp-cat-strat__input"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              maxLength={FORM_LIMITS.email}
+              autoComplete="email"
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (error) check(e.target.value);
+              }}
+              onBlur={() => email && check(email)}
+              aria-required="true"
+              aria-invalid={error !== null}
+              aria-describedby={error ? errorId : undefined}
               placeholder={section.emailPlaceholder}
               aria-label={section.emailPlaceholder}
             />
@@ -786,12 +807,22 @@ export function ServiceStrategyBanner({
               <a
                 href="#"
                 {...button.props}
-                className={cx(button.props.className, "jp-cat-strat__trigger")}
+                role="button"
+                data-popup-manual=""
+                onClick={(e) => {
+                  e.preventDefault();
+                  submit();
+                }}
               >
                 {section.buttonLabel}
               </a>
             )}
           </form>
+          {error && (
+            <p id={errorId} className="jp-cat-strat__error" role="alert">
+              {error}
+            </p>
+          )}
         </div>
 
         <div className="jp-cat-strat__right">
