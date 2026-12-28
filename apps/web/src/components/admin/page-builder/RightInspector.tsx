@@ -771,11 +771,8 @@ function SizePositionPanel({
   };
 
   const dirtyHere = layoutHasValues(value[key]);
-  const widthMode: "auto" | "full" | "custom" = layout.fullWidth
-    ? "full"
-    : layout.width
-      ? "custom"
-      : "auto";
+  const sizeMode: "auto" | "full" | "custom" =
+    layout.fullWidth && !layout.height ? "full" : layout.width || layout.height ? "custom" : "auto";
 
   return (
     <section className="adm-ri__card" aria-label="Frame layout, size and position">
@@ -831,16 +828,19 @@ function SizePositionPanel({
           </div>
         )}
 
-        {/* Per-device Width Mode (Auto | Full 100% | Custom) + exact length input */}
+        {/* Per-device Size Mode (Auto | Full 100% | Custom) + exact Width & Height inputs */}
         <div className="adm-ri__ctrl">
           <div className="adm-ri__ctrlhead">
-            <span className="adm-ri__ctrllabel">Frame Width</span>
-            {(layout.fullWidth || layout.width) && (
+            <span className="adm-ri__ctrllabel">Frame Size</span>
+            {(layout.fullWidth || layout.width || layout.height) && (
               <button
                 type="button"
                 className="adm-ri__clearbtn"
                 onClick={() =>
-                  patch({ fullWidth: undefined, width: undefined }, "Width reset to Auto")
+                  patch(
+                    { fullWidth: undefined, width: undefined, height: undefined },
+                    `Reverted size to Auto on ${BREAKPOINT_LABELS[device]}`,
+                  )
                 }
               >
                 Clear
@@ -850,12 +850,13 @@ function SizePositionPanel({
           <div className="adm-ri__segrow adm-ri__segrow--3">
             <button
               type="button"
-              aria-pressed={widthMode === "auto"}
-              className={cx("adm-ri__segbtn", widthMode === "auto" && "is-active")}
+              aria-pressed={sizeMode === "auto"}
+              className={cx("adm-ri__segbtn", sizeMode === "auto" && "is-active")}
+              title="Revert width and height back to original theme size"
               onClick={() =>
                 patch(
-                  { fullWidth: undefined, width: undefined },
-                  `Auto width on ${BREAKPOINT_LABELS[device]}`,
+                  { fullWidth: undefined, width: undefined, height: undefined },
+                  `Reverted to Auto on ${BREAKPOINT_LABELS[device]}`,
                 )
               }
             >
@@ -863,12 +864,12 @@ function SizePositionPanel({
             </button>
             <button
               type="button"
-              aria-pressed={widthMode === "full"}
-              className={cx("adm-ri__segbtn", widthMode === "full" && "is-active")}
+              aria-pressed={sizeMode === "full"}
+              className={cx("adm-ri__segbtn", sizeMode === "full" && "is-active")}
               title="Stretch full width (100%) on this device"
               onClick={() =>
                 patch(
-                  { fullWidth: true, width: "100%" },
+                  { fullWidth: true, width: "100%", height: undefined },
                   `Full width (100%) on ${BREAKPOINT_LABELS[device]}`,
                 )
               }
@@ -877,8 +878,8 @@ function SizePositionPanel({
             </button>
             <button
               type="button"
-              aria-pressed={widthMode === "custom"}
-              className={cx("adm-ri__segbtn", widthMode === "custom" && "is-active")}
+              aria-pressed={sizeMode === "custom"}
+              className={cx("adm-ri__segbtn", sizeMode === "custom" && "is-active")}
               onClick={() =>
                 patch(
                   {
@@ -886,11 +887,11 @@ function SizePositionPanel({
                     width:
                       layout.width && layout.width !== "100%"
                         ? layout.width
-                        : computed?.width
+                        : !layout.height && computed?.width
                           ? `${computed.width}px`
-                          : "100%",
+                          : layout.width,
                   },
-                  `Custom width on ${BREAKPOINT_LABELS[device]}`,
+                  `Custom size on ${BREAKPOINT_LABELS[device]}`,
                 )
               }
             >
@@ -909,10 +910,10 @@ function SizePositionPanel({
               patch(
                 {
                   width,
-                  fullWidth: width === "100%" ? true : undefined,
+                  fullWidth: undefined,
                 },
                 width
-                  ? `Width ${width} on ${BREAKPOINT_LABELS[device]}`
+                  ? `Custom width ${width} on ${BREAKPOINT_LABELS[device]}`
                   : `Auto width on ${BREAKPOINT_LABELS[device]}`,
               )
             }
@@ -924,9 +925,12 @@ function SizePositionPanel({
             units={["px", "%", "vh", "rem"]}
             onChange={(height) =>
               patch(
-                { height },
+                {
+                  height,
+                  fullWidth: height ? undefined : layout.fullWidth,
+                },
                 height
-                  ? `Height ${height} on ${BREAKPOINT_LABELS[device]}`
+                  ? `Custom height ${height} on ${BREAKPOINT_LABELS[device]}`
                   : `Auto height on ${BREAKPOINT_LABELS[device]}`,
               )
             }
