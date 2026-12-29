@@ -3376,3 +3376,24 @@ h2 * {
     transform: rotate(-90deg);
   }
 }
+
+/*
+ * Services tabs: the coloured icon lies exactly over the grey one. The theme pinned it with fixed
+ * offsets that didn't match the row on phones; "auto" follows the row's own padding and centring.
+ */
+.expLeftList #tabs-nav li a img.activeImg {
+  left: auto;
+  top: auto;
+}
+
+/*
+ * Tick lists on the product pages: a line that wraps starts under the text, not under the tick.
+ * 17px = tick (12px) + its margin (5px); 0.25em = the space after it.
+ */
+.touchSecureList ul li {
+  padding-left: calc(29px + 0.25em);
+  text-indent: calc(-17px - 0.25em);
+}
+.touchSecureList ul li i {
+  text-indent: 0;
+}
