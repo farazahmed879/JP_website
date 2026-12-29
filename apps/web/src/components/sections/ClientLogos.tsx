@@ -8,8 +8,8 @@ import { cx } from "@/lib/cx";
 import { inspectable } from "./componentStyle";
 
 /**
- * "Trusted By Our Prestigious Clients" logo strip (.gientSec). Every logo is shown at the same
- * height with the same gap on each side (see .jp-logo-strip in additions.css). Speed and logo
+ * "Trusted By Our Prestigious Clients" logo strip (.gientSec). Every logo fits inside the
+ * same box with the same gap on each side (see .jp-logo-strip in additions.css). Speed and logo
  * height come from the section's "Slider & logo size" settings in the admin.
  */
 export async function ClientLogos({
@@ -23,8 +23,8 @@ export async function ClientLogos({
   const slider = section.slider;
   const sizes = {
     ...backgroundStyle(section.background),
-    "--jp-logo-h": `${slider?.logoHeight ?? 48}px`,
-    "--jp-logo-h-mobile": `${slider?.mobileLogoHeight ?? 36}px`,
+    "--jp-logo-h": `${slider?.logoHeight ?? 70}px`,
+    "--jp-logo-h-mobile": `${slider?.mobileLogoHeight ?? 70}px`,
   } as CSSProperties;
   const heading = inspectable(section.componentStyles, "heading", "Heading", preview);
   const eyebrow = inspectable(section.componentStyles, "eyebrow", "Eyebrow", preview);
@@ -69,6 +69,12 @@ export async function ClientLogos({
                       image={logo.image}
                       alt={logo.name ?? ""}
                       size
+                      style={
+                        {
+                          "--logo-w": logo.image.width,
+                          "--logo-h": logo.image.height,
+                        } as CSSProperties
+                      }
                       className="attachment-post-thumbnail size-post-thumbnail wp-post-image"
                     />
                   ))}

@@ -151,8 +151,8 @@ const LABELS: Record<string, string> = {
   itemIcon: "Checklist icon",
   secondsPerLogo: "Speed on desktop (seconds per logo)",
   mobileSecondsPerLogo: "Speed on phones (seconds per logo)",
-  logoHeight: "Logo height on desktop (px)",
-  mobileLogoHeight: "Logo height on phones (px)",
+  logoHeight: "Logo size on desktop (max height, px)",
+  mobileLogoHeight: "Logo size on phones (max height, px)",
 };
 
 const HINTS: Record<string, string> = {

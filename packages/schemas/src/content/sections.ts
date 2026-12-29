@@ -73,15 +73,17 @@ export const clientLogosSection = z.object({
         .int()
         .min(20)
         .max(120)
-        .default(48)
-        .describe("Height of every logo on desktop, in pixels. All logos get the same height."),
+        .default(70)
+        .describe(
+          "Tallest a logo can be on desktop, in pixels. Wide logos are made smaller to match the rest.",
+        ),
       mobileLogoHeight: z
         .number()
         .int()
         .min(16)
         .max(100)
-        .default(36)
-        .describe("Height of every logo on phones, in pixels."),
+        .default(70)
+        .describe("The same on phones."),
     })
     .optional(),
 });

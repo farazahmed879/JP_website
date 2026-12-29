@@ -79,14 +79,25 @@
   );
 }
 
-/* Client logo strip: every logo the same height, the same gap on each side. */
+/*
+ * Client logo strip, sized as on the live site: every logo fits inside the same box (180 x 70 by
+ * default), so wide logos don't look bigger than compact ones. The admin sets the box height; its
+ * width keeps the same proportion.
+ */
 .giendTopLogos.jp-logo-strip .slick-track .slick-slide {
-  padding: 0 40px;
+  padding: 0 50px;
   margin: 0;
 }
 .giendTopLogos.jp-logo-strip .slick-slide img {
-  height: var(--jp-logo-h, 48px);
-  width: auto;
+  --logo-box: var(--jp-logo-h, 70px);
+  /* Never above its own size. Worked out here, not by max-height, so that a logo still loading
+     already takes its space and the strip doesn't jump. */
+  width: min(
+    var(--logo-w) * 1px,
+    var(--logo-box) * 18 / 7,
+    var(--logo-box) * var(--logo-w) / var(--logo-h)
+  );
+  height: auto;
   max-width: none;
   max-height: none;
 }
@@ -95,7 +106,7 @@
     padding: 0 24px;
   }
   .giendTopLogos.jp-logo-strip .slick-slide img {
-    height: var(--jp-logo-h-mobile, 36px);
+    --logo-box: var(--jp-logo-h-mobile, 70px);
   }
 }
 
