@@ -13,23 +13,45 @@ import { objectId, paging } from "./util";
 const status = z.enum(["new", "read", "archived"]);
 const filters = z.object({
   status: status.optional(),
-  kind: z.enum(["contact", "partner"]).optional(),
+  kind: z.enum(["contact", "partner", "career"]).optional(),
 });
 const update = z.object({ status: status.optional(), note: z.string().max(5000).optional() });
 
-/** Contact and partner enquiries. */
+/**
+ * Contact and partner enquiries. The list also includes job applications, so that every form's
+ * entries are in one place; those are opened and changed through /careers.
+ */
 export const leadsAdminRouter = Router();
 
 leadsAdminRouter.get("/", async (req, res) => {
   const { page, limit, skip } = paging(req.query);
   const { status: s, kind } = parseOr400(filters, req.query);
-  const where = { ...(s ? { status: s } : {}), ...(kind ? { kind } : {}) };
-  const [items, total, unread] = await Promise.all([
-    Lead.find(where).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
-    Lead.countDocuments(where),
+  const byStatus = s ? { status: s } : {};
+  const where = { ...byStatus, ...(kind ? { kind } : {}) }; // "career" matches none
+  const withCareers = !kind || kind === "career";
+  const [items, leads, careers, newLeads, newCareers] = await Promise.all([
+    Lead.aggregate([
+      { $match: where },
+      ...(withCareers
+        ? [
+            {
+              $unionWith: {
+                coll: CareerApplication.collection.name,
+                pipeline: [{ $match: byStatus }],
+              },
+            },
+          ]
+        : []),
+      { $sort: { createdAt: -1, _id: -1 } },
+      { $skip: skip },
+      { $limit: limit },
+    ]),
+    kind === "career" ? 0 : Lead.countDocuments({ ...byStatus, ...(kind ? { kind } : {}) }),
+    withCareers ? CareerApplication.countDocuments(byStatus) : 0,
     Lead.countDocuments({ status: "new" }),
+    CareerApplication.countDocuments({ status: "new" }),
   ]);
-  res.json({ items, total, unread, page, limit });
+  res.json({ items, total: leads + careers, unread: newLeads + newCareers, page, limit });
 });
 
 leadsAdminRouter.get("/:id", async (req, res) => {

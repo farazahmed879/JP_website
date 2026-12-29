@@ -1,4 +1,5 @@
 import {
+  CONTACT_FORMS,
   HONEYPOT_FIELD,
   RESUME_MAX_BYTES,
   careerApplicationSchema,
@@ -39,11 +40,13 @@ const empty = (v?: string) => (v ? v : undefined);
 
 leadsRouter.post("/leads/contact", formLimiter, async (req, res) => {
   if (isBot(req.body)) return void res.status(201).json({ ok: true });
-  // The Contact Us page's form has its own rules (?form=page).
-  const schema = req.query.form === "page" ? contactPageLeadSchema : contactLeadSchema;
+  const source = CONTACT_FORMS.find((form) => form === req.query.form);
+  // The Contact Us page's form has its own rules.
+  const schema = source === "page" ? contactPageLeadSchema : contactLeadSchema;
   const data = parseOr400(schema, req.body);
   await Lead.create({
     kind: "contact",
+    source,
     fullName: data.fullName,
     companyName: empty(data.companyName),
     email: data.email,

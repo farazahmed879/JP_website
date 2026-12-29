@@ -1,6 +1,11 @@
 "use client";
 
-import { FORM_LIMITS, contactLeadSchema, contactPageLeadSchema } from "@jp/schemas";
+import {
+  FORM_LIMITS,
+  contactLeadSchema,
+  contactPageLeadSchema,
+  type ContactFormSource,
+} from "@jp/schemas";
 import { Fragment } from "react";
 import { usePopups } from "@/components/site/Popups";
 import { SubmitButton } from "./SubmitButton";
@@ -23,10 +28,12 @@ const REQUIRED_TEXT = `${TEXT} wpcf7-validates-as-required`;
 /** Project enquiry form: the "Partner With Us" block and the "Get In Touch" popup. */
 export function ContactForm({ submitLabel, layout }: ContactFormProps) {
   const isPage = layout === "page";
-  const form = useCf7Form(isPage ? contactPageLeadSchema : contactLeadSchema, {
-    endpoint: isPage ? "/api/leads/contact?form=page" : "/api/leads/contact",
-  });
   const { email } = usePopups();
+  // The popup already has an email when it was opened from the strategy banner's email box.
+  const source: ContactFormSource = layout === "popup" && email ? "banner" : layout;
+  const form = useCf7Form(isPage ? contactPageLeadSchema : contactLeadSchema, {
+    endpoint: `/api/leads/contact?form=${source}`,
+  });
   const companyLabel = isPage ? "Company Name" : "Company Name (Optional)";
   const { errors } = form;
   const inRow = layout !== "popup";

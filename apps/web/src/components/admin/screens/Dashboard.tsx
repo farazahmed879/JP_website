@@ -31,14 +31,14 @@ export function Dashboard() {
           <div className="adm-stats">
             <Stat
               href="/admin/leads?status=new"
-              value={data.newLeads}
-              label="New enquiries"
-              highlight={data.newLeads > 0}
+              value={data.newLeads + data.newCareers}
+              label="Unread enquiries"
+              highlight={data.newLeads + data.newCareers > 0}
             />
             <Stat
               href="/admin/careers?status=new"
               value={data.newCareers}
-              label="New job applications"
+              label="Unread job applications"
               highlight={data.newCareers > 0}
             />
             <Stat

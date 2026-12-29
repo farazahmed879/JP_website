@@ -8,6 +8,7 @@ import { api } from "./api";
 import { Icon, type IconName } from "./icons";
 import { SessionProvider, useSession } from "./session";
 import { DialogHost, ToastProvider, confirmLeave } from "./ui";
+import { useUnread, useUnreadUpdates } from "./unread";
 
 type NavItem = { href: string; label: string; icon: IconName; adminOnly?: boolean };
 
@@ -65,6 +66,14 @@ function Frame({ children }: { children: React.ReactNode }) {
   const { user } = useSession();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  useUnreadUpdates();
+  const unread = useUnread();
+  const badges: Record<string, number> = unread
+    ? {
+        "/admin/leads": unread.contact + unread.partner + unread.career, // lists every form
+        "/admin/careers": unread.career,
+      }
+    : {};
   const [leaving, setLeaving] = useState(false);
   // The shell renders only in the browser (after the session is known), so storage can be read here.
   const [savedCollapsed, setCollapsed] = useState(readCollapsed);
@@ -171,6 +180,12 @@ function Frame({ children }: { children: React.ReactNode }) {
                       >
                         <Icon name={item.icon} />
                         <span className="adm-nav__label">{item.label}</span>
+                        {Boolean(badges[item.href]) && (
+                          <span className="adm-nav__badge">
+                            {badges[item.href]! > 99 ? "99+" : badges[item.href]}
+                            <span className="adm-sr"> unread</span>
+                          </span>
+                        )}
                       </Link>
                     </li>
                   ))}

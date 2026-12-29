@@ -8,6 +8,16 @@ import { PageModel } from "../../models/page";
 /** Numbers for the admin dashboard. Recent activity only for admins (it is their log). */
 export const summaryRouter = Router();
 
+/** Unread entries per form, for the sidebar and inbox numbers. */
+summaryRouter.get("/unread", async (_req, res) => {
+  const [contact, partner, career] = await Promise.all([
+    Lead.countDocuments({ status: "new", kind: "contact" }),
+    Lead.countDocuments({ status: "new", kind: "partner" }),
+    CareerApplication.countDocuments({ status: "new" }),
+  ]);
+  res.json({ contact, partner, career });
+});
+
 summaryRouter.get("/", async (req, res) => {
   const isAdmin = req.user!.role === "admin";
   const [pages, drafts, newLeads, newCareers, media, recent] = await Promise.all([

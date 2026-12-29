@@ -246,6 +246,10 @@ export const careerApplicationSchema = z.object({
   ...honeypot,
 });
 
+/** Which contact form an enquiry came from: sent as `?form=`, shown in the admin. */
+export const CONTACT_FORMS = ["page", "block", "popup", "banner"] as const;
+export type ContactFormSource = (typeof CONTACT_FORMS)[number];
+
 export type ContactLead = z.infer<typeof contactLeadSchema>;
 export type PartnerLead = z.infer<typeof partnerLeadSchema>;
 export type CareerApplication = z.infer<typeof careerApplicationSchema>;

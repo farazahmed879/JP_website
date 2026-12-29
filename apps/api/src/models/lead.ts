@@ -1,3 +1,4 @@
+import { CONTACT_FORMS } from "@jp/schemas";
 import { Schema, model } from "mongoose";
 
 const leadStatus = { type: String, enum: ["new", "read", "archived"], default: "new", index: true };
@@ -7,6 +8,8 @@ const meta = { ip: String, userAgent: String, page: String };
 const leadSchema = new Schema(
   {
     kind: { type: String, enum: ["contact", "partner"], required: true, index: true },
+    /** Which contact form it was; not set on entries from before this was recorded. */
+    source: { type: String, enum: CONTACT_FORMS },
     fullName: { type: String, required: true },
     companyName: String,
     email: { type: String, required: true },
