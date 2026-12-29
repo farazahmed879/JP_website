@@ -3467,30 +3467,64 @@ h2 * {
 }
 
 /*
- * Popup forms on phones and tablets: the close button stays in the corner while the form scrolls, with
- * a 48px tap area. The theme's scrolled away with the form (and out of reach with the keyboard open).
+ * Popup forms on phones and tablets: the close button stays in the popup's corner while the form scrolls,
+ * with a 44px tap area (it reaches inwards, so the button itself stays clear of the heading). The theme's scrolled away with the form (and out of reach with the keyboard open).
  */
 @media (max-width: 1024px) {
   .generalPopupForm {
-    max-height: calc(100vh - 24px);
-    max-height: calc(100dvh - 24px);
+    max-height: 90vh; /* 5% of the screen stays free above and below */
+    max-height: 90dvh;
     overflow: hidden auto;
     overscroll-behavior: contain;
   }
   .generalPopupForm a.formClose {
+    --popup-pad: 15px; /* the popup's padding, cancelled so the button reaches the corner */
     position: sticky;
-    top: 0;
+    top: calc(-1 * var(--popup-pad));
     right: auto;
     z-index: 5;
-    width: 32px;
-    height: 32px;
-    margin: 0 0 -32px auto;
-    font-size: 18px;
+    margin: calc(-1 * var(--popup-pad)) calc(-1 * var(--popup-pad)) calc(var(--popup-pad) - 25px)
+      auto;
     touch-action: manipulation;
+  }
+  #partnerForm.generalPopupForm a.formClose {
+    --popup-pad: 20px;
   }
   .generalPopupForm a.formClose::before {
     content: "";
     position: absolute;
-    inset: -8px;
+    inset: 0 0 -19px -19px;
+  }
+}
+
+/*
+ * Highlighted practices on phones: the arrow sits in the card's bottom right corner, level with the
+ * title's last line, and always shows. It followed the title, so it dropped to a line of its own, and
+ * only appeared on hover. The last word keeps room for it.
+ */
+@media (max-width: 767px) {
+  .featuredServImg .contArea {
+    right: 20px;
+  }
+  .featuredServImg .contArea h3 {
+    margin-bottom: 0;
+  }
+  .featuredServImg .contArea h3:has(a:not(.d-none)) .jp-practice-end {
+    padding-right: 28px;
+  }
+  .featuredServImg .contArea a,
+  .featuredServImg:hover .contArea a {
+    position: absolute;
+    right: -12px; /* 44px tap area around the 20px arrow */
+    bottom: calc(0.6em - 22px);
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 12px;
+    line-height: 0;
+    opacity: 1;
+  }
+  .featuredServImg .contArea a img {
+    margin: 0;
   }
 }

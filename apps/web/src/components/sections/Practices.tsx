@@ -38,6 +38,8 @@ function PracticeCard({
     `Practice ${index + 1} Title`,
     preview,
   );
+  // On phones the last word keeps room for the arrow in the corner (site/additions.css).
+  const lastWord = item.title.search(/\S+\s*$/);
   return (
     <div {...card.props}>
       <InspectableImg
@@ -57,7 +59,8 @@ function PracticeCard({
       {!title.omit && (
         <div className="contArea">
           <h3 {...title.props}>
-            <Lines text={item.title} />{" "}
+            <Lines text={item.title.slice(0, lastWord)} />
+            <span className="jp-practice-end">{item.title.slice(lastWord)}</span>{" "}
             {item.href ? (
               <Link href={item.href} aria-label={item.linkLabel}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- tiny decorative svg */}
