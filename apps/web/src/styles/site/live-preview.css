@@ -42,3 +42,15 @@
 [data-pv-object] {
   cursor: pointer;
 }
+
+/*
+ * Phones and tablets draw their scrollbar over the page, so it takes no width. Desktop Chrome's takes
+ * 15px, which made the right margin look bigger than the left in those previews. Scrolling still works.
+ * (Same phone/tablet sizes as responsiveCss.ts.)
+ */
+@media (max-width: 1050px),
+  (max-width: 1440px) and (orientation: landscape) and (max-aspect-ratio: 155/100) {
+  html {
+    scrollbar-width: none;
+  }
+}

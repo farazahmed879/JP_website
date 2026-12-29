@@ -717,7 +717,9 @@ function SizeRow({
   onChange: (next: string | undefined) => void;
 }) {
   const match = value ? SIZE_RE.exec(value) : null;
-  const [unit, setUnit] = useState<string>(match?.[2] ?? (computedPx ? "px" : (units[0] ?? "px")));
+  const [pickedUnit, setUnit] = useState<string>(computedPx ? "px" : (units[0] ?? "px"));
+  // The value's own unit wins: it can change from outside this box ("Full width" sets 100%).
+  const unit = match?.[2] ?? pickedUnit;
   const amount = match?.[1] ?? "";
   const isSet = Boolean(amount);
   return (
@@ -953,7 +955,7 @@ function SizePositionPanel({
               </button>
             )}
           </div>
-          <div className="adm-ri__segrow adm-ri__segrow--4">
+          <div className="adm-ri__segrow adm-ri__segrow--width">
             {SIZING_MODE_OPTIONS.map((opt) => {
               const active = effectiveWidthMode === opt.value;
               return (
@@ -977,7 +979,7 @@ function SizePositionPanel({
                     } else if (opt.value === "fill") {
                       patch(
                         { widthMode: "fill", fullWidth: true, width: undefined },
-                        `Width Fill (100%) on ${BREAKPOINT_LABELS[device]}`,
+                        `Full width on ${BREAKPOINT_LABELS[device]}`,
                       );
                     } else {
                       const nextW =
@@ -993,7 +995,7 @@ function SizePositionPanel({
                     }
                   }}
                 >
-                  {opt.label}
+                  {opt.value === "fill" ? "Full width" : opt.label}
                 </button>
               );
             })}

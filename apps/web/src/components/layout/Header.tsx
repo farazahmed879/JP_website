@@ -19,7 +19,8 @@ const POPUP_TRIGGERS = {
   JoinOurTeamForm: "JoinOurTeamBtn",
 } as const;
 
-const LOGO = "/assets/images/jp_logo.svg";
+/** The logo with its lettering level with the middle of the symbol (jp_logo.svg has it lower). */
+const LOGO = "/assets/images/jp_logo-header.svg";
 const ARROW = "/assets/images/slider-right-arrow.svg";
 /** jQuery fadeIn/fadeOut default duration, and the theme's close delay. */
 const FADE_MS = 400;

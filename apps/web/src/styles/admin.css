@@ -3319,6 +3319,12 @@ textarea.adm-input {
   grid-template-columns: repeat(4, 1fr);
 }
 
+/* Auto | Hug | Full width | Fixed: room for the longer label. */
+.adm-ri__segrow--width {
+  grid-template-columns: 1fr 1fr 1.6fr 1fr;
+  white-space: nowrap;
+}
+
 .adm-ri__segrow--3 {
   grid-template-columns: repeat(3, 1fr);
 }

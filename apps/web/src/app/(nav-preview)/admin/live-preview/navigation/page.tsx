@@ -1,5 +1,6 @@
 import { NavPreviewFrame, type NavPreviewArea } from "@/components/admin/NavPreviewFrame";
 import { getNavigation } from "@/content";
+import "@/styles/site/live-preview.css";
 
 export const dynamic = "force-dynamic";
 

@@ -3326,3 +3326,53 @@ h2 * {
     height: 100%;
   }
 }
+
+/* Menu icon on phones and tablets: level with the logo (the theme set it 5px lower). */
+@media (max-width: 1024px) {
+  #nav-icon4 {
+    top: 0;
+  }
+}
+
+/*
+ * Footer on phones: the phone number always starts the second line, without the divider that used to
+ * hang in front of it. The one between phone and email stays.
+ */
+@media (max-width: 767px) {
+  .copySec p a[href^="tel:"] {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
+  .jp-copy-contact {
+    display: block;
+  }
+}
+
+/* Open footer list: turn the arrow up. The theme swapped in an icon-font glyph the site doesn't load. */
+.footer h4 i.fa-chevron-down .fa-svg {
+  transition: transform 0.3s;
+}
+.footer .fotLinks.mobActive h4 i.fa-chevron-down::before,
+.footer h4.mobActive i.fa-chevron-down::before {
+  content: none;
+}
+.footer .fotLinks.mobActive h4 i.fa-chevron-down .fa-svg,
+.footer h4.mobActive i.fa-chevron-down .fa-svg {
+  transform: rotate(180deg);
+}
+.footer h4.mobActive i.fa-chevron-down {
+  color: white;
+}
+
+/* Same in the phone/tablet menu: Services and Products open a side panel, so the arrow points right. */
+@media (max-width: 1024px) {
+  .mainMenu > ul > li i.fa-chevron-down::before,
+  .mainMenu > ul > li:first-child i.fa-chevron-down::before,
+  .mainMenu > ul > li#productMenu i.fa-chevron-down::before {
+    content: none;
+  }
+  .mainMenu > ul > li i.fa-chevron-down .fa-svg {
+    transform: rotate(-90deg);
+  }
+}

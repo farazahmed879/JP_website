@@ -383,6 +383,22 @@ function frameRules(selector: string, l: ComponentLayout | undefined): string {
   return out.join("");
 }
 
+/** Text blocks the theme keeps narrower than the screen (e.g. .globelInfo: 310px on phones). */
+const NARROW_TEXT_BLOCKS =
+  ".globelInfo,.servBanInfo,.focusedInfo,.focusedInfo h2,.formInfo,.challengeInfo,.jp-svc-hero__copy,.jp-cat-hero__copy";
+const PHONE_MEDIA = new Set([MEDIA_MOBILE_LANDSCAPE, MEDIA_MOBILE, MEDIA_MOBILE_SM]);
+
+/**
+ * "Full width" on phones: 100% of a narrow text block is still narrow, so the block around the
+ * component opens up too. Phones only: on wide screens the limit keeps lines readable.
+ */
+function openTextBlockRule(selector: string, l: ComponentLayout | undefined, media: string) {
+  if (!l || !PHONE_MEDIA.has(media)) return "";
+  const isFull = l.widthMode ? l.widthMode === "fill" : l.fullWidth || l.width === "100%";
+  if (!isFull) return "";
+  return `:is(${NARROW_TEXT_BLOCKS}):has(${selector}){max-width:none!important;width:100%!important}`;
+}
+
 /** Per-screen image overlay controls (solid tint, directional gradient, radial vignette, or none). */
 function overlayRules(selector: string, l: ComponentLayout | undefined): string {
   if (!l) return "";
@@ -442,7 +458,8 @@ function breakpointBlock(
     l?.width || l?.height || l?.fullWidth || l?.widthMode || l?.heightMode || l?.align || l?.vAlign
       ? `a${selector},span${selector}{display:inline-flex;align-items:center;justify-content:center}`
       : "";
-  const inner = `${inlineBlock}${decls.length ? `${selector}{${decls.join(";")}}` : ""}${extra}${imgCss}${ovCss}`;
+  const openCss = openTextBlockRule(selector, l, media);
+  const inner = `${openCss}${inlineBlock}${decls.length ? `${selector}{${decls.join(";")}}` : ""}${extra}${imgCss}${ovCss}`;
   if (!inner) return "";
   return `@media ${media}{${inner}}`;
 }

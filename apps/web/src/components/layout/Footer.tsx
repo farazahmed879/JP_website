@@ -116,8 +116,10 @@ export function Footer({ footer, year }: { footer: Navigation["footer"]; year: n
           <div className="col-sm-8">
             <p>
               Copyright &copy; {year} {footer.copyrightName}. All Rights Reserved.{" "}
-              <a href={`tel:${tel}`}>{footer.phone}</a>{" "}
-              <a href={`mailto:${footer.email}`}>{footer.email}</a>
+              <span className="jp-copy-contact">
+                <a href={`tel:${tel}`}>{footer.phone}</a>{" "}
+                <a href={`mailto:${footer.email}`}>{footer.email}</a>
+              </span>
             </p>
           </div>
           <div className="col-sm-4"></div>
