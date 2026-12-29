@@ -3397,3 +3397,100 @@ h2 * {
 .touchSecureList ul li i {
   text-indent: 0;
 }
+
+/*
+ * Pool management icon list, phones: every label on two lines, so icons and text line up across a
+ * row. 7.5em is narrower than the shortest label but wider than the longest word.
+ */
+@media (max-width: 600px) {
+  .purposeSec ul {
+    align-items: start;
+  }
+  .purposeSec ul li {
+    max-width: 7.5em;
+    justify-self: center;
+    text-wrap: balance;
+  }
+}
+
+/*
+ * Page banners on phones: same spacing at every width. The theme shared out whatever height was
+ * left over, so when the text took more lines (390px and less) the breadcrumb slid up against the
+ * header. Fixed to what a 440px phone shows; the banner grows if the text needs more room.
+ */
+@media (max-width: 600px) {
+  .servBanner .row.align-items-center:has(> [class*="col-"] > .breadCrum) {
+    --ban-top: 42px;
+    --ban-gap: 85px;
+    align-content: flex-start;
+    padding-top: var(--ban-top);
+    padding-bottom: 30px;
+  }
+  .servBanner.whiteBgBan .row.align-items-center:has(> [class*="col-"] > .breadCrum) {
+    --ban-top: 26px;
+    --ban-gap: 54px;
+  }
+  .servBanner .row.align-items-center > [class*="col-"]:has(> .breadCrum) {
+    margin-bottom: var(--ban-gap);
+  }
+}
+
+/*
+ * Success stories slider on phones: every card as tall as the tallest one, with its "View casestudy"
+ * link at the bottom. The theme let each card take the height of its own text there.
+ */
+@media (max-width: 767px) {
+  .servBloSlider .slick-track {
+    display: flex;
+  }
+  .servBloSlider .slick-track::before,
+  .servBloSlider .slick-track::after {
+    display: none;
+  }
+  .servBloSlider .slick-slide {
+    display: flex;
+    flex: 0 0 auto; /* keep the slider's own width, not the theme's column width */
+    height: auto;
+  }
+  .servBloSlider .post-single-list {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  .servBloSlider .postInfo {
+    flex: 1 0 auto;
+    flex-flow: column nowrap;
+  }
+  .servBloSlider .postInfo a {
+    margin-top: auto;
+  }
+}
+
+/*
+ * Popup forms on phones and tablets: the close button stays in the corner while the form scrolls, with
+ * a 48px tap area. The theme's scrolled away with the form (and out of reach with the keyboard open).
+ */
+@media (max-width: 1024px) {
+  .generalPopupForm {
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+  .generalPopupForm a.formClose {
+    position: sticky;
+    top: 0;
+    right: auto;
+    z-index: 5;
+    width: 32px;
+    height: 32px;
+    margin: 0 0 -32px auto;
+    font-size: 18px;
+    touch-action: manipulation;
+  }
+  .generalPopupForm a.formClose::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}

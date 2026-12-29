@@ -177,9 +177,13 @@ export function FormPopup({ name, label, children }: FormPopupProps) {
 
   useEffect(() => {
     if (!isOpen) return;
-    // Wait for the theme's slide-in transition to start, then focus the first field.
+    // Wait for the theme's slide-in transition to start, then focus the first field. On touch screens
+    // that would open the keyboard over the form, so the close button gets the focus instead.
+    const target = window.matchMedia("(pointer: coarse)").matches
+      ? ".formClose"
+      : "input, select, textarea";
     const id = window.setTimeout(
-      () => ref.current?.querySelector<HTMLElement>("input, select, textarea")?.focus(),
+      () => ref.current?.querySelector<HTMLElement>(target)?.focus({ preventScroll: true }),
       50,
     );
     return () => window.clearTimeout(id);
@@ -201,6 +205,9 @@ export function FormPopup({ name, label, children }: FormPopupProps) {
         role="button"
         className="formClose"
         aria-label="Close"
+        // Keep the focus where it is: leaving a field can add an error message, which moves this
+        // button away before the tap counts as a click.
+        onMouseDown={(e) => e.preventDefault()}
         onClick={(e) => {
           e.preventDefault();
           close();
