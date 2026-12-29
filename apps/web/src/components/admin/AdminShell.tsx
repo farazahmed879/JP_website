@@ -1,5 +1,6 @@
 "use client";
 
+import { getUserRoleLabel } from "@jp/schemas";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -10,7 +11,7 @@ import { SessionProvider, useSession } from "./session";
 import { DialogHost, ToastProvider, confirmLeave } from "./ui";
 import { useUnread, useUnreadUpdates } from "./unread";
 
-type NavItem = { href: string; label: string; icon: IconName; adminOnly?: boolean };
+type NavItem = { href: string; label: string; icon: IconName };
 
 const NAV: { title: string; items: NavItem[] }[] = [
   { title: "", items: [{ href: "/admin", label: "Dashboard", icon: "dashboard" }] },
@@ -30,11 +31,20 @@ const NAV: { title: string; items: NavItem[] }[] = [
     ],
   },
   {
+    title: "Marketing & SEO",
+    items: [
+      { href: "/admin/marketing/analytics", label: "Analytics & Heatmaps", icon: "analytics" },
+      { href: "/admin/marketing/seo", label: "SEO & Indexing", icon: "seo" },
+      { href: "/admin/marketing/forms", label: "Forms", icon: "forms" },
+      { href: "/admin/redirects", label: "Redirects", icon: "redirects" },
+      { href: "/admin/marketing/tracking", label: "Tracking & Verification", icon: "tracking" },
+    ],
+  },
+  {
     title: "Settings",
     items: [
-      { href: "/admin/redirects", label: "Redirects", icon: "redirects" },
-      { href: "/admin/users", label: "Users", icon: "users", adminOnly: true },
-      { href: "/admin/activity", label: "Activity log", icon: "activity", adminOnly: true },
+      { href: "/admin/users", label: "Users", icon: "users" },
+      { href: "/admin/activity", label: "Activity log", icon: "activity" },
       { href: "/admin/account", label: "My account", icon: "account" },
     ],
   },
@@ -80,7 +90,11 @@ function Frame({ children }: { children: React.ReactNode }) {
   // The page editor needs the width, so there the sidebar starts as the icon strip. Opening it
   // there lasts for this visit only and does not change the choice kept for the other screens.
   const [studioExpanded, setStudioExpanded] = useState(false);
-  const isStudio = pathname === "/admin/pages/edit";
+  const isStudio =
+    pathname === "/admin/pages/edit" ||
+    pathname === "/admin/navigation" ||
+    pathname === "/admin/navigation/header" ||
+    pathname === "/admin/navigation/footer";
   const collapsed = isStudio ? !studioExpanded : savedCollapsed;
   const isStudioRef = useRef(isStudio);
   useEffect(() => {
@@ -163,47 +177,47 @@ function Frame({ children }: { children: React.ReactNode }) {
           </button>
         </div>
         <nav aria-label="Admin">
-          {NAV.map((group) => {
-            const items = group.items.filter((i) => !i.adminOnly || user.role === "admin");
-            if (!items.length) return null;
-            return (
-              <div key={group.title} className="adm-navgroup">
-                {group.title && <p>{group.title}</p>}
-                <ul>
-                  {items.map((item) => (
-                    <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        aria-current={isActive(item.href) ? "page" : undefined}
-                        onClick={() => setMenuOpen(false)}
-                        title={collapsed ? item.label : undefined}
-                      >
-                        <Icon name={item.icon} />
-                        <span className="adm-nav__label">{item.label}</span>
-                        {Boolean(badges[item.href]) && (
-                          <span className="adm-nav__badge">
-                            {badges[item.href]! > 99 ? "99+" : badges[item.href]}
-                            <span className="adm-sr"> unread</span>
-                          </span>
-                        )}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
+          {NAV.map((group) => (
+            <div key={group.title} className="adm-navgroup">
+              {group.title && <p>{group.title}</p>}
+              <ul>
+                {group.items.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      aria-current={isActive(item.href) ? "page" : undefined}
+                      onClick={() => setMenuOpen(false)}
+                      title={collapsed ? item.label : undefined}
+                    >
+                      <Icon name={item.icon} />
+                      <span className="adm-nav__label">{item.label}</span>
+                      {Boolean(badges[item.href]) && (
+                        <span className="adm-nav__badge">
+                          {badges[item.href]! > 99 ? "99+" : badges[item.href]}
+                          <span className="adm-sr"> unread</span>
+                        </span>
+                      )}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </nav>
         <div className="adm-userbox">
-          <div className="adm-userbox__who" title={`${user.name} · ${user.email} · ${user.role}`}>
+          <div
+            className="adm-userbox__who"
+            title={`${user.name} · ${user.email} · ${getUserRoleLabel(user.role)}`}
+          >
             <span className="adm-avatar" aria-hidden="true">
               {user.name.trim().charAt(0).toUpperCase() || "?"}
             </span>
             <div className="adm-userbox__text">
-              <strong>{user.name}</strong>
-              <span>
-                {user.email} · {user.role}
-              </span>
+              <div className="adm-userbox__namerow">
+                <strong>{user.name}</strong>
+                <span className="adm-userbox__role">{getUserRoleLabel(user.role)}</span>
+              </div>
+              <span>{user.email}</span>
             </div>
           </div>
           <div className="adm-userbox__links">

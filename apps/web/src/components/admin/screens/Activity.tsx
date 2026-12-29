@@ -1,5 +1,6 @@
 "use client";
 
+import { getUserRoleLabel } from "@jp/schemas";
 import { useState } from "react";
 import { useApi } from "../api";
 import { Badge, Loading, Notice, PageHeader, Pagination, formatDate } from "../ui";
@@ -7,13 +8,21 @@ import { Badge, Loading, Notice, PageHeader, Pagination, formatDate } from "../u
 export type AuditItem = {
   _id: string;
   at: string;
-  user: { _id: string; email: string; name: string } | null;
+  user: { _id: string; email: string; name: string; role?: string } | null;
+  actorName?: string;
+  actorRole?: string;
   email?: string;
   action: string;
   target?: string;
   ip?: string;
   meta?: Record<string, unknown>;
 };
+
+export function formatAuditActor(a: AuditItem): string {
+  const name = a.actorName?.trim() || a.user?.name?.trim() || a.email?.trim() || "Someone";
+  const roleLabel = getUserRoleLabel(a.actorRole ?? a.user?.role);
+  return roleLabel ? `${name} (${roleLabel})` : name;
+}
 
 const ACTIONS: Record<string, string> = {
   "auth.login": "Signed in",
@@ -41,6 +50,8 @@ const ACTIONS: Record<string, string> = {
   "redirect.create": "Added a redirect",
   "redirect.update": "Changed a redirect",
   "redirect.delete": "Deleted a redirect",
+  "marketing.settings_update": "Updated Marketing & SEO tracking settings",
+  "marketing.analytics_sync": "Synced GA4 & Search Console analytics",
 };
 
 const COLLECTIONS: Record<string, string> = {
@@ -99,7 +110,7 @@ export function Activity() {
               {data.items.map((a) => (
                 <tr key={a._id}>
                   <td className="adm-nowrap">{formatDate(a.at)}</td>
-                  <td>{a.user?.name ?? a.email ?? "—"}</td>
+                  <td>{formatAuditActor(a)}</td>
                   <td>
                     {describeAction(a)}{" "}
                     {/failed|blocked|reuse/.test(a.action) && <Badge tone="red">Security</Badge>}

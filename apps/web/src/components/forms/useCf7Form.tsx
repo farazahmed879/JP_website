@@ -1,8 +1,14 @@
 "use client";
 
-import { HONEYPOT_FIELD, REQUIRED_MESSAGE } from "@jp/schemas";
+import {
+  HONEYPOT_FIELD,
+  REQUIRED_MESSAGE,
+  normalizeSourcePage,
+  type FormSourceMeta,
+} from "@jp/schemas";
 import { useRef, useState, type FocusEvent, type FormEvent, type ReactNode } from "react";
 import type { z } from "zod";
+import { getSubmissionAttribution, pushLeadDataLayerEvent } from "@/lib/attribution";
 
 /** Form states, named like Contact Form 7's form classes (the theme CSS may target them). */
 export type FormStatus = "init" | "submitting" | "invalid" | "sent" | "failed";
@@ -20,13 +26,18 @@ type Options = {
   multipart?: boolean;
   /** Extra client-side checks that the schema cannot express (e.g. file type/size). */
   extraValidate?: (form: HTMLFormElement) => Record<string, string>;
+  /** Additive form-source metadata (`formCategory`, `formName`) captured at submit time. */
+  getFormSource?: () => FormSourceMeta;
 };
 
 /**
  * Contact Form 7 behaviour without WordPress: validates with the shared Zod schema, shows the
  * same error tips, posts to the API, and resets on success.
  */
-export function useCf7Form(schema: z.ZodType, { endpoint, multipart, extraValidate }: Options) {
+export function useCf7Form(
+  schema: z.ZodType,
+  { endpoint, multipart, extraValidate, getFormSource }: Options,
+) {
   const [status, setStatus] = useState<FormStatus>("init");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const attempted = useRef(false);
@@ -65,14 +76,38 @@ export function useCf7Form(schema: z.ZodType, { endpoint, multipart, extraValida
     }
 
     setStatus("submitting");
+    const attribution = multipart ? undefined : getSubmissionAttribution();
+    const rawPath =
+      typeof window !== "undefined" && !window.location.pathname.startsWith("/admin")
+        ? normalizeSourcePage(window.location.pathname)
+        : undefined;
+    const sourceMeta = getFormSource?.();
+    const formMeta: FormSourceMeta = {
+      ...(sourceMeta?.formCategory ? { formCategory: sourceMeta.formCategory } : {}),
+      ...(sourceMeta?.formName ? { formName: sourceMeta.formName } : {}),
+      ...(rawPath ? { sourcePage: rawPath } : {}),
+    };
+    if (multipart) {
+      if (formMeta.formCategory) data.set("formCategory", formMeta.formCategory);
+      if (formMeta.formName) data.set("formName", formMeta.formName);
+      if (formMeta.sourcePage) data.set("sourcePage", formMeta.sourcePage);
+    }
     try {
       const res = await fetch(endpoint, {
         method: "POST",
         ...(multipart
           ? { body: data }
-          : { body: JSON.stringify(values), headers: { "Content-Type": "application/json" } }),
+          : {
+              body: JSON.stringify({
+                ...values,
+                ...formMeta,
+                ...(attribution ? { attribution } : {}),
+              }),
+              headers: { "Content-Type": "application/json" },
+            }),
       });
       if (res.ok) {
+        if (!multipart) pushLeadDataLayerEvent(attribution);
         form.reset();
         attempted.current = false;
         edited.current.clear();

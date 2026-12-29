@@ -32,10 +32,16 @@ export const componentLayoutModeSchema = z.enum(["stack", "row", "cols-2", "cols
 
 export const componentVariantSchema = z.enum(["Default", "Soft", "Solid", "Outline"]);
 
-/** A CSS length the editor can produce: a number with px, %, vw or rem (no free-form CSS). */
+export const componentOverlayTypeSchema = z.enum(["none", "solid", "gradient", "radial"]);
+
+export const componentSizingModeSchema = z.enum(["hug", "fill", "fixed"]);
+
+export const componentJustifySchema = z.enum(["start", "center", "end", "between"]);
+
+/** A CSS length the editor can produce: a number with px, %, vw, vh or rem (no free-form CSS). */
 export const componentSize = z
   .string()
-  .regex(/^\d{1,4}(?:\.\d{1,2})?(?:px|%|vw|rem)$/, "Use a number with px, %, vw or rem");
+  .regex(/^\d{1,4}(?:\.\d{1,2})?(?:px|%|vw|vh|rem)$/, "Use a number with px, %, vw, vh or rem");
 
 /**
  * Size & position of one component on one device class. Every value is numeric (or a validated
@@ -43,7 +49,12 @@ export const componentSize = z
  */
 export const componentLayoutSchema = z.object({
   width: componentSize.optional(),
-  /** Stretch component/frame to 100% width on this device (overrides legacy max-width bounds). */
+  height: componentSize.optional(),
+  /** Figma-style width sizing mode: Hug content, Fill container, or Fixed custom dimension. */
+  widthMode: componentSizingModeSchema.optional(),
+  /** Figma-style height sizing mode: Hug content, Fill container, or Fixed custom dimension. */
+  heightMode: componentSizingModeSchema.optional(),
+  /** Stretch component/frame to 100% width on this device (legacy alias for widthMode="fill"). */
   fullWidth: z.boolean().optional(),
   /** Stack columns into 1 column, keep a single row, or arrange into 2/3/4 columns on this device. */
   layoutMode: componentLayoutModeSchema.optional(),
@@ -51,6 +62,8 @@ export const componentLayoutSchema = z.object({
   align: componentAlignSchema.optional(),
   /** Per-device vertical content alignment inside flex/grid frames (Top | Middle | Bottom). */
   vAlign: componentVAlignSchema.optional(),
+  /** Per-device main-axis content distribution (Start | Center | End | Space Between). */
+  justify: componentJustifySchema.optional(),
   fontSize: z.number().min(8).max(200).optional(),
   /** Shift right (+) or left (-) in px, without changing the layout around it. */
   offsetX: z.number().min(-1200).max(1200).optional(),
@@ -62,7 +75,19 @@ export const componentLayoutSchema = z.object({
   paddingY: z.number().min(0).max(400).optional(),
   /** Vertical/flex gap between child components inside a section or group (px). */
   gap: z.number().min(0).max(200).optional(),
-  /** Hide the component on this device class only. */
+  /** Per-screen image fit & focal zoom/pan overrides. */
+  imageFit: customImageFitSchema.optional(),
+  imageScale: z.number().int().min(50).max(250).optional(),
+  imagePosX: z.number().int().min(0).max(100).optional(),
+  imagePosY: z.number().int().min(0).max(100).optional(),
+  /** Per-screen image overlay controls (for editable OVL layers over images & banners). */
+  overlayType: componentOverlayTypeSchema.optional(),
+  overlayColor: safeColor.optional(),
+  overlayColor2: safeColor.optional(),
+  overlayOpacity: z.number().int().min(0).max(100).optional(),
+  overlayAngle: z.number().int().min(0).max(360).optional(),
+  overlayCoverage: z.number().int().min(10).max(100).optional(),
+  /** Hide the component on this screen breakpoint only. */
   hidden: z.boolean().optional(),
 });
 
@@ -78,7 +103,7 @@ export const componentStyleOverrideSchema = z.object({
   borderColor: safeColor.optional(),
   radius: componentRadiusSchema.optional(),
   align: componentAlignSchema.optional(),
-  /** Image box fit, framing (scale/position) & visual effects for any IMG or background image. */
+  /** Legacy / base image box sizing, fit, framing & visual effects. */
   imageWidthMode: customImageWidthModeSchema.optional(),
   imageHeightMode: customImageHeightModeSchema.optional(),
   imageHeight: z.number().int().min(24).max(2000).optional(),
@@ -88,15 +113,19 @@ export const componentStyleOverrideSchema = z.object({
   imagePosY: z.number().int().min(0).max(100).optional(),
   shadow: customShadowSchema.optional(),
   opacity: z.number().int().min(0).max(100).optional(),
-  /** Size & position: applies at every width unless smaller breakpoints override it. */
+  /** Isolated Desktop screen overrides (width >= 1367px). */
   layout: componentLayoutSchema.optional(),
-  /** Overrides `layout` on small laptops (viewport up to 1280px wide). */
+  /** Isolated Small Laptop screen overrides (1025px..1366px wide, widescreen). */
   laptop: componentLayoutSchema.optional(),
-  /** Overrides `layout`/`laptop` on tablets (viewport up to 1024px wide). */
+  /** Isolated Tablet Landscape overrides (744px..1366px landscape, height >= 501px, aspect <= 16:10). */
+  tabletLandscape: componentLayoutSchema.optional(),
+  /** Isolated Tablet Portrait overrides (744px..1024px portrait). */
   tablet: componentLayoutSchema.optional(),
-  /** Overrides larger breakpoints on standard phones (viewport up to 767px wide). */
+  /** Isolated Mobile Landscape overrides (<= 1024px landscape, height <= 500px). */
+  mobileLandscape: componentLayoutSchema.optional(),
+  /** Isolated Mobile Portrait overrides (381px..743px portrait). */
   mobile: componentLayoutSchema.optional(),
-  /** Overrides larger breakpoints on compact phones like iPhone SE (viewport up to 380px wide). */
+  /** Isolated Small Mobile Portrait overrides (<= 380px portrait). */
   mobileSm: componentLayoutSchema.optional(),
 });
 
@@ -122,6 +151,9 @@ export type ComponentAlign = z.infer<typeof componentAlignSchema>;
 export type ComponentVAlign = z.infer<typeof componentVAlignSchema>;
 export type ComponentLayoutMode = z.infer<typeof componentLayoutModeSchema>;
 export type ComponentVariant = z.infer<typeof componentVariantSchema>;
+export type ComponentOverlayType = z.infer<typeof componentOverlayTypeSchema>;
+export type ComponentSizingMode = z.infer<typeof componentSizingModeSchema>;
+export type ComponentJustify = z.infer<typeof componentJustifySchema>;
 export type ComponentLayout = z.infer<typeof componentLayoutSchema>;
 export type ComponentStyleOverride = z.infer<typeof componentStyleOverrideSchema>;
 export type ComponentStylesMap = z.infer<typeof componentStylesSchema>;

@@ -1,40 +1,67 @@
-/** Viewport presets of the page builder canvas. Widths are the real CSS pixel widths the site is laid out at. */
+/** Viewport presets of the page builder canvas. Widths & heights are the real CSS viewport dimensions. */
 
 export type DeviceClass = "desktop" | "tablet" | "mobile";
 
-/** 5-tier responsive CSS breakpoint cascade (Desktop base -> Laptop -> Tablet -> Mobile -> Small Mobile). */
-export type ResponsiveBreakpoint = "desktop" | "laptop" | "tablet" | "mobile" | "mobileSm";
+/**
+ * 7 completely isolated, non-overlapping responsive screen buckets:
+ * edits saved in any bucket apply ONLY to that exact screen class & orientation
+ * and never cascade into or overwrite other screens.
+ */
+export type ResponsiveBreakpoint =
+  "desktop" | "laptop" | "tabletLandscape" | "tablet" | "mobileLandscape" | "mobile" | "mobileSm";
 
 export const BREAKPOINT_ORDER: readonly ResponsiveBreakpoint[] = [
   "desktop",
   "laptop",
+  "tabletLandscape",
   "tablet",
+  "mobileLandscape",
   "mobile",
   "mobileSm",
 ];
 
 export const BREAKPOINT_LABELS: Record<ResponsiveBreakpoint, string> = {
   desktop: "Desktop",
-  laptop: "Laptop",
-  tablet: "Tablet",
-  mobile: "Mobile",
+  laptop: "Small Laptop",
+  tabletLandscape: "Tablet Landscape",
+  tablet: "Tablet Portrait",
+  mobileLandscape: "Mobile Landscape",
+  mobile: "Mobile Portrait",
   mobileSm: "Small Mobile",
 };
 
 export const BREAKPOINT_SHORT: Record<ResponsiveBreakpoint, string> = {
   desktop: "Desktop",
-  laptop: "≤1280",
-  tablet: "≤1024",
-  mobile: "≤767",
-  mobileSm: "≤380",
+  laptop: "Laptop",
+  tabletLandscape: "Tab Land.",
+  tablet: "Tab Port.",
+  mobileLandscape: "Mob Land.",
+  mobile: "Mob Port.",
+  mobileSm: "≤380 Port.",
 };
 
-export function breakpointForWidth(width: number): ResponsiveBreakpoint {
+/**
+ * Maps an exact CSS viewport `(width, height)` to its unique, mutually exclusive responsive bucket.
+ * Kept 1-to-1 with the disjoint `@media` queries in `responsiveCss.ts`.
+ */
+export function breakpointForViewport(width: number, height: number): ResponsiveBreakpoint {
+  if (width >= 1441) return "desktop";
+  const isLandscape = width > height;
+  if (isLandscape) {
+    if (width <= 1024 && height <= 500) return "mobileLandscape";
+    if (width >= 1367 && width * 100 >= height * 156) return "desktop";
+    if (width >= 1025 && width <= 1366 && width * 100 >= height * 156) return "laptop";
+    if (width >= 744 && height >= 501 && width * 100 <= height * 155) return "tabletLandscape";
+    return width >= 1367 ? "desktop" : width >= 1025 ? "laptop" : "mobileLandscape";
+  }
   if (width <= 380) return "mobileSm";
-  if (width <= 767) return "mobile";
-  if (width <= 1024) return "tablet";
-  if (width <= 1280) return "laptop";
+  if (width <= 743) return "mobile";
+  if (width <= 1050) return "tablet";
   return "desktop";
+}
+
+export function breakpointForWidth(width: number): ResponsiveBreakpoint {
+  return breakpointForViewport(width, width >= 1025 ? 800 : 1024);
 }
 
 export type DevicePreset = {
@@ -59,25 +86,25 @@ export const DEVICE_PRESETS: Record<DeviceClass, readonly DevicePreset[]> = {
     { id: "small-laptop", label: "Small Laptop", width: 1280, height: 720 },
   ],
   tablet: [
-    { id: "ipad-pro", label: 'iPad Pro 12.9"', width: 1024, height: 1366 },
-    { id: "ipad-air", label: "iPad Air", width: 820, height: 1180 },
-    { id: "galaxy-tab", label: "Galaxy Tab S", width: 800, height: 1280 },
-    { id: "ipad", label: "iPad", width: 768, height: 1024 },
     { id: "ipad-mini", label: "iPad Mini", width: 744, height: 1133 },
+    { id: "ipad-pro-13", label: "iPad Pro 13", width: 1032, height: 1376 },
+    { id: "surface-pro-10", label: "Surface Pro 10", width: 960, height: 1440 },
   ],
   mobile: [
-    { id: "iphone-pro-max", label: "iPhone Pro Max", width: 430, height: 932 },
-    { id: "pixel", label: "Pixel", width: 412, height: 915 },
-    { id: "iphone", label: "iPhone", width: 390, height: 844 },
     { id: "iphone-se", label: "iPhone SE", width: 375, height: 667 },
-    { id: "galaxy-s", label: "Galaxy S", width: 360, height: 800 },
+    { id: "iphone-16", label: "iPhone 16", width: 393, height: 852 },
+    { id: "iphone-16-pro-max", label: "iPhone 16 Pro Max", width: 440, height: 956 },
+    { id: "pixel-9", label: "Pixel 9", width: 412, height: 915 },
+    { id: "pixel-9-pro", label: "Pixel 9 Pro", width: 427, height: 952 },
+    { id: "pixel-10", label: "Pixel 10", width: 412, height: 924 },
+    { id: "galaxy-a55", label: "Samsung Galaxy A55", width: 360, height: 780 },
   ],
 };
 
 export const DEFAULT_PRESET_ID: Record<DeviceClass, string> = {
   desktop: "macbook",
-  tablet: "ipad",
-  mobile: "iphone",
+  tablet: "ipad-mini",
+  mobile: "iphone-16",
 };
 
 export function findPreset(device: DeviceClass, presetId: string): DevicePreset {

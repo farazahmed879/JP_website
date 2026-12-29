@@ -3090,3 +3090,239 @@ h2 * {
     flex-basis: 150px;
   }
 }
+
+/* Editable Image Overlay layers (`ImageOverlay`): sit between background/image and foreground text. */
+.jp-img-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+/* HeroSlider: replace legacy `.bannerSec:before` with the selectable `.jp-img-overlay--hero` layer
+   so desktop keeps the exact original 48% left scrim while editors can customize or hide it per screen. */
+.bannerSec.jp-ov-managed::before {
+  display: none !important;
+}
+.bannerSec.jp-ov-managed > .container {
+  position: relative;
+  z-index: 2;
+}
+.jp-img-overlay--hero {
+  background: linear-gradient(
+    to right,
+    rgb(0 0 0 / 100%) 0%,
+    rgb(0 0 0 / 85%) 24%,
+    rgb(0 0 0 / 0%) 48%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+/* Keep foreground content cleanly above editable overlay layers across banners, strips & image frames. */
+.ctaSec .align-items-center,
+.servBanner,
+.focusedSec,
+.halfSec.home,
+.halfSec.home .imgArea,
+.jp-svc-proc__right,
+.jp-cb-imgframe,
+.jp-cb-card-media,
+.boxImg,
+.chalangeGrayBox,
+.jp-img-ovwrap {
+  position: relative;
+}
+.chalangeGrayBox {
+  overflow: hidden;
+}
+.chalangeGrayBox > h4,
+.chalangeGrayBox > p {
+  position: relative;
+  z-index: 2;
+}
+.jp-svc-proc__right {
+  overflow: hidden;
+}
+.jp-img-ovwrap--inline {
+  display: inline-block;
+  max-width: 100%;
+}
+.ctaSec .align-items-center {
+  overflow: hidden;
+}
+.ctaSec .align-items-center > [class*="col-"],
+.servBanner > .container,
+.servBanner > .container-fluid,
+.focusedSec > .container,
+.halfSec.home > .container-fluid {
+  position: relative;
+  z-index: 2;
+}
+.jp-img-ovwrap {
+  display: block;
+  overflow: hidden;
+}
+.jp-img-ovwrap > img {
+  display: block;
+}
+/* CTA Strip: flex Content & Actions group with clean gap between heading & button (no overflow). */
+.ctaSec .jp-cta-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  padding: 20px 0;
+}
+.ctaSec .jp-cta-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ctaSec .jp-cta-text h4 {
+  margin: 0;
+}
+.ctaSec .jp-cta-action {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.ctaSec .jp-cta-action a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  max-width: 100%;
+}
+@media (max-width: 743px) {
+  .ctaSec .jp-cta-content {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 18px;
+  }
+  .ctaSec .jp-cta-action {
+    justify-content: center;
+  }
+}
+
+/* Main CTA / Partner Contact Block: 2-column layout (Left Info + Right 2-Column Form + Flush-Left Submit). */
+.buildTogetherSec .jp-contact-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+  gap: 48px;
+  align-items: stretch;
+}
+.buildTogetherSec .jp-contact-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  min-width: 0;
+}
+.buildTogetherSec .jp-contact-info p {
+  margin-bottom: 0;
+}
+.buildTogetherSec .jp-contact-insignia {
+  margin-top: auto;
+}
+.buildTogetherSec .jp-contact-formwrap {
+  margin-left: 0;
+  min-width: 0;
+}
+.buildTogetherSec .jp-botform-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+.buildTogetherSec .jp-botform-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.buildTogetherSec .jp-botform-col--inputs {
+  gap: 15px;
+}
+.buildTogetherSec .jp-botform-col--inputs .field {
+  margin-bottom: 0;
+}
+.buildTogetherSec .jp-botform-col--message .field.textarea {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  margin-bottom: 0;
+}
+.buildTogetherSec .jp-botform-col--message .field.textarea textarea {
+  flex: 1 1 auto;
+  min-height: 220px;
+  height: 100%;
+}
+.buildTogetherSec .jp-botform-submit {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  margin-top: 24px;
+}
+.buildTogetherSec .jp-botform-submit .submit {
+  margin-top: 0;
+  padding: 0;
+  width: auto;
+}
+.buildTogetherSec .jp-botform-submit .iconBtn {
+  width: 240px;
+  max-width: 100%;
+}
+@media (max-width: 743px) {
+  .buildTogetherSec .jp-contact-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .buildTogetherSec .jp-botform-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Practices cards: keep hover scrim suppressed when an explicit overlay is configured, and text on top. */
+.featuredServImg .jp-img-overlay {
+  z-index: 1;
+}
+.featuredServImg .contArea {
+  z-index: 3;
+}
+
+/* Dynamic Header & Mega-Menu height: expand downward as items are added while preserving fixed bottom padding. */
+.header .row.align-items-center {
+  height: auto;
+  min-height: 78px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+.mainMenu > ul {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+@media (min-width: 1026px) {
+  .jp-header-wrap {
+    position: relative;
+    z-index: 20;
+  }
+  .subMenu {
+    top: 100%;
+    height: auto;
+    min-height: 270px;
+    padding-bottom: 32px;
+  }
+  #productList.subMenu {
+    height: auto;
+    min-height: 170px;
+    padding-bottom: 28px;
+  }
+  .menuLeftInfo:before {
+    height: 100%;
+  }
+}

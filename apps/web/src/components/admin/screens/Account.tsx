@@ -1,5 +1,6 @@
 "use client";
 
+import { getUserRoleLabel } from "@jp/schemas";
 import { useState } from "react";
 import { ApiError, api, errorMessage } from "../api";
 import { useSession } from "../session";
@@ -52,7 +53,7 @@ export function Account() {
             <dt>Email</dt>
             <dd>{user.email}</dd>
             <dt>Role</dt>
-            <dd>{user.role === "admin" ? "Admin" : "Editor"}</dd>
+            <dd>{getUserRoleLabel(user.role)}</dd>
             <dt>Last sign-in</dt>
             <dd>{formatDate(user.lastLoginAt)}</dd>
           </dl>

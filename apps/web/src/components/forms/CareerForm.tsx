@@ -11,6 +11,7 @@ import {
   careerApplicationSchema,
 } from "@jp/schemas";
 import { useState, type SelectHTMLAttributes } from "react";
+import { usePopups } from "@/components/site/Popups";
 import { SubmitButton } from "./SubmitButton";
 import { Cf7Form, Field, controlProps, useCf7Form } from "./useCf7Form";
 
@@ -53,10 +54,15 @@ function PlaceholderSelect({ className, ...props }: SelectHTMLAttributes<HTMLSel
 
 /** "Join The Team" popup with resume upload. */
 export function CareerForm() {
+  const { formSource } = usePopups();
   const form = useCf7Form(careerApplicationSchema, {
     endpoint: "/api/careers/apply",
     multipart: true,
     extraValidate: checkResume,
+    getFormSource: () => ({
+      formCategory: "careers",
+      formName: formSource?.formName ?? "Home Page (Join the team)",
+    }),
   });
   const { errors } = form;
 

@@ -23,25 +23,40 @@ const apiInternalUrl = process.env.API_INTERNAL_URL ?? "http://localhost:4100";
 
 const isDev = process.env.NODE_ENV !== "production";
 
+const TRACKING_SCRIPT_SRC =
+  "https://www.googletagmanager.com https://www.google-analytics.com https://www.clarity.ms https://scripts.clarity.ms";
+const TRACKING_CONNECT_SRC =
+  "https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.clarity.ms https://*.clarity.ms";
+const TRACKING_FRAME_SRC = "https://www.googletagmanager.com";
+
 /**
  * Content-Security-Policy. Everything is served from this origin (fonts are self-hosted, images and
  * uploads are local), so other sites can neither run scripts nor be framed or posted to.
  * 'unsafe-inline' scripts remain allowed because pages are pre-rendered and cached: per-request
  * nonces would make every page dynamic. The risk is kept low by design: content is plain text and
  * no HTML from the database is ever rendered.
- * Add an origin here when a third party is introduced (e.g. Cloudflare Turnstile, analytics).
+ * Public pages allow GTM, GA4, and Microsoft Clarity when configured; /admin/* and
+ * /admin/live-preview/* strictly exclude third-party tracking domains.
  */
-const csp = ({ frameSrc = "'none'", frameAncestors = "'none'" } = {}) =>
+const csp = ({
+  frameSrc = "'none'",
+  frameAncestors = "'none'",
+  allowTracking = false,
+}: {
+  frameSrc?: string;
+  frameAncestors?: string;
+  allowTracking?: boolean;
+} = {}) =>
   [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${allowTracking ? ` ${TRACKING_SCRIPT_SRC}` : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https:", // content may point to https:// images
+    "img-src 'self' data: blob: https:", // content & tracking pixels may point to https:// origins
     "font-src 'self' data:",
-    `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
+    `connect-src 'self'${isDev ? " ws: wss:" : ""}${allowTracking ? ` ${TRACKING_CONNECT_SRC}` : ""}`,
     "media-src 'self'",
     "object-src 'none'",
-    `frame-src ${frameSrc}`,
+    `frame-src ${allowTracking && frameSrc === "'none'" ? TRACKING_FRAME_SRC : frameSrc}`,
     "worker-src 'self' blob:",
     "manifest-src 'self'",
     "base-uri 'self'",
@@ -53,7 +68,7 @@ const csp = ({ frameSrc = "'none'", frameAncestors = "'none'" } = {}) =>
 
 /** Security headers for every response. */
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: csp() },
+  { key: "Content-Security-Policy", value: csp({ allowTracking: true }) },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },

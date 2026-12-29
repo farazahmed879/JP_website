@@ -85,11 +85,23 @@ function isActive(item: MainNavItem, pathname: string) {
   return Boolean(item.href) && item.href !== "/" && pathname.startsWith(item.href!);
 }
 
-export function Header({ navigation }: { navigation: Navigation }) {
+export function Header({
+  navigation,
+  previewMegaMenu = null,
+}: {
+  navigation: Navigation;
+  /** Admin Header Studio only: pins a mega-menu open in the live canvas for visual editing. */
+  previewMegaMenu?: MenuName | null;
+}) {
   const pathname = usePathname();
   const services = useHoverFade();
   const products = useHoverFade();
   const fades = { services, products };
+
+  const pinnedStyle: CSSProperties = {
+    display: "block",
+    opacity: 1,
+  };
 
   /** Mobile: main menu drawer open, and which full-screen sub-menu panel is open. */
   const [menuOpen, setMenuOpen] = useState(false);
@@ -120,11 +132,14 @@ export function Header({ navigation }: { navigation: Navigation }) {
   };
 
   return (
-    <>
+    <div className="jp-header-wrap">
       <div
         id="serviceList"
-        className={cx("subMenu", panel === "services" && "active")}
-        style={services.style}
+        className={cx(
+          "subMenu",
+          (panel === "services" || previewMegaMenu === "services") && "active",
+        )}
+        style={previewMegaMenu === "services" ? pinnedStyle : services.style}
         onMouseEnter={services.show}
         onMouseLeave={services.hide}
       >
@@ -179,8 +194,11 @@ export function Header({ navigation }: { navigation: Navigation }) {
 
       <div
         id="productList"
-        className={cx("subMenu", panel === "products" && "active")}
-        style={products.style}
+        className={cx(
+          "subMenu",
+          (panel === "products" || previewMegaMenu === "products") && "active",
+        )}
+        style={previewMegaMenu === "products" ? pinnedStyle : products.style}
         onMouseEnter={products.show}
         onMouseLeave={products.hide}
       >
@@ -296,7 +314,24 @@ export function Header({ navigation }: { navigation: Navigation }) {
                           </>
                         )}
                         {item.popup ? (
-                          <a href="#" className={POPUP_TRIGGERS[item.popup]}>
+                          <a
+                            href="#"
+                            className={POPUP_TRIGGERS[item.popup]}
+                            data-form-category={
+                              item.popup === "partnerForm"
+                                ? "partnership"
+                                : item.popup === "JoinOurTeamForm"
+                                  ? "careers"
+                                  : "general_enquiry"
+                            }
+                            data-form-name={
+                              item.popup === "partnerForm"
+                                ? "Home Page (Become a partner)"
+                                : item.popup === "JoinOurTeamForm"
+                                  ? "Home Page (Join the team)"
+                                  : "Header (Get in Touch Form)"
+                            }
+                          >
                             {item.label}
                           </a>
                         ) : item.href ? (
@@ -315,6 +350,6 @@ export function Header({ navigation }: { navigation: Navigation }) {
           </div>
         </div>
       </header>
-    </>
+    </div>
   );
 }

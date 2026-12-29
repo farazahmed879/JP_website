@@ -25,6 +25,7 @@ import {
 
 export type ComputedMetrics = {
   width?: number;
+  height?: number;
   fontSize?: number;
   marginTop?: number;
   marginBottom?: number;
@@ -202,26 +203,52 @@ function groupBox(marker: Element, groupObjectId: string): RectBox | null {
 
   const ids =
     key === "txt"
-      ? ["eyebrow", "heading", "subheading", "text"]
+      ? ["eyebrow", "heading", "title", "subheading", "text"]
       : key === "col"
-        ? ["eyebrow", "heading", "subheading", "text", "cta", "cta2", "form"]
+        ? [
+            "eyebrow",
+            "heading",
+            "title",
+            "subheading",
+            "text",
+            "button",
+            "partnerButton",
+            "learnMore",
+            "cta",
+            "cta2",
+            "form",
+          ]
         : key === "row"
-          ? ["eyebrow", "heading", "subheading", "text", "cta", "cta2", "image", "img", "photo"]
+          ? [
+              "eyebrow",
+              "heading",
+              "title",
+              "subheading",
+              "text",
+              "button",
+              "cta",
+              "cta2",
+              "image",
+              "img",
+              "photo",
+            ]
           : [];
 
   const els: Element[] = [];
-  if (ids.length > 0) {
+  for (const root of sectionElements(marker)) {
+    const explicitGroup = root.querySelector(`[data-pv-group="${safeKey(key)}"]`);
+    if (explicitGroup) {
+      els.push(explicitGroup);
+      break;
+    }
+  }
+  if (els.length === 0 && ids.length > 0) {
     for (const id of ids) {
       const found = findObjectInSection(marker, id);
       if (found) els.push(found);
     }
-  } else {
+  } else if (els.length === 0) {
     for (const root of sectionElements(marker)) {
-      const groupEl = root.querySelector(`[data-pv-group="${safeKey(key)}"]`);
-      if (groupEl) {
-        els.push(groupEl);
-        break;
-      }
       const prefixMatches = root.querySelectorAll(`[data-pv-object^="${CSS.escape(key)}."]`);
       for (const m of prefixMatches) {
         if (!m.closest(".slick-cloned, [inert]")) els.push(m);
@@ -263,10 +290,12 @@ function measureElement(marker: Element, objectId: string | null): ComputedMetri
     const wrap = marker.nextElementSibling;
     if (wrap) {
       if (key === "row") {
-        el = wrap.querySelector(".row, .head, .inner, section > .container > :first-child");
+        el = wrap.querySelector(
+          '[data-pv-group="row"], .row, .head, .inner, section > .container > :first-child',
+        );
       } else if (key === "col") {
         el = wrap.querySelector(
-          ".content, .col-lg-6, .col-lg-7, .col-md-6, .left, .copy, .jp-flex-col",
+          '[data-pv-group="col"], .content, .col-lg-6, .col-lg-7, .col-md-6, .left, .copy, .jp-flex-col',
         );
       } else if (key === "txt") {
         el =
@@ -299,6 +328,7 @@ function measureElement(marker: Element, objectId: string | null): ComputedMetri
 
   return {
     width: rect.width > 0 ? Math.round(rect.width) : undefined,
+    height: rect.height > 0 ? Math.round(rect.height) : undefined,
     fontSize: px(cs.fontSize),
     marginTop: px(cs.marginTop),
     marginBottom: px(cs.marginBottom),
@@ -381,14 +411,10 @@ function applyStylePatch(el: HTMLElement, override: ComponentStyleOverride) {
     const hasPos = override.imagePosX !== undefined || override.imagePosY !== undefined;
     const hasScale = override.imageScale !== undefined && override.imageScale !== 100;
     if (hasPos) {
-      el.style.setProperty(
-        "background-position",
-        `${override.imagePosX ?? 50}% ${override.imagePosY ?? 50}%`,
-        "important",
-      );
+      el.style.backgroundPosition = `${override.imagePosX ?? 50}% ${override.imagePosY ?? 50}%`;
     }
     if (hasScale && override.imageScale) {
-      el.style.setProperty("background-size", `${override.imageScale}%`, "important");
+      el.style.backgroundSize = `${override.imageScale}%`;
     }
   }
   if (st["--jp-cs-color"]) el.style.setProperty("--jp-cs-color", String(st["--jp-cs-color"]));
@@ -591,7 +617,7 @@ export function LivePreviewBridge() {
       }
       const metrics = measureElement(marker, sel.objectId);
       if (!metrics) return;
-      const sig = `${sel.index}|${sel.objectId ?? ""}|${metrics.width}|${metrics.fontSize}|${metrics.marginTop}|${metrics.marginBottom}|${metrics.paddingX}|${metrics.paddingY}|${metrics.gap}`;
+      const sig = `${sel.index}|${sel.objectId ?? ""}|${metrics.width}|${metrics.height}|${metrics.fontSize}|${metrics.marginTop}|${metrics.marginBottom}|${metrics.paddingX}|${metrics.paddingY}|${metrics.gap}`;
       if (sig === lastComputedSig) return;
       lastComputedSig = sig;
       send({
@@ -678,36 +704,6 @@ export function LivePreviewBridge() {
             if (combined) liveRules.set(key, combined);
             else liveRules.delete(key);
             liveStyle.textContent = [...liveRules.values()].join("\n");
-            // Live-patch background-image framing (scale & focal position) on background sections,
-            // including sections using CSS theme backgrounds (e.g. cta-bg.png, hero, joinTeam).
-            const bgTargets = wrap.querySelectorAll<HTMLElement>(
-              ":scope > section, :scope > .bannerSlider .bannerSec, :scope > section .align-items-center",
-            );
-            const hasBgPos =
-              e.data.style.imagePosX !== undefined || e.data.style.imagePosY !== undefined;
-            const hasBgScale =
-              e.data.style.imageScale !== undefined && e.data.style.imageScale !== 100;
-            for (const t of bgTargets) {
-              const hasBgImg =
-                Boolean(t.style.backgroundImage) ||
-                t.classList.contains("bannerSec") ||
-                window.getComputedStyle(t).backgroundImage !== "none";
-              if (!hasBgImg) continue;
-              if (hasBgPos) {
-                t.style.setProperty(
-                  "background-position",
-                  `${e.data.style.imagePosX ?? 50}% ${e.data.style.imagePosY ?? 50}%`,
-                  "important",
-                );
-              } else {
-                t.style.removeProperty("background-position");
-              }
-              if (hasBgScale && e.data.style.imageScale) {
-                t.style.setProperty("background-size", `${e.data.style.imageScale}%`, "important");
-              } else {
-                t.style.removeProperty("background-size");
-              }
-            }
             scheduleRedraw();
             window.setTimeout(redraw, 60);
           }

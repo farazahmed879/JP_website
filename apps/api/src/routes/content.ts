@@ -20,22 +20,26 @@ contentRouter.use((_req, res, next) => {
   next();
 });
 
-/** Every published page: path, title and description (static generation, sitemap, llms.txt). */
+/** Every published page: path, title, description, updatedAt, and noIndex (static generation, sitemap, llms.txt). */
 contentRouter.get("/pages", async (_req, res) => {
   const pages = await PageModel.find(
     { hidden: mongoose.trusted({ $ne: true }) },
-    { slug: 1, title: 1, publishedAt: 1, "published.seo": 1 },
+    { slug: 1, title: 1, publishedAt: 1, updatedAt: 1, "published.seo": 1 },
   )
     .sort({ slug: 1 })
     .lean();
   res.json({
     pages: pages.map((p) => {
-      const seo = (p.published as { seo?: { title?: string; description?: string } }).seo;
+      const seo = (
+        p.published as { seo?: { title?: string; description?: string; noIndex?: boolean } }
+      ).seo;
       return {
         slug: p.slug,
         title: seo?.title ?? p.title,
         description: seo?.description ?? "",
         publishedAt: p.publishedAt,
+        updatedAt: p.updatedAt ?? p.publishedAt,
+        noIndex: Boolean(seo?.noIndex),
       };
     }),
   });

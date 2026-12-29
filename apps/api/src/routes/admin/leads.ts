@@ -1,7 +1,9 @@
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
+import { formCategorySchema, normalizeSourcePage } from "@jp/schemas";
 import { Router } from "express";
+import mongoose from "mongoose";
 import { z } from "zod";
 import { audit } from "../../lib/audit";
 import { PRIVATE_DIR, isStoredName, removeFile } from "../../lib/storage";
@@ -14,6 +16,9 @@ const status = z.enum(["new", "read", "archived"]);
 const filters = z.object({
   status: status.optional(),
   kind: z.enum(["contact", "partner", "career"]).optional(),
+  source: z.string().trim().max(150).optional(),
+  formCategory: formCategorySchema.optional(),
+  sourcePage: z.string().trim().max(300).optional(),
 });
 const update = z.object({ status: status.optional(), note: z.string().max(5000).optional() });
 
@@ -25,11 +30,36 @@ export const leadsAdminRouter = Router();
 
 leadsAdminRouter.get("/", async (req, res) => {
   const { page, limit, skip } = paging(req.query);
-  const { status: s, kind } = parseOr400(filters, req.query);
-  const byStatus = s ? { status: s } : {};
-  const where = { ...byStatus, ...(kind ? { kind } : {}) }; // "career" matches none
-  const withCareers = !kind || kind === "career";
-  const [items, leads, careers, newLeads, newCareers] = await Promise.all([
+  const { status: s, kind, source, formCategory, sourcePage } = parseOr400(filters, req.query);
+  const normalizedPage = sourcePage ? normalizeSourcePage(sourcePage) : undefined;
+  /** Filters that enquiries and job applications share. */
+  const shared: Record<string, unknown> = {
+    ...(s ? { status: s } : {}),
+    ...(formCategory ? { formCategory } : {}),
+    ...(normalizedPage ? { sourcePage: normalizedPage } : {}),
+  };
+  const where: Record<string, unknown> = { ...shared, ...(kind ? { kind } : {}) }; // "career": none
+  if (source) {
+    if (source === "Direct") {
+      // In MongoDB, matching null on a dotted path also matches missing parent/child fields (legacy leads).
+      where["attribution.sourceLabel"] = mongoose.trusted({ $in: ["Direct", null, ""] });
+    } else {
+      where["attribution.sourceLabel"] = source;
+    }
+  }
+  // The traffic source is not recorded for job applications, so that filter leaves them out.
+  const withCareers = (!kind || kind === "career") && !source;
+  const [
+    items,
+    leads,
+    careers,
+    newLeads,
+    newCareers,
+    rawSources,
+    hasUnattributed,
+    leadPages,
+    careerPages,
+  ] = await Promise.all([
     Lead.aggregate([
       { $match: where },
       ...(withCareers
@@ -37,7 +67,7 @@ leadsAdminRouter.get("/", async (req, res) => {
             {
               $unionWith: {
                 coll: CareerApplication.collection.name,
-                pipeline: [{ $match: byStatus }],
+                pipeline: [{ $match: shared }],
               },
             },
           ]
@@ -46,12 +76,37 @@ leadsAdminRouter.get("/", async (req, res) => {
       { $skip: skip },
       { $limit: limit },
     ]),
-    kind === "career" ? 0 : Lead.countDocuments({ ...byStatus, ...(kind ? { kind } : {}) }),
-    withCareers ? CareerApplication.countDocuments(byStatus) : 0,
+    Lead.countDocuments(where),
+    withCareers ? CareerApplication.countDocuments(shared) : 0,
     Lead.countDocuments({ status: "new" }),
     CareerApplication.countDocuments({ status: "new" }),
+    Lead.distinct("attribution.sourceLabel"),
+    Lead.exists({ "attribution.sourceLabel": null }),
+    Lead.distinct("sourcePage"),
+    CareerApplication.distinct("sourcePage"),
   ]);
-  res.json({ items, total: leads + careers, unread: newLeads + newCareers, page, limit });
+  const sourceSet = new Set<string>();
+  for (const entry of rawSources) {
+    if (typeof entry === "string" && entry.trim()) sourceSet.add(entry.trim());
+  }
+  if (hasUnattributed) sourceSet.add("Direct");
+  const sources = [...sourceSet].sort((a, b) => a.localeCompare(b));
+
+  const pageSet = new Set<string>();
+  for (const entry of [...leadPages, ...careerPages]) {
+    if (typeof entry === "string" && entry.trim()) pageSet.add(entry.trim());
+  }
+  const sourcePages = [...pageSet].sort((a, b) => a.localeCompare(b));
+
+  res.json({
+    items,
+    total: leads + careers,
+    unread: newLeads + newCareers,
+    page,
+    limit,
+    sources,
+    sourcePages,
+  });
 });
 
 leadsAdminRouter.get("/:id", async (req, res) => {

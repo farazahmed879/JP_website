@@ -56,6 +56,23 @@ const schema = z.object({
   /** Who is told about new enquiries, and (default: the same people) job applications. */
   MAIL_TO: optional(emailList),
   MAIL_TO_CAREERS: optional(emailList),
+
+  /** Optional server-only Google Analytics 4 & Search Console API credentials (never sent to clients). */
+  GA4_PROPERTY_ID: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  GSC_SITE_URL: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  GOOGLE_SERVICE_ACCOUNT_JSON: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
 });
 
 const parsed = schema.safeParse(process.env);

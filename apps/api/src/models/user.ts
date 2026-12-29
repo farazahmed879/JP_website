@@ -1,3 +1,4 @@
+import { STORED_USER_ROLES } from "@jp/schemas";
 import { Schema, model, type InferSchemaType } from "mongoose";
 
 const userSchema = new Schema(
@@ -6,8 +7,8 @@ const userSchema = new Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     name: { type: String, required: true, trim: true },
     passwordHash: { type: String, required: true, select: false },
-    /** admin: everything incl. users; editor: content, media and leads. */
-    role: { type: String, enum: ["admin", "editor"], required: true, default: "editor" },
+    /** Team role used for audit attribution across all Admin Panel actions. */
+    role: { type: String, enum: STORED_USER_ROLES, required: true, default: "manager" },
     active: { type: Boolean, default: true },
     /** Brute-force protection: failed logins in a row and the lock end. */
     failedLogins: { type: Number, default: 0, select: false },

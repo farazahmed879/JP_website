@@ -3,9 +3,11 @@
 import type {
   ComponentAlign,
   ComponentFontWeight,
+  ComponentJustify,
   ComponentLayout,
   ComponentLayoutMode,
   ComponentRadius,
+  ComponentSizingMode,
   ComponentStyleOverride,
   ComponentTypography,
   ComponentVAlign,
@@ -31,6 +33,7 @@ import { CategoryGradientControl } from "./CategoryGradientControl";
 import { CustomItemInspector } from "./CustomItemInspector";
 import { extractPageColors, FigmaColorControl } from "./FigmaColorControl";
 import { ImageFrameControl } from "./ImageFrameControl";
+import { ImageOverlayPanel } from "./ImageOverlayPanel";
 import { ServiceIconPicker } from "./ServiceIconPicker";
 import {
   extractSectionStructure,
@@ -232,6 +235,66 @@ function InspectorGlyph({
   }
 }
 
+function readImageSrc(val: unknown): string | undefined {
+  if (typeof val === "string" && val.trim()) return val.trim();
+  if (val && typeof val === "object" && "src" in val) {
+    const s = (val as { src?: unknown }).src;
+    if (typeof s === "string" && s.trim()) return s.trim();
+  }
+  return undefined;
+}
+
+/** Resolves the image URL bound to a layer (direct field, array item, or nested array item). */
+function extractImageSrcFromLayer(
+  section: SectionRecord,
+  layer: LayerNode | undefined,
+): string | undefined {
+  const b = layer?.binding;
+  if (!b) return undefined;
+  if (b.fieldKeys?.length) {
+    for (const k of b.fieldKeys) {
+      const src = readImageSrc(section[k]);
+      if (src) return src;
+    }
+  }
+  if (b.arrayItem) {
+    const list = Array.isArray(section[b.arrayItem.prop])
+      ? (section[b.arrayItem.prop] as unknown[])
+      : [];
+    const item = list[b.arrayItem.index];
+    if (item && typeof item === "object") {
+      const rec = item as Record<string, unknown>;
+      const keys = b.arrayItem.subKeys?.length
+        ? b.arrayItem.subKeys
+        : ["image", "photo", "background", "icon", "logo"];
+      for (const k of keys) {
+        const src = readImageSrc(rec[k]);
+        if (src) return src;
+      }
+    }
+  }
+  if (b.nestedArrayItem) {
+    const outer = Array.isArray(section[b.nestedArrayItem.prop])
+      ? (section[b.nestedArrayItem.prop] as unknown[])
+      : [];
+    const inner = Array.isArray(outer[b.nestedArrayItem.outerIndex])
+      ? (outer[b.nestedArrayItem.outerIndex] as unknown[])
+      : [];
+    const item = inner[b.nestedArrayItem.innerIndex];
+    if (item && typeof item === "object") {
+      const rec = item as Record<string, unknown>;
+      const keys = b.nestedArrayItem.subKeys?.length
+        ? b.nestedArrayItem.subKeys
+        : ["image", "photo", "icon"];
+      for (const k of keys) {
+        const src = readImageSrc(rec[k]);
+        if (src) return src;
+      }
+    }
+  }
+  return undefined;
+}
+
 function classifyField(key: string): InspectorGroup {
   if (LAYOUT_FIELD_KEYS.has(key)) return "layout";
   if (STYLE_FIELD_KEYS.has(key)) return "style";
@@ -274,7 +337,9 @@ function ComponentStylePanel({
     (value.opacity !== undefined && value.opacity < 100) ||
     layoutHasValues(value.layout) ||
     layoutHasValues(value.laptop) ||
+    layoutHasValues(value.tabletLandscape) ||
     layoutHasValues(value.tablet) ||
+    layoutHasValues(value.mobileLandscape) ||
     layoutHasValues(value.mobile) ||
     layoutHasValues(value.mobileSm),
   );
@@ -558,11 +623,13 @@ function ComponentStylePanel({
 
 const LAYOUT_KEY: Record<
   ResponsiveBreakpoint,
-  "layout" | "laptop" | "tablet" | "mobile" | "mobileSm"
+  "layout" | "laptop" | "tabletLandscape" | "tablet" | "mobileLandscape" | "mobile" | "mobileSm"
 > = {
   desktop: "layout",
   laptop: "laptop",
+  tabletLandscape: "tabletLandscape",
   tablet: "tablet",
+  mobileLandscape: "mobileLandscape",
   mobile: "mobile",
   mobileSm: "mobileSm",
 };
@@ -571,7 +638,7 @@ function layoutHasValues(l: ComponentLayout | undefined): boolean {
   return !!l && Object.values(l).some((v) => v !== undefined && v !== false);
 }
 
-const WIDTH_RE = /^(\d{1,4}(?:\.\d{1,2})?)(px|%|vw|rem)$/;
+const SIZE_RE = /^(\d{1,4}(?:\.\d{1,2})?)(px|%|vw|vh|rem)$/;
 const clampNum = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
 function NumberRow({
@@ -636,17 +703,21 @@ function NumberRow({
   );
 }
 
-function WidthRow({
+function SizeRow({
+  label,
   value,
   computedPx,
+  units = ["px", "%", "vw", "rem"],
   onChange,
 }: {
+  label: string;
   value: string | undefined;
   computedPx?: number;
+  units?: readonly string[];
   onChange: (next: string | undefined) => void;
 }) {
-  const match = value ? WIDTH_RE.exec(value) : null;
-  const [unit, setUnit] = useState<string>(match?.[2] ?? (computedPx ? "px" : "%"));
+  const match = value ? SIZE_RE.exec(value) : null;
+  const [unit, setUnit] = useState<string>(match?.[2] ?? (computedPx ? "px" : (units[0] ?? "px")));
   const amount = match?.[1] ?? "";
   const isSet = Boolean(amount);
   return (
@@ -654,13 +725,13 @@ function WidthRow({
       className={cx("adm-ri__numrow", isSet && "is-set")}
       title={
         isSet
-          ? `Width: ${value} (custom override)`
+          ? `${label}: ${value} (custom override)`
           : computedPx !== undefined
-            ? `Width: ${computedPx}px (live computed at current screen size)`
-            : "Width: automatic"
+            ? `${label}: ${computedPx}px (live computed at current screen size)`
+            : `${label}: automatic`
       }
     >
-      <span>Width</span>
+      <span>{label}</span>
       <span className="adm-ri__numbox">
         <input
           type="number"
@@ -670,6 +741,17 @@ function WidthRow({
           min={0}
           max={9999}
           step={unit === "px" ? 1 : 0.5}
+          onKeyDown={(e) => {
+            if (!amount && computedPx !== undefined && unit === "px") {
+              if (e.key === "ArrowUp") {
+                e.preventDefault();
+                onChange(`${clampNum(computedPx + 1, 0, 9999)}px`);
+              } else if (e.key === "ArrowDown") {
+                e.preventDefault();
+                onChange(`${clampNum(computedPx - 1, 0, 9999)}px`);
+              }
+            }
+          }}
           onChange={(e) => {
             const raw = e.target.value;
             if (raw === "") return onChange(undefined);
@@ -678,17 +760,18 @@ function WidthRow({
           }}
         />
         <select
-          aria-label="Width unit"
+          aria-label={`${label} unit`}
           value={unit}
           onChange={(e) => {
             setUnit(e.target.value);
             if (amount) onChange(`${amount}${e.target.value}`);
           }}
         >
-          <option value="%">%</option>
-          <option value="px">px</option>
-          <option value="vw">vw</option>
-          <option value="rem">rem</option>
+          {units.map((u) => (
+            <option key={u} value={u}>
+              {u}
+            </option>
+          ))}
         </select>
       </span>
     </label>
@@ -711,6 +794,24 @@ const VALIGN_OPTIONS: readonly { value: ComponentVAlign; label: string }[] = [
   { value: "Top", label: "Top" },
   { value: "Middle", label: "Middle" },
   { value: "Bottom", label: "Bottom" },
+];
+
+const JUSTIFY_OPTIONS: readonly { value: ComponentJustify; label: string; title: string }[] = [
+  { value: "start", label: "Start", title: "Pack items at the start of the frame" },
+  { value: "center", label: "Center", title: "Center items along the frame" },
+  { value: "end", label: "End", title: "Pack items at the end of the frame" },
+  { value: "between", label: "Space", title: "Distribute items with equal space between them" },
+];
+
+const SIZING_MODE_OPTIONS: readonly {
+  value: "auto" | ComponentSizingMode;
+  label: string;
+  title: string;
+}[] = [
+  { value: "auto", label: "Auto", title: "Revert to theme default size" },
+  { value: "hug", label: "Hug", title: "Hug content size tightly" },
+  { value: "fill", label: "Fill", title: "Fill available frame space (100%)" },
+  { value: "fixed", label: "Fixed", title: "Use exact custom dimension below" },
 ];
 
 /**
@@ -754,12 +855,30 @@ function SizePositionPanel({
     flash(feedback ?? `Updated ${BREAKPOINT_LABELS[device]}`);
   };
 
-  const dirtyHere = layoutHasValues(value[key]);
-  const widthMode: "auto" | "full" | "custom" = layout.fullWidth
-    ? "full"
-    : layout.width
-      ? "custom"
-      : "auto";
+  const dirtyHere = Boolean(
+    layout.width ||
+    layout.height ||
+    layout.widthMode ||
+    layout.heightMode ||
+    layout.fullWidth ||
+    layout.layoutMode ||
+    layout.align ||
+    layout.vAlign ||
+    layout.justify ||
+    layout.fontSize !== undefined ||
+    layout.offsetX !== undefined ||
+    layout.offsetY !== undefined ||
+    layout.marginTop !== undefined ||
+    layout.marginBottom !== undefined ||
+    layout.paddingX !== undefined ||
+    layout.paddingY !== undefined ||
+    layout.gap !== undefined ||
+    layout.hidden,
+  );
+  const effectiveWidthMode: "auto" | ComponentSizingMode =
+    layout.widthMode ?? (layout.fullWidth ? "fill" : layout.width ? "fixed" : "auto");
+  const effectiveHeightMode: "auto" | ComponentSizingMode =
+    layout.heightMode ?? (layout.height ? "fixed" : "auto");
 
   return (
     <section className="adm-ri__card" aria-label="Frame layout, size and position">
@@ -779,7 +898,7 @@ function SizePositionPanel({
         {showFrameLayout && (
           <div className="adm-ri__ctrl">
             <div className="adm-ri__ctrlhead">
-              <span className="adm-ri__ctrllabel">Columns / Layout</span>
+              <span className="adm-ri__ctrllabel">Columns / Direction</span>
               {layout.layoutMode && (
                 <button
                   type="button"
@@ -815,94 +934,176 @@ function SizePositionPanel({
           </div>
         )}
 
-        {/* Per-device Width Mode (Auto | Full 100% | Custom) + exact length input */}
+        {/* Per-device Figma Width Sizing (Auto | Hug | Fill | Fixed) */}
         <div className="adm-ri__ctrl">
           <div className="adm-ri__ctrlhead">
-            <span className="adm-ri__ctrllabel">Frame Width</span>
-            {(layout.fullWidth || layout.width) && (
+            <span className="adm-ri__ctrllabel">Width Sizing</span>
+            {effectiveWidthMode !== "auto" && (
               <button
                 type="button"
                 className="adm-ri__clearbtn"
                 onClick={() =>
-                  patch({ fullWidth: undefined, width: undefined }, "Width reset to Auto")
+                  patch(
+                    { widthMode: undefined, fullWidth: undefined, width: undefined },
+                    `Width reverted to Auto on ${BREAKPOINT_LABELS[device]}`,
+                  )
                 }
               >
                 Clear
               </button>
             )}
           </div>
-          <div className="adm-ri__segrow adm-ri__segrow--3">
-            <button
-              type="button"
-              aria-pressed={widthMode === "auto"}
-              className={cx("adm-ri__segbtn", widthMode === "auto" && "is-active")}
-              onClick={() =>
-                patch(
-                  { fullWidth: undefined, width: undefined },
-                  `Auto width on ${BREAKPOINT_LABELS[device]}`,
-                )
-              }
-            >
-              Auto
-            </button>
-            <button
-              type="button"
-              aria-pressed={widthMode === "full"}
-              className={cx("adm-ri__segbtn", widthMode === "full" && "is-active")}
-              title="Stretch full width (100%) on this device"
-              onClick={() =>
-                patch(
-                  { fullWidth: true, width: "100%" },
-                  `Full width (100%) on ${BREAKPOINT_LABELS[device]}`,
-                )
-              }
-            >
-              Full (100%)
-            </button>
-            <button
-              type="button"
-              aria-pressed={widthMode === "custom"}
-              className={cx("adm-ri__segbtn", widthMode === "custom" && "is-active")}
-              onClick={() =>
-                patch(
-                  {
-                    fullWidth: undefined,
-                    width:
-                      layout.width && layout.width !== "100%"
-                        ? layout.width
-                        : computed?.width
-                          ? `${computed.width}px`
-                          : "100%",
-                  },
-                  `Custom width on ${BREAKPOINT_LABELS[device]}`,
-                )
-              }
-            >
-              Custom
-            </button>
+          <div className="adm-ri__segrow adm-ri__segrow--4">
+            {SIZING_MODE_OPTIONS.map((opt) => {
+              const active = effectiveWidthMode === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  title={opt.title}
+                  aria-pressed={active}
+                  className={cx("adm-ri__segbtn", active && "is-active")}
+                  onClick={() => {
+                    if (opt.value === "auto") {
+                      patch(
+                        { widthMode: undefined, fullWidth: undefined, width: undefined },
+                        `Width Auto on ${BREAKPOINT_LABELS[device]}`,
+                      );
+                    } else if (opt.value === "hug") {
+                      patch(
+                        { widthMode: "hug", fullWidth: undefined, width: undefined },
+                        `Width Hug on ${BREAKPOINT_LABELS[device]}`,
+                      );
+                    } else if (opt.value === "fill") {
+                      patch(
+                        { widthMode: "fill", fullWidth: true, width: undefined },
+                        `Width Fill (100%) on ${BREAKPOINT_LABELS[device]}`,
+                      );
+                    } else {
+                      const nextW =
+                        layout.width && layout.width !== "100%"
+                          ? layout.width
+                          : computed?.width
+                            ? `${computed.width}px`
+                            : "240px";
+                      patch(
+                        { widthMode: "fixed", fullWidth: undefined, width: nextW },
+                        `Fixed width ${nextW} on ${BREAKPOINT_LABELS[device]}`,
+                      );
+                    }
+                  }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <WidthRow
-          value={layout.fullWidth ? "100%" : layout.width}
-          computedPx={computed?.width}
-          onChange={(width) =>
-            patch(
-              {
-                width,
-                fullWidth: width === "100%" ? true : undefined,
-              },
-              width
-                ? `Width ${width} on ${BREAKPOINT_LABELS[device]}`
-                : `Auto width on ${BREAKPOINT_LABELS[device]}`,
-            )
-          }
-        />
+        {/* Per-device Figma Height Sizing (Auto | Hug | Fill | Fixed) */}
+        <div className="adm-ri__ctrl">
+          <div className="adm-ri__ctrlhead">
+            <span className="adm-ri__ctrllabel">Height Sizing</span>
+            {effectiveHeightMode !== "auto" && (
+              <button
+                type="button"
+                className="adm-ri__clearbtn"
+                onClick={() =>
+                  patch(
+                    { heightMode: undefined, height: undefined },
+                    `Height reverted to Auto on ${BREAKPOINT_LABELS[device]}`,
+                  )
+                }
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <div className="adm-ri__segrow adm-ri__segrow--4">
+            {SIZING_MODE_OPTIONS.map((opt) => {
+              const active = effectiveHeightMode === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  title={opt.title}
+                  aria-pressed={active}
+                  className={cx("adm-ri__segbtn", active && "is-active")}
+                  onClick={() => {
+                    if (opt.value === "auto") {
+                      patch(
+                        { heightMode: undefined, height: undefined },
+                        `Height Auto on ${BREAKPOINT_LABELS[device]}`,
+                      );
+                    } else if (opt.value === "hug") {
+                      patch(
+                        { heightMode: "hug", height: undefined },
+                        `Height Hug on ${BREAKPOINT_LABELS[device]}`,
+                      );
+                    } else if (opt.value === "fill") {
+                      patch(
+                        { heightMode: "fill", height: undefined },
+                        `Height Fill (100%) on ${BREAKPOINT_LABELS[device]}`,
+                      );
+                    } else {
+                      const nextH =
+                        layout.height ?? (computed?.height ? `${computed.height}px` : "120px");
+                      patch(
+                        { heightMode: "fixed", height: nextH },
+                        `Fixed height ${nextH} on ${BREAKPOINT_LABELS[device]}`,
+                      );
+                    }
+                  }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="adm-ri__numgrid">
+          <SizeRow
+            label="Width"
+            value={effectiveWidthMode === "fill" ? "100%" : layout.width}
+            computedPx={computed?.width}
+            units={["px", "%", "vw", "rem"]}
+            onChange={(width) =>
+              patch(
+                {
+                  width,
+                  widthMode: width ? "fixed" : undefined,
+                  fullWidth: undefined,
+                },
+                width
+                  ? `Fixed width ${width} on ${BREAKPOINT_LABELS[device]}`
+                  : `Auto width on ${BREAKPOINT_LABELS[device]}`,
+              )
+            }
+          />
+          <SizeRow
+            label="Height"
+            value={effectiveHeightMode === "fill" ? "100%" : layout.height}
+            computedPx={computed?.height}
+            units={["px", "%", "vh", "rem"]}
+            onChange={(height) =>
+              patch(
+                {
+                  height,
+                  heightMode: height ? "fixed" : undefined,
+                },
+                height
+                  ? `Fixed height ${height} on ${BREAKPOINT_LABELS[device]}`
+                  : `Auto height on ${BREAKPOINT_LABELS[device]}`,
+              )
+            }
+          />
+        </div>
 
         {/* Per-device Content Alignment (Horizontal: Left | Center | Right) */}
         <div className="adm-ri__ctrl">
           <div className="adm-ri__ctrlhead">
-            <span className="adm-ri__ctrllabel">Content Align</span>
+            <span className="adm-ri__ctrllabel">Horizontal Align</span>
             {layout.align && (
               <button
                 type="button"
@@ -945,36 +1146,76 @@ function SizePositionPanel({
           </div>
         </div>
 
-        {/* Per-device Vertical Alignment (Top | Middle | Bottom) for frames/containers */}
+        {/* Per-device Vertical Alignment (Top | Middle | Bottom) for any frame or element */}
+        <div className="adm-ri__ctrl">
+          <div className="adm-ri__ctrlhead">
+            <span className="adm-ri__ctrllabel">Vertical Align</span>
+            {layout.vAlign && (
+              <button
+                type="button"
+                className="adm-ri__clearbtn"
+                onClick={() => patch({ vAlign: undefined }, "Vertical align reset")}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <div className="adm-ri__segrow adm-ri__segrow--3">
+            {VALIGN_OPTIONS.map((opt) => {
+              const active = layout.vAlign === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={active}
+                  className={cx("adm-ri__segbtn", active && "is-active")}
+                  onClick={() =>
+                    patch(
+                      { vAlign: active ? undefined : opt.value },
+                      active
+                        ? `Vertical align reset on ${BREAKPOINT_LABELS[device]}`
+                        : `Aligned ${opt.label} on ${BREAKPOINT_LABELS[device]}`,
+                    )
+                  }
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Per-device Distribution / Justify (Start | Center | End | Space Between) for frames/groups */}
         {showFrameLayout && (
           <div className="adm-ri__ctrl">
             <div className="adm-ri__ctrlhead">
-              <span className="adm-ri__ctrllabel">Vertical Align</span>
-              {layout.vAlign && (
+              <span className="adm-ri__ctrllabel">Distribution (Justify)</span>
+              {layout.justify && (
                 <button
                   type="button"
                   className="adm-ri__clearbtn"
-                  onClick={() => patch({ vAlign: undefined }, "Vertical align reset")}
+                  onClick={() => patch({ justify: undefined }, "Distribution reset")}
                 >
                   Clear
                 </button>
               )}
             </div>
-            <div className="adm-ri__segrow adm-ri__segrow--3">
-              {VALIGN_OPTIONS.map((opt) => {
-                const active = layout.vAlign === opt.value;
+            <div className="adm-ri__segrow adm-ri__segrow--4">
+              {JUSTIFY_OPTIONS.map((opt) => {
+                const active = layout.justify === opt.value;
                 return (
                   <button
                     key={opt.value}
                     type="button"
+                    title={opt.title}
                     aria-pressed={active}
                     className={cx("adm-ri__segbtn", active && "is-active")}
                     onClick={() =>
                       patch(
-                        { vAlign: active ? undefined : opt.value },
+                        { justify: active ? undefined : opt.value },
                         active
-                          ? `Vertical align reset on ${BREAKPOINT_LABELS[device]}`
-                          : `Aligned ${opt.label} on ${BREAKPOINT_LABELS[device]}`,
+                          ? `Distribution reset on ${BREAKPOINT_LABELS[device]}`
+                          : `Distribution ${opt.label} on ${BREAKPOINT_LABELS[device]}`,
                       )
                     }
                   >
@@ -1075,8 +1316,16 @@ function SizePositionPanel({
             type="button"
             className="adm-ri__resetfull"
             onClick={() => {
-              onChange({ ...value, [key]: undefined });
-              flash(`Reset ${BREAKPOINT_LABELS[device]} overrides`);
+              const preserved: ComponentLayout = {};
+              if (layout.imageFit !== undefined) preserved.imageFit = layout.imageFit;
+              if (layout.imageScale !== undefined) preserved.imageScale = layout.imageScale;
+              if (layout.imagePosX !== undefined) preserved.imagePosX = layout.imagePosX;
+              if (layout.imagePosY !== undefined) preserved.imagePosY = layout.imagePosY;
+              onChange({
+                ...value,
+                [key]: layoutHasValues(preserved) ? preserved : undefined,
+              });
+              flash(`Reset ${BREAKPOINT_LABELS[device]} layout & spacing`);
             }}
           >
             <InspectorGlyph kind="reset" />
@@ -1249,12 +1498,32 @@ export function RightInspector({
   const seoTitle = typeof seoObj.title === "string" ? seoObj.title : "";
   const seoDesc = typeof seoObj.description === "string" ? seoObj.description : "";
   const seoOg = typeof seoObj.ogImage === "string" ? seoObj.ogImage : "";
+  const seoCanonical = typeof seoObj.canonicalUrl === "string" ? seoObj.canonicalUrl : "";
+  const seoFocusKeyword = typeof seoObj.focusKeyword === "string" ? seoObj.focusKeyword : "";
+  const seoSchemaType = typeof seoObj.schemaType === "string" ? seoObj.schemaType : "WebPage";
+  const seoNoIndex = seoObj.noIndex === true;
+  const seoNoFollow = seoObj.noFollow === true;
   const wrapperClass = typeof pageContent.wrapperClass === "string" ? pageContent.wrapperClass : "";
 
-  const updateSeoField = (key: "title" | "description" | "ogImage", val: string | undefined) => {
+  const updateSeoField = (
+    key:
+      | "title"
+      | "description"
+      | "ogImage"
+      | "canonicalUrl"
+      | "focusKeyword"
+      | "schemaType"
+      | "noIndex"
+      | "noFollow",
+    val: string | boolean | undefined,
+  ) => {
     const nextSeo: Record<string, unknown> = { ...seoObj };
-    if (val === undefined) delete nextSeo[key];
-    else nextSeo[key] = val;
+    if (val === undefined || val === false || val === "") {
+      if (key === "title" || key === "description") nextSeo[key] = "";
+      else delete nextSeo[key];
+    } else {
+      nextSeo[key] = val;
+    }
     onChangePageContent({ ...pageContent, seo: nextSeo }, true);
   };
 
@@ -2398,6 +2667,99 @@ export function RightInspector({
                       </div>
                     </div>
                   </div>
+
+                  {/* Live Google SERP Snippet Preview */}
+                  <div className="adm-ri__serp" aria-label="Google SERP preview">
+                    <span className="adm-ri__serp-eyebrow">Google SERP Preview</span>
+                    <span className="adm-ri__serp-url">
+                      {seoCanonical.trim() || `https://jamipartners.com/${slug}`}
+                    </span>
+                    <strong className="adm-ri__serp-title">
+                      {seoTitle.trim() || "Untitled Page – Jami Partners"}
+                    </strong>
+                    <p className="adm-ri__serp-desc">
+                      {seoDesc.trim() ||
+                        "Add a concise meta description (≤ 160 chars) to control how this page appears in Google results."}
+                    </p>
+                    {seoNoIndex && (
+                      <span className="adm-ri__serp-badge">Excluded from search (noindex)</span>
+                    )}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {(pageTab === "all" || pageTab === "content") && (
+              <section className="adm-ri__card">
+                <div className="adm-ri__cardhead">
+                  <span className="adm-ri__cardtitle">Indexing &amp; Structured Data</span>
+                  <span className="adm-lp__pill">5</span>
+                </div>
+                <div className="adm-ri__cardbody">
+                  <div className="adm-field">
+                    <label htmlFor="ri-seo-keyword">
+                      Focus Keyword <span className="adm-optional">(optional)</span>
+                    </label>
+                    <input
+                      id="ri-seo-keyword"
+                      className="adm-input"
+                      value={seoFocusKeyword}
+                      onChange={(e) => updateSeoField("focusKeyword", e.target.value)}
+                      placeholder="e.g. enterprise software development"
+                    />
+                  </div>
+
+                  <div className="adm-field">
+                    <label htmlFor="ri-seo-canonical">
+                      Canonical URL <span className="adm-optional">(optional)</span>
+                    </label>
+                    <input
+                      id="ri-seo-canonical"
+                      className="adm-input adm-mono"
+                      value={seoCanonical}
+                      onChange={(e) => updateSeoField("canonicalUrl", e.target.value)}
+                      placeholder={`/${slug} or https://jamipartners.com/${slug}`}
+                    />
+                  </div>
+
+                  <div className="adm-field">
+                    <label htmlFor="ri-seo-schema">Schema.org Type</label>
+                    <select
+                      id="ri-seo-schema"
+                      className="adm-input"
+                      value={seoSchemaType}
+                      onChange={(e) =>
+                        updateSeoField(
+                          "schemaType",
+                          e.target.value === "WebPage" ? undefined : e.target.value,
+                        )
+                      }
+                    >
+                      <option value="WebPage">WebPage (default)</option>
+                      <option value="Service">Service</option>
+                      <option value="SoftwareApplication">SoftwareApplication</option>
+                      <option value="Article">Article</option>
+                      <option value="None">None (disable page schema)</option>
+                    </select>
+                  </div>
+
+                  <label className="adm-check">
+                    <input
+                      type="checkbox"
+                      checked={seoNoIndex}
+                      onChange={(e) => updateSeoField("noIndex", e.target.checked)}
+                    />{" "}
+                    NoIndex (exclude from Google &amp; sitemap.xml)
+                  </label>
+
+                  <label className="adm-check">
+                    <input
+                      type="checkbox"
+                      checked={seoNoFollow}
+                      onChange={(e) => updateSeoField("noFollow", e.target.checked)}
+                    />{" "}
+                    NoFollow (do not follow outbound links)
+                  </label>
                 </div>
               </section>
             )}
@@ -2493,51 +2855,106 @@ export function RightInspector({
                 section.type === "serviceExecutionModels" &&
                 renderServiceExecutionModelsManager()}
 
-              <SizePositionPanel
-                device={device}
-                value={getComponentStyle(section, focusedLayer.objectId)}
-                computed={computedMetrics}
-                showFrameLayout={
-                  isGroupFocused || focusedLayer.tag === "CARD" || focusedLayer.tag === "FORM"
-                }
-                onChange={(nextStyle, coalesce) =>
-                  onUpdateComponentStyle(focusedLayer.objectId, nextStyle, coalesce)
-                }
-              />
-
-              {/* Image Box Fit, Scale/Position Framing, Shadow & Opacity for ANY IMG or background-image layer */}
-              {(focusedLayer.tag === "IMG" ||
-                (section.type === "cta" && focusedLayer.objectId === "banner") ||
-                (section.type === "heroSlider" && /^slide-\d+$/.test(focusedLayer.objectId))) &&
-                !focusedLayer.isExtraItem &&
+              {/* Image Scale, Drag-to-Pan Focal Position, Fit, Shadow & Opacity for ANY IMG, Card-with-Image, or background layer */}
+              {!focusedLayer.isExtraItem &&
                 section.type !== "customBlock" &&
                 (() => {
-                  const st = getComponentStyle(section, focusedLayer.objectId);
+                  const isDirectImg = focusedLayer.tag === "IMG";
+                  const isBgLayer =
+                    (section.type === "cta" && focusedLayer.objectId === "banner") ||
+                    (section.type === "heroSlider" && /^slide-\d+$/.test(focusedLayer.objectId));
+                  const nestedImgChild =
+                    !isDirectImg && !isBgLayer
+                      ? (focusedLayer.children?.find((c) => c.tag === "IMG") ??
+                        structure.allNodes.find(
+                          (n) =>
+                            n.tag === "IMG" && n.objectId.startsWith(`${focusedLayer.objectId}-`),
+                        ))
+                      : undefined;
+
+                  if (!isDirectImg && !isBgLayer && !nestedImgChild) return null;
+
+                  const targetObjectId = nestedImgChild
+                    ? nestedImgChild.objectId
+                    : focusedLayer.objectId;
+                  const targetLayer = nestedImgChild ?? focusedLayer;
+                  const previewSrc =
+                    extractImageSrcFromLayer(section, targetLayer) ??
+                    (isBgLayer ? readImageSrc(section.background) : undefined);
+
+                  const st = getComponentStyle(section, targetObjectId);
+                  const bpKey = LAYOUT_KEY[device];
+                  const bpLayout: ComponentLayout = st[bpKey] ?? {};
+                  const bpImageScale = bpLayout.imageScale ?? st.imageScale;
+                  const bpImagePosX = bpLayout.imagePosX ?? st.imagePosX;
+                  const bpImagePosY = bpLayout.imagePosY ?? st.imagePosY;
+                  const bpImageFit = bpLayout.imageFit ?? st.imageFit;
+                  const imgDirtyHere = Boolean(
+                    bpLayout.imageFit ||
+                    (bpLayout.imageScale !== undefined && bpLayout.imageScale !== 100) ||
+                    bpLayout.imagePosX !== undefined ||
+                    bpLayout.imagePosY !== undefined,
+                  );
                   const patchImg = (partial: Partial<ComponentStyleOverride>, coalesce = false) =>
-                    onUpdateComponentStyle(focusedLayer.objectId, { ...st, ...partial }, coalesce);
-                  const isBgLayer = focusedLayer.tag !== "IMG";
+                    onUpdateComponentStyle(targetObjectId, { ...st, ...partial }, coalesce);
+                  const patchBpImg = (partial: Partial<ComponentLayout>, coalesce = false) =>
+                    onUpdateComponentStyle(
+                      targetObjectId,
+                      { ...st, [bpKey]: { ...bpLayout, ...partial } },
+                      coalesce,
+                    );
+
+                  const pairedOverlay =
+                    structure.allNodes.find(
+                      (n) =>
+                        n.tag === "OVL" &&
+                        (n.objectId === `${focusedLayer.objectId}-overlay` ||
+                          n.objectId === `${targetObjectId}-overlay` ||
+                          (targetObjectId.endsWith("-image") &&
+                            n.objectId === targetObjectId.replace(/-image$/, "-overlay"))),
+                    ) ?? undefined;
+
                   return (
                     <section className="adm-ri__card" aria-label="Image Box and Framing">
                       <div className="adm-ri__cardhead">
                         <span className="adm-ri__cardtitle">
-                          {isBgLayer ? "Background Photo Zoom & Crop" : "Image Box & Framing"}
+                          {isBgLayer
+                            ? "Background Photo Zoom & Crop"
+                            : nestedImgChild
+                              ? "Card Image Focus & Zoom"
+                              : "Image Box & Framing"}
+                        </span>
+                        <span className={cx("adm-ri__devbadge", imgDirtyHere && "is-dirty")}>
+                          {BREAKPOINT_LABELS[device]}
                         </span>
                       </div>
                       <div className="adm-ri__cardbody">
+                        {pairedOverlay && (
+                          <button
+                            type="button"
+                            className="adm-ri__ovjump"
+                            onClick={() => onSelectObject(pairedOverlay.objectId)}
+                          >
+                            <span className="adm-lp__tag adm-lp__tag--ovl">OVL</span>
+                            <span>Edit {pairedOverlay.label} →</span>
+                          </button>
+                        )}
                         {isBgLayer && (
                           <p className="adm-hint adm-ri__bgcrop-hint">
-                            Adjusts the background photo crop only. Use{" "}
-                            <strong>Content Align</strong> above to align text &amp; buttons.
+                            Saved for <strong>{BREAKPOINT_LABELS[device]}</strong> only. Use{" "}
+                            <strong>Content Align</strong> below to align text &amp; buttons.
                           </p>
                         )}
                         <ImageFrameControl
                           value={{
-                            imageScale: st.imageScale,
-                            imagePosX: st.imagePosX,
-                            imagePosY: st.imagePosY,
+                            imageScale: bpImageScale,
+                            imagePosX: bpImagePosX,
+                            imagePosY: bpImagePosY,
                           }}
+                          previewSrc={previewSrc}
+                          imageFit={bpImageFit ?? "cover"}
                           disabled={locked}
-                          onChange={(nextFrame, coalesce) => patchImg(nextFrame, coalesce)}
+                          onChange={(nextFrame, coalesce) => patchBpImg(nextFrame, coalesce)}
                         />
 
                         {!isBgLayer && (
@@ -2633,14 +3050,14 @@ export function RightInspector({
                               </div>
                               <div className="adm-ri__segrow adm-ri__segrow--3">
                                 {(["cover", "contain", "fill"] as const).map((fit) => {
-                                  const active = st.imageFit === fit;
+                                  const active = bpImageFit === fit;
                                   return (
                                     <button
                                       key={fit}
                                       type="button"
                                       className={cx("adm-ri__segbtn", active && "is-active")}
                                       onClick={() =>
-                                        patchImg({ imageFit: active ? undefined : fit })
+                                        patchBpImg({ imageFit: active ? undefined : fit })
                                       }
                                     >
                                       {fit.charAt(0).toUpperCase() + fit.slice(1)}
@@ -2699,16 +3116,42 @@ export function RightInspector({
                   );
                 })()}
 
-              <ComponentStylePanel
-                tag={focusedLayer.tag}
-                value={getComponentStyle(section, focusedLayer.objectId)}
-                pageColors={pageColors}
-                disabled={locked}
-                onChange={(nextStyle, coalesce) =>
-                  onUpdateComponentStyle(focusedLayer.objectId, nextStyle, coalesce)
-                }
-                onReset={() => onResetComponentStyle(focusedLayer.objectId)}
-              />
+              {focusedLayer.tag === "OVL" ? (
+                <ImageOverlayPanel
+                  device={device}
+                  value={getComponentStyle(section, focusedLayer.objectId)}
+                  pageColors={pageColors}
+                  disabled={locked}
+                  onChange={(nextStyle, coalesce) =>
+                    onUpdateComponentStyle(focusedLayer.objectId, nextStyle, coalesce)
+                  }
+                />
+              ) : (
+                <>
+                  <SizePositionPanel
+                    device={device}
+                    value={getComponentStyle(section, focusedLayer.objectId)}
+                    computed={computedMetrics}
+                    showFrameLayout={
+                      isGroupFocused || focusedLayer.tag === "CARD" || focusedLayer.tag === "FORM"
+                    }
+                    onChange={(nextStyle, coalesce) =>
+                      onUpdateComponentStyle(focusedLayer.objectId, nextStyle, coalesce)
+                    }
+                  />
+
+                  <ComponentStylePanel
+                    tag={focusedLayer.tag}
+                    value={getComponentStyle(section, focusedLayer.objectId)}
+                    pageColors={pageColors}
+                    disabled={locked}
+                    onChange={(nextStyle, coalesce) =>
+                      onUpdateComponentStyle(focusedLayer.objectId, nextStyle, coalesce)
+                    }
+                    onReset={() => onResetComponentStyle(focusedLayer.objectId)}
+                  />
+                </>
+              )}
             </div>
           ) : (
             <div className="adm-ri__stack">
@@ -2757,27 +3200,40 @@ export function RightInspector({
                 hasSectionBackgroundImage &&
                 (() => {
                   const secStyle = getComponentStyle(section, "__section__");
+                  const bpKey = LAYOUT_KEY[device];
+                  const bpLayout: ComponentLayout = secStyle[bpKey] ?? {};
+                  const bgDirtyHere = Boolean(
+                    (bpLayout.imageScale !== undefined && bpLayout.imageScale !== 100) ||
+                    bpLayout.imagePosX !== undefined ||
+                    bpLayout.imagePosY !== undefined,
+                  );
                   return (
                     <section className="adm-ri__card" aria-label="Background Photo Zoom and Crop">
                       <div className="adm-ri__cardhead">
                         <span className="adm-ri__cardtitle">Background Photo Zoom &amp; Crop</span>
+                        <span className={cx("adm-ri__devbadge", bgDirtyHere && "is-dirty")}>
+                          {BREAKPOINT_LABELS[device]}
+                        </span>
                       </div>
                       <div className="adm-ri__cardbody">
                         <p className="adm-hint adm-ri__bgcrop-hint">
-                          Adjusts the background photo crop only. Use <strong>Content Align</strong>{" "}
-                          above to align text &amp; buttons.
+                          Saved for <strong>{BREAKPOINT_LABELS[device]}</strong> only. Use{" "}
+                          <strong>Content Align</strong> above to align text &amp; buttons.
                         </p>
                         <ImageFrameControl
                           value={{
-                            imageScale: secStyle.imageScale,
-                            imagePosX: secStyle.imagePosX,
-                            imagePosY: secStyle.imagePosY,
+                            imageScale: bpLayout.imageScale ?? secStyle.imageScale,
+                            imagePosX: bpLayout.imagePosX ?? secStyle.imagePosX,
+                            imagePosY: bpLayout.imagePosY ?? secStyle.imagePosY,
                           }}
+                          previewSrc={
+                            readImageSrc(section.background) ?? readImageSrc(section.image)
+                          }
                           disabled={locked}
                           onChange={(nextFrame, coalesce) =>
                             onUpdateComponentStyle(
                               "__section__",
-                              { ...secStyle, ...nextFrame },
+                              { ...secStyle, [bpKey]: { ...bpLayout, ...nextFrame } },
                               coalesce,
                             )
                           }

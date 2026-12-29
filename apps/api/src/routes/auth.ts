@@ -71,7 +71,12 @@ authRouter.post("/login", loginLimiter, async (req, res) => {
   }
   if (!user.active || (user.lockedUntil && user.lockedUntil > new Date())) {
     await verifyPassword(password, DUMMY_HASH);
-    await audit(req, "auth.login_blocked", `user:${user.id}`, { userId: user.id, email });
+    await audit(req, "auth.login_blocked", `user:${user.id}`, {
+      userId: user.id,
+      email,
+      actorName: user.name,
+      actorRole: user.role,
+    });
     throw invalid;
   }
   if (!(await verifyPassword(password, user.passwordHash))) {
@@ -81,7 +86,12 @@ authRouter.post("/login", loginLimiter, async (req, res) => {
       user.failedLogins = 0;
     }
     await user.save();
-    await audit(req, "auth.login_failed", `user:${user.id}`, { userId: user.id, email });
+    await audit(req, "auth.login_failed", `user:${user.id}`, {
+      userId: user.id,
+      email,
+      actorName: user.name,
+      actorRole: user.role,
+    });
     throw invalid;
   }
 
@@ -90,7 +100,12 @@ authRouter.post("/login", loginLimiter, async (req, res) => {
   user.lastLoginAt = new Date();
   await user.save();
   await startSession(res, req, user, remember);
-  await audit(req, "auth.login", `user:${user.id}`, { userId: user.id, email });
+  await audit(req, "auth.login", `user:${user.id}`, {
+    userId: user.id,
+    email,
+    actorName: user.name,
+    actorRole: user.role,
+  });
   res.json({ user: toPublicUser(user) });
 });
 
@@ -146,8 +161,15 @@ authRouter.post("/logout", async (req, res) => {
       { tokenHash: hashToken(raw), revokedAt: null },
       { revokedAt: new Date() },
     );
-    if (session)
-      await audit(req, "auth.logout", `session:${session.id}`, { userId: String(session.user) });
+    if (session) {
+      const account = await User.findById(session.user).select("name email role").lean();
+      await audit(req, "auth.logout", `session:${session.id}`, {
+        userId: String(session.user),
+        email: account?.email,
+        actorName: account?.name,
+        actorRole: account?.role,
+      });
+    }
   }
   clearAuthCookies(res);
   res.status(204).end();

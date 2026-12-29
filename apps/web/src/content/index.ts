@@ -1,9 +1,11 @@
 import "server-only";
 import {
+  DEFAULT_PUBLIC_MARKETING_SETTINGS,
   type CaseStudy,
   type ClientLogo,
   type Navigation,
   type Page,
+  type PublicMarketingSettings,
   normalizePath,
   slugSchema,
 } from "@jp/schemas";
@@ -24,6 +26,7 @@ export const contentTags = {
   caseStudies: "case-studies",
   clientLogos: "client-logos",
   redirects: "redirects",
+  marketingSettings: "marketing-settings",
 } as const;
 
 export class ContentNotFound extends Error {}
@@ -60,6 +63,8 @@ export type PageSummary = {
   title: string;
   description: string;
   publishedAt: string;
+  updatedAt?: string;
+  noIndex?: boolean;
 };
 
 /** Every published page with its title and description (sitemap, llms.txt). */
@@ -112,5 +117,25 @@ export async function getRedirect(segments: string[]): Promise<RedirectRule | un
   } catch (err) {
     console.warn(`[content] redirects unavailable: ${String(err)}`);
     return undefined;
+  }
+}
+
+/**
+ * Public Marketing & SEO settings (GTM, GA4, Clarity, search engine verification tags).
+ * Cached with the `marketing-settings` tag and revalidated immediately on admin save.
+ */
+export async function getPublicMarketingSettings(): Promise<PublicMarketingSettings> {
+  try {
+    const res = await fetch(`${API}/api/public/marketing/settings`, {
+      cache: "force-cache",
+      next: { tags: [contentTags.marketingSettings] },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) throw new Error(`Public marketing settings: HTTP ${res.status}`);
+    const data = (await res.json()) as { settings?: PublicMarketingSettings };
+    return data.settings ?? DEFAULT_PUBLIC_MARKETING_SETTINGS;
+  } catch (err) {
+    console.warn(`[content] marketing settings unavailable, using defaults: ${String(err)}`);
+    return DEFAULT_PUBLIC_MARKETING_SETTINGS;
   }
 }

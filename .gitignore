@@ -14,6 +14,7 @@ next-env.d.ts
 .env
 .env.*
 !.env.example
+CREDENTIALS.md
 
 # prisma generated client
 apps/api/src/generated/
@@ -40,3 +41,6 @@ Thumbs.db
 
 # image exports from deploy/build-images.ps1
 /deploy/out/
+
+# local QA screenshot exports
+qa-assets/

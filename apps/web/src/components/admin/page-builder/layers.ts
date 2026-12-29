@@ -15,7 +15,8 @@ import {
 } from "./componentCatalog";
 import { defaultFor, humanize, type JsonSchema } from "../SchemaForm";
 
-export type LayerTag = "PILL" | "H1" | "H2" | "B1" | "BTN" | "IMG" | "CARD" | "FORM" | "NOTE";
+export type LayerTag =
+  "PILL" | "H1" | "H2" | "B1" | "BTN" | "IMG" | "OVL" | "CARD" | "FORM" | "NOTE";
 
 export type LayerBinding = {
   /** Top-level field keys on the section schema belonging to this component. */
@@ -1600,6 +1601,7 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
       push("banner", "CARD", "CTA Strip", cleanText(section.text, "Banner container"), {
         fieldKeys: ["background"],
       });
+      push("banner-overlay", "OVL", "Background Overlay", "Image overlay");
       push("text", "H2", "CTA Heading", cleanText(section.text), { fieldKeys: ["text"] });
       push("button", "BTN", "CTA Button", cleanText(section.buttonLabel), {
         fieldKeys: ["buttonLabel"],
@@ -1623,6 +1625,7 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
     }
 
     case "joinTeam": {
+      push("background-overlay", "OVL", "Background Overlay", "Section background overlay");
       push("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), { fieldKeys: ["eyebrow"] });
       push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
       push("text", "B1", "Body Copy", cleanText(section.text), { fieldKeys: ["text"] });
@@ -1632,20 +1635,26 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
       push("photo", "IMG", "Team Photo", fileLabel(section.photo, "Theme photo"), {
         fieldKeys: ["photo"],
       });
+      push("photo-overlay", "OVL", "Photo Overlay", "Team photo overlay");
       break;
     }
 
     case "contactBlock": {
       push("heading", "H2", "Heading", cleanText(section.heading), { fieldKeys: ["heading"] });
       push("text", "B1", "Body Copy", cleanText(section.text), { fieldKeys: ["text"] });
-      push("image", "IMG", "Badge Logo", fileLabel(section.image), { fieldKeys: ["image"] });
+      push("image", "IMG", "Insignia", fileLabel(section.image), { fieldKeys: ["image"] });
       push("form", "FORM", "Lead Form", cleanText(section.submitLabel, "Enquiry form"), {
+        fieldKeys: ["submitLabel"],
+      });
+      push("form-fields", "CARD", "Form Fields (2 Col)", "Name, Company, Email, Phone & Project");
+      push("form-submit", "BTN", "Submit Button", cleanText(section.submitLabel, "Send Request"), {
         fieldKeys: ["submitLabel"],
       });
       break;
     }
 
     case "pageBanner": {
+      push("background-overlay", "OVL", "Background Overlay", "Banner image overlay");
       const bc = section.breadcrumb as { label?: unknown } | undefined;
       push("breadcrumb", "NOTE", "Breadcrumb", cleanText(bc?.label, "Home / Page"), {
         fieldKeys: ["breadcrumb"],
@@ -1666,6 +1675,7 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
     }
 
     case "productBanner": {
+      push("background-overlay", "OVL", "Background Overlay", "Banner image overlay");
       push("breadcrumb", "NOTE", "Breadcrumb", "Breadcrumb strip", {
         fieldKeys: ["crumbs"],
       });
@@ -1715,6 +1725,7 @@ export function extractSectionLayers(section: Record<string, unknown>): LayerNod
     }
 
     case "focusBanner": {
+      push("background-overlay", "OVL", "Background Overlay", "Banner image overlay");
       const btn = section.button as { label?: unknown } | undefined;
       if (cleanText(section.heading) || cleanText(section.text) || btn) {
         push("card", "CARD", "Info Box", cleanText(section.heading, "Callout card"), {
@@ -2564,6 +2575,7 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
             arrayItem: { prop: "slides", index: 0, subKeys: ["buttonLabel"] },
           },
         );
+        pushPrimary("slide-0-overlay", "OVL", "Slide 1 Overlay", "Image scrim / overlay");
       }
       pushGroup({
         prop: "slides",
@@ -2584,6 +2596,12 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
               },
             },
             children: [
+              {
+                objectId: `slide-${i}-overlay`,
+                tag: "OVL",
+                label: `Slide ${n} Overlay`,
+                preview: "Image scrim / overlay",
+              },
               {
                 objectId: `slide-${i}-title`,
                 tag: "H1",
@@ -2703,6 +2721,12 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
                 label: `Practice ${n} Image`,
                 preview: fileLabel(item.image),
                 binding: { arrayItem: { prop: "items", index: i, subKeys: ["image"] } },
+              },
+              {
+                objectId: `item-${i}-overlay`,
+                tag: "OVL",
+                label: `Practice ${n} Overlay`,
+                preview: "Card image overlay",
               },
               {
                 objectId: `item-${i}-title`,
@@ -2872,6 +2896,12 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
             binding: { arrayItem: { prop: "cards", index: i, subKeys: ["title", "text"] } },
             children: [
               {
+                objectId: `card-${i}-overlay`,
+                tag: "OVL",
+                label: `Challenge ${n} Overlay`,
+                preview: "Card background overlay",
+              },
+              {
                 objectId: `card-${i}-title`,
                 tag: "H2",
                 label: `Module ${n} Title`,
@@ -2920,6 +2950,12 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
               },
             },
             children: [
+              {
+                objectId: `card-${i}-overlay`,
+                tag: "OVL",
+                label: `Challenge ${n} Overlay`,
+                preview: "Card background overlay",
+              },
               {
                 objectId: `card-${i}-title`,
                 tag: "H2",
@@ -3208,6 +3244,12 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
                 preview: fileLabel(box.image),
                 binding: { arrayItem: { prop: "boxes", index: i, subKeys: ["image"] } },
               },
+              {
+                objectId: `box-${i}-overlay`,
+                tag: "OVL",
+                label: `Benefit ${n} Overlay`,
+                preview: "Image overlay",
+              },
               ...(cleanText(box.title)
                 ? [
                     {
@@ -3259,6 +3301,12 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
                 label: `Half Box ${n} Image`,
                 preview: fileLabel(box.image),
                 binding: { arrayItem: { prop: "halfBoxes", index: i, subKeys: ["image"] } },
+              },
+              {
+                objectId: `halfBox-${i}-overlay`,
+                tag: "OVL",
+                label: `Half Box ${n} Overlay`,
+                preview: "Image overlay",
               },
               ...(cleanText(box.title)
                 ? [
@@ -3399,6 +3447,17 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
           preview: customItemPreview(item),
           hasDomObject: true,
           binding: { arrayItem: { prop: "items", index: i } },
+          children:
+            item.kind === "image" || (item.kind === "card" && Boolean(item.image))
+              ? [
+                  {
+                    objectId: `${item.id}-overlay`,
+                    tag: "OVL",
+                    label: `${customItemLabel(item)} Overlay`,
+                    preview: "Image overlay",
+                  },
+                ]
+              : undefined,
         })),
         createItem: () => ({
           id: makeComponentId("b2"),
@@ -4052,6 +4111,12 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
                 binding: { arrayItem: { prop: "models", index: i, subKeys: ["image"] } },
               },
               {
+                objectId: `model-${i}-overlay`,
+                tag: "OVL",
+                label: `Model ${n} Overlay`,
+                preview: "Header scrim / overlay",
+              },
+              {
                 objectId: `model-${i}-title`,
                 tag: "H2",
                 label: `Model ${n} Title`,
@@ -4126,6 +4191,30 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
     }
   }
 
+  // Pair every primary photo (`image`, `flowImage`) and custom image/card extra item with its
+  // separate editable Overlay (`OVL`) layer if not already registered.
+  const existingIds = new Set(allNodes.map((n) => n.objectId));
+  const withOverlays: LayerNode[] = [];
+  for (const node of primary) {
+    withOverlays.push(node);
+    if (
+      node.tag === "IMG" &&
+      (node.objectId === "image" || node.objectId === "flowImage") &&
+      !existingIds.has(`${node.objectId}-overlay`)
+    ) {
+      const ovNode: LayerNode = {
+        objectId: `${node.objectId}-overlay`,
+        tag: "OVL",
+        label: `${node.label} Overlay`,
+        preview: "Image overlay",
+      };
+      withOverlays.push(ovNode);
+      registerNode(ovNode);
+      existingIds.add(ovNode.objectId);
+    }
+  }
+  primary.splice(0, primary.length, ...withOverlays);
+
   // Include any individual components inserted into this template section via `section.extraItems`.
   const extraItems = Array.isArray(section.extraItems)
     ? (section.extraItems as CustomBlockItem[])
@@ -4137,9 +4226,23 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
       label: customItemLabel(item),
       preview: customItemPreview(item),
       isExtraItem: true,
+      children:
+        item.kind === "image" || (item.kind === "card" && Boolean(item.image))
+          ? [
+              {
+                objectId: `${item.id}-overlay`,
+                tag: "OVL",
+                label: `${customItemLabel(item)} Overlay`,
+                preview: "Image overlay",
+              },
+            ]
+          : undefined,
     };
     primary.push(node);
     registerNode(node);
+    if (node.children) {
+      for (const child of node.children) registerNode(child);
+    }
   }
 
   // Respect custom per-section layer order when set by drag-and-drop in Layers.
@@ -4171,14 +4274,19 @@ export function isLayerHidden(section: Record<string, unknown>, objectId: string
   return getComponentStyle(section, objectId).hidden === true;
 }
 
-/** Drops unset / empty size & position values (and the whole object when nothing is left). */
+/** Drops unset / empty size, position & image-framing values (and the whole object when nothing is left). */
 function pruneLayout(layout: ComponentLayout | undefined): ComponentLayout | undefined {
   if (!layout) return undefined;
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(layout)) {
     if (v === undefined || v === null || v === "" || v === false) continue;
     if (typeof v === "number" && !Number.isFinite(v)) continue;
+    if (k === "imageScale" && v === 100) continue;
     out[k] = v;
+  }
+  if (out.imagePosX === 50 && out.imagePosY === 50) {
+    delete out.imagePosX;
+    delete out.imagePosY;
   }
   return Object.keys(out).length ? (out as ComponentLayout) : undefined;
 }
@@ -4237,7 +4345,15 @@ export function updateComponentStyle<T extends Record<string, unknown>>(
   ) {
     cleaned.opacity = nextOverride.opacity;
   }
-  for (const key of ["layout", "laptop", "tablet", "mobile", "mobileSm"] as const) {
+  for (const key of [
+    "layout",
+    "laptop",
+    "tabletLandscape",
+    "tablet",
+    "mobileLandscape",
+    "mobile",
+    "mobileSm",
+  ] as const) {
     const layout = pruneLayout(nextOverride[key]);
     if (layout) cleaned[key] = layout;
   }

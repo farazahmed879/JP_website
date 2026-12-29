@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Lines } from "@/components/ui/Lines";
 import { cx } from "@/lib/cx";
 import { inspectable } from "./componentStyle";
+import { ImageOverlay } from "./ImageOverlay";
 import { InspectableImg } from "./InspectableImg";
 import { CATEGORY_GRADIENT_PRESETS } from "./ServiceCategory";
 
@@ -44,7 +45,13 @@ export function ServiceHero({
           preview={preview}
           className="jp-svc-hero__img"
         />
-        <div className="jp-svc-hero__fade" aria-hidden="true" />
+        <ImageOverlay
+          componentStyles={section.componentStyles}
+          objectId="image-overlay"
+          label="Hero Image Overlay"
+          preview={preview}
+          className="jp-svc-hero__fade"
+        />
       </div>
 
       <div className="container jp-svc-hero__inner">
@@ -205,6 +212,12 @@ export function ServiceCtaBanner({
               preview={preview}
               className="jp-svc-ctaban__img"
             />
+            <ImageOverlay
+              componentStyles={section.componentStyles}
+              objectId="image-overlay"
+              label="Banner Image Overlay"
+              preview={preview}
+            />
           </div>
           <div className="jp-svc-ctaban__content">
             {!heading.omit && (
@@ -213,7 +226,12 @@ export function ServiceCtaBanner({
               </h3>
             )}
             {!button.omit && (
-              <a href="#" {...button.props}>
+              <a
+                href="#"
+                {...button.props}
+                data-form-category="project_pitch"
+                data-form-name="Service Page (Cover - Let's build future together)"
+              >
                 {section.buttonLabel}
               </a>
             )}
@@ -710,7 +728,12 @@ export function ServiceProcess({
 
               {!button.omit && (
                 <div className="jp-svc-proc__cta">
-                  <a href="#" {...button.props}>
+                  <a
+                    href="#"
+                    {...button.props}
+                    data-form-category="general_enquiry"
+                    data-form-name="Service Page (Main CTA)"
+                  >
                     {section.buttonLabel}
                   </a>
                 </div>
@@ -727,6 +750,12 @@ export function ServiceProcess({
               label="Process Image"
               preview={preview}
               className="jp-svc-proc__img"
+            />
+            <ImageOverlay
+              componentStyles={section.componentStyles}
+              objectId="image-overlay"
+              label="Process Image Overlay"
+              preview={preview}
             />
           </div>
         </div>

@@ -1,6 +1,12 @@
 "use client";
 
 import {
+  FORM_CATEGORIES,
+  normalizeSourcePage,
+  type FormCategory,
+  type FormSourceMeta,
+} from "@jp/schemas";
+import {
   Fragment,
   createContext,
   useCallback,
@@ -24,13 +30,68 @@ const TRIGGER_SELECTOR = Object.keys(TRIGGERS)
   .map((c) => `.${c}`)
   .join(",");
 
+function isFormCategory(v: string | undefined): v is FormCategory {
+  return typeof v === "string" && (FORM_CATEGORIES as readonly string[]).includes(v);
+}
+
+function resolveTriggerSource(trigger: HTMLElement, popup: PopupName): FormSourceMeta {
+  const path =
+    typeof window !== "undefined" ? (normalizeSourcePage(window.location.pathname) ?? "/") : "/";
+  const slot = trigger.dataset.formSlot;
+  if (slot === "strategy-call") {
+    return {
+      formCategory: "strategy_call",
+      formName:
+        path === "/clients-and-partners"
+          ? "Clients & Partners (Strategy Call)"
+          : "Service Page (Strategy Call)",
+    };
+  }
+  if (slot === "become-partner") {
+    return {
+      formCategory: "partnership",
+      formName:
+        path === "/clients-and-partners"
+          ? "Clients & Partners (Become a partner)"
+          : "Home Page (Become a partner)",
+    };
+  }
+
+  const rawCategory = trigger.dataset.formCategory;
+  const rawName = trigger.dataset.formName?.trim();
+  const formCategory: FormCategory = isFormCategory(rawCategory)
+    ? rawCategory
+    : popup === "partnerForm"
+      ? "partnership"
+      : popup === "JoinOurTeamForm"
+        ? "careers"
+        : "general_enquiry";
+
+  if (rawName) return { formCategory, formName: rawName };
+  if (popup === "partnerForm") {
+    return {
+      formCategory: "partnership",
+      formName:
+        path === "/clients-and-partners"
+          ? "Clients & Partners (Become a partner)"
+          : "Home Page (Become a partner)",
+    };
+  }
+  if (popup === "JoinOurTeamForm") {
+    return { formCategory: "careers", formName: "Home Page (Join the team)" };
+  }
+  return { formCategory, formName: "Header (Get in Touch Form)" };
+}
+
 type PopupState = {
   active: PopupName | null;
   /** Increments on every close; use as a React key to reset form fields (the theme cleared them). */
   session: number;
   /** Email typed before opening the popup, to start its form with. */
   email: string;
-  open: (name: PopupName, email?: string) => void;
+  /** Form placement metadata captured from the trigger that opened the active popup. */
+  formSource: FormSourceMeta | null;
+  open: (name: PopupName, email?: string, source?: FormSourceMeta) => void;
   close: () => void;
 };
 
@@ -46,19 +107,22 @@ export function PopupProvider({ children }: { children: ReactNode }) {
   const [active, setActive] = useState<PopupName | null>(null);
   const [session, setSession] = useState(0);
   const [email, setEmail] = useState("");
+  const [formSource, setFormSource] = useState<FormSourceMeta | null>(null);
   const opener = useRef<HTMLElement | null>(null);
 
-  const open = useCallback((name: PopupName, withEmail?: string) => {
+  const open = useCallback((name: PopupName, withEmail?: string, source?: FormSourceMeta) => {
     if (withEmail) {
       setEmail(withEmail);
       setSession((n) => n + 1); // a fresh form, so it starts with this email
     }
+    setFormSource(source ?? null);
     opener.current = document.activeElement as HTMLElement | null;
     setActive(name);
   }, []);
   const close = useCallback(() => {
     setActive(null);
     setEmail("");
+    setFormSource(null);
     setSession((n) => n + 1);
     opener.current?.focus();
   }, []);
@@ -72,7 +136,7 @@ export function PopupProvider({ children }: { children: ReactNode }) {
       const name = Object.entries(TRIGGERS).find(([cls]) => trigger.classList.contains(cls))?.[1];
       if (!name) return;
       e.preventDefault();
-      open(name);
+      open(name, undefined, resolveTriggerSource(trigger, name));
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
@@ -91,8 +155,8 @@ export function PopupProvider({ children }: { children: ReactNode }) {
   }, [active, close]);
 
   const value = useMemo(
-    () => ({ active, session, email, open, close }),
-    [active, session, email, open, close],
+    () => ({ active, session, email, formSource, open, close }),
+    [active, session, email, formSource, open, close],
   );
   return <PopupContext.Provider value={value}>{children}</PopupContext.Provider>;
 }

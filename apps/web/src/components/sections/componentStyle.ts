@@ -173,6 +173,9 @@ export function resolveComponentStyle(
   if (hasPos || hasScale) {
     const posX = override.imagePosX ?? 50;
     const posY = override.imagePosY ?? 50;
+    if (!override.imageFit) {
+      style.objectFit = "cover";
+    }
     style.objectPosition = `${posX}% ${posY}%`;
     style.transformOrigin = `${posX}% ${posY}%`;
     if (hasScale && override.imageScale) {

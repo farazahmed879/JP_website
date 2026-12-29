@@ -1,11 +1,15 @@
 import {
-  CONTACT_FORMS,
   HONEYPOT_FIELD,
   RESUME_MAX_BYTES,
   careerApplicationSchema,
   contactLeadSchema,
   contactPageLeadSchema,
+  getLeadSourceLabel,
+  normalizeLeadAttribution,
+  normalizeSourcePage,
   partnerLeadSchema,
+  type FormSourceMeta,
+  type LeadAttribution,
 } from "@jp/schemas";
 import { Router, type Request } from "express";
 import multer from "multer";
@@ -38,21 +42,37 @@ const isBot = (body: unknown) =>
 
 const empty = (v?: string) => (v ? v : undefined);
 
+const buildAttribution = (raw?: LeadAttribution) => {
+  const normalized = normalizeLeadAttribution(raw);
+  if (!normalized) return undefined;
+  return { ...normalized, sourceLabel: getLeadSourceLabel(normalized) };
+};
+
+const buildFormSource = (raw: FormSourceMeta) => {
+  const sourcePage = normalizeSourcePage(raw.sourcePage);
+  return {
+    ...(raw.formCategory ? { formCategory: raw.formCategory } : {}),
+    ...(raw.formName ? { formName: raw.formName } : {}),
+    ...(sourcePage ? { sourcePage } : {}),
+  };
+};
+
 leadsRouter.post("/leads/contact", formLimiter, async (req, res) => {
   if (isBot(req.body)) return void res.status(201).json({ ok: true });
-  const source = CONTACT_FORMS.find((form) => form === req.query.form);
-  // The Contact Us page's form has its own rules.
-  const schema = source === "page" ? contactPageLeadSchema : contactLeadSchema;
+  // The Contact Us page's form has its own rules (?form=page).
+  const schema = req.query.form === "page" ? contactPageLeadSchema : contactLeadSchema;
   const data = parseOr400(schema, req.body);
+  const attribution = buildAttribution(data.attribution);
   await Lead.create({
     kind: "contact",
-    source,
     fullName: data.fullName,
     companyName: empty(data.companyName),
     email: data.email,
     phone: data.phone,
     message: empty(data.message),
     meta: meta(req),
+    ...buildFormSource(data),
+    ...(attribution ? { attribution } : {}),
   });
   notifyTeam({
     subject: `New enquiry from ${data.fullName}`,
@@ -72,6 +92,7 @@ leadsRouter.post("/leads/contact", formLimiter, async (req, res) => {
 leadsRouter.post("/leads/partner", formLimiter, async (req, res) => {
   if (isBot(req.body)) return void res.status(201).json({ ok: true });
   const data = parseOr400(partnerLeadSchema, req.body);
+  const attribution = buildAttribution(data.attribution);
   await Lead.create({
     kind: "partner",
     fullName: data.fullName,
@@ -79,6 +100,8 @@ leadsRouter.post("/leads/partner", formLimiter, async (req, res) => {
     email: data.email,
     phone: data.phone,
     meta: meta(req),
+    ...buildFormSource(data),
+    ...(attribution ? { attribution } : {}),
   });
   notifyTeam({
     subject: `New partner request from ${data.fullName}`,
@@ -110,11 +133,12 @@ leadsRouter.post("/careers/apply", formLimiter, upload.single("resume"), async (
     const message = "Please upload a PDF, DOC or DOCX file.";
     throw new HttpError(400, "Invalid data", { resume: message });
   }
-  const { [HONEYPOT_FIELD]: _honeypot, ...fields } = data;
+  const { [HONEYPOT_FIELD]: _honeypot, formCategory, formName, sourcePage, ...fields } = data;
   const name = await saveFile(PRIVATE_DIR, type.ext, file.buffer);
   try {
     await CareerApplication.create({
       ...fields,
+      ...buildFormSource({ formCategory, formName, sourcePage }),
       resume: {
         file: name,
         originalName: file.originalname.slice(0, 200),

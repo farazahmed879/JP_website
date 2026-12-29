@@ -2,6 +2,7 @@ import type { ComponentStylesMap, SectionOf } from "@jp/schemas";
 import Link from "next/link";
 import { Lines } from "@/components/ui/Lines";
 import { inspectable } from "./componentStyle";
+import { ImageOverlay } from "./ImageOverlay";
 import { InspectableImg } from "./InspectableImg";
 
 type Item = SectionOf<"practices">["items"][number];
@@ -45,6 +46,12 @@ function PracticeCard({
         componentStyles={componentStyles}
         objectId={`item-${index}-image`}
         label={`Practice ${index + 1} Image`}
+        preview={preview}
+      />
+      <ImageOverlay
+        componentStyles={componentStyles}
+        objectId={`item-${index}-overlay`}
+        label={`Practice ${index + 1} Overlay`}
         preview={preview}
       />
       {!title.omit && (

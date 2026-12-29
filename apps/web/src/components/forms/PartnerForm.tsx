@@ -1,6 +1,7 @@
 "use client";
 
-import { FORM_LIMITS, partnerLeadSchema } from "@jp/schemas";
+import { FORM_LIMITS, normalizeSourcePage, partnerLeadSchema } from "@jp/schemas";
+import { usePopups } from "@/components/site/Popups";
 import { SubmitButton } from "./SubmitButton";
 import { Cf7Form, Field, controlProps, useCf7Form } from "./useCf7Form";
 
@@ -9,7 +10,26 @@ const REQUIRED_TEXT = `${TEXT} wpcf7-validates-as-required`;
 
 /** "Become A Partner" popup. */
 export function PartnerForm() {
-  const form = useCf7Form(partnerLeadSchema, { endpoint: "/api/leads/partner" });
+  const { formSource } = usePopups();
+  const form = useCf7Form(partnerLeadSchema, {
+    endpoint: "/api/leads/partner",
+    getFormSource: () => {
+      if (formSource?.formName) {
+        return { formCategory: "partnership", formName: formSource.formName };
+      }
+      const path =
+        typeof window !== "undefined"
+          ? (normalizeSourcePage(window.location.pathname) ?? "/")
+          : "/";
+      return {
+        formCategory: "partnership",
+        formName:
+          path === "/clients-and-partners"
+            ? "Clients & Partners (Become a partner)"
+            : "Home Page (Become a partner)",
+      };
+    },
+  });
   const { errors } = form;
 
   return (

@@ -1,3 +1,4 @@
+import { userRoleSchema } from "@jp/schemas";
 import { Router } from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
@@ -9,10 +10,10 @@ import { Session } from "../../models/session";
 import { User, toPublicUser } from "../../models/user";
 import { objectId } from "./util";
 
-/** Admin accounts (admins only). */
+/** Admin user accounts (accessible to all authenticated team roles). */
 export const usersRouter = Router();
 
-const role = z.enum(["admin", "editor"]);
+const role = userRoleSchema;
 const password = z.string().min(PASSWORD_MIN, `At least ${PASSWORD_MIN} characters`).max(200);
 
 /** Never leave the site without an active admin. */
@@ -71,7 +72,9 @@ usersRouter.patch("/:id", async (req, res) => {
   const user = await User.findById(id);
   if (!user) throw new HttpError(404, "Not found");
   const losesAdmin =
-    user.role === "admin" && user.active && (data.role === "editor" || data.active === false);
+    user.role === "admin" &&
+    user.active &&
+    ((data.role !== undefined && data.role !== "admin") || data.active === false);
   if (losesAdmin) await assertAnotherAdmin(id);
   Object.assign(user, data);
   await user.save();

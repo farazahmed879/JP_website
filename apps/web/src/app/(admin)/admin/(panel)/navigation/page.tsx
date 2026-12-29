@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { NavigationEditor } from "@/components/admin/screens/NavigationEditor";
-import { adminSchemas } from "@/lib/admin-schemas";
+import { NavigationStudio } from "@/components/admin/screens/NavigationStudio";
 
 export const metadata: Metadata = { title: "Menus & footer" };
 
 export default function NavigationPage() {
-  return <NavigationEditor schema={adminSchemas.navigation()} />;
+  return <NavigationStudio initialArea="both" />;
 }

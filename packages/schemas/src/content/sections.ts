@@ -8,8 +8,11 @@ import { THEME_PICTURES as T, themeImage, themeImageBy } from "./theme-pictures"
 export * from "./custom-block";
 export {
   componentAlignSchema,
+  componentJustifySchema,
   componentLayoutModeSchema,
   componentLayoutSchema,
+  componentOverlayTypeSchema,
+  componentSizingModeSchema,
   componentSize,
   componentFontWeightSchema,
   componentRadiusSchema,
@@ -20,8 +23,11 @@ export {
   componentVariantSchema,
   safeColor,
   type ComponentAlign,
+  type ComponentJustify,
   type ComponentLayout,
   type ComponentLayoutMode,
+  type ComponentOverlayType,
+  type ComponentSizingMode,
   type ComponentFontWeight,
   type ComponentRadius,
   type ComponentStyleOverride,

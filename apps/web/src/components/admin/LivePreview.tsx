@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { cx } from "@/lib/cx";
 import { ApiError, api, errorMessage } from "./api";
 import {
-  breakpointForWidth,
+  breakpointForViewport,
   DEFAULT_PRESET_ID,
   DEVICE_LABELS,
   DEVICE_PRESETS,
@@ -143,6 +143,10 @@ export function LivePreview({
   const [presetIds, setPresetIds] = useState<Record<DeviceClass, string>>({
     ...DEFAULT_PRESET_ID,
   });
+  const [rotatedByDevice, setRotatedByDevice] = useState<Record<"tablet" | "mobile", boolean>>({
+    tablet: false,
+    mobile: false,
+  });
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const [zoomMode, setZoomMode] = useState<ZoomMode>("auto");
@@ -198,14 +202,17 @@ export function LivePreview({
   }, [menuOpen]);
 
   const activePreset = findPreset(device, presetIds[device]);
+  const isLandscape = device !== "desktop" && rotatedByDevice[device];
+  const viewportWidth = isLandscape ? activePreset.height : activePreset.width;
+  const viewportHeight = isLandscape ? activePreset.width : activePreset.height;
 
   useEffect(() => {
     onDeviceChange?.(device);
   }, [device, onDeviceChange]);
 
   useEffect(() => {
-    onBreakpointChange?.(breakpointForWidth(activePreset.width));
-  }, [activePreset.width, onBreakpointChange]);
+    onBreakpointChange?.(breakpointForViewport(viewportWidth, viewportHeight));
+  }, [viewportWidth, viewportHeight, onBreakpointChange]);
 
   // Send the content (debounced), then load it into the inactive double-buffered frame.
   useEffect(() => {
@@ -315,12 +322,26 @@ export function LivePreview({
     return () => ro.disconnect();
   }, []);
 
-  const preset = findPreset(device, presetIds[device]);
-  const width = preset.width;
+  const preset = activePreset;
+  const width = viewportWidth;
   // ResizeObserver's contentRect already excludes `.adm-livepv__stage`'s 12px padding on all sides.
   const availableWidth = Math.max(240, Math.floor(box.width));
   const availableHeight = Math.max(320, Math.floor(box.height));
-  const autoScale = box.width > 0 ? Math.min(1, Math.max(0.1, availableWidth / width)) : 1;
+  // Keep true device width × height aspect ratio on Tablet, Mobile (portrait & landscape), and
+  // Small Laptop so orientation/height/aspect-ratio CSS media queries match 1:1 with real screens.
+  const useDeviceHeight = device !== "desktop" || activePreset.id === "small-laptop";
+  const autoScale =
+    box.width > 0
+      ? Math.min(
+          1,
+          Math.max(
+            0.1,
+            useDeviceHeight
+              ? Math.min(availableWidth / width, availableHeight / viewportHeight)
+              : availableWidth / width,
+          ),
+        )
+      : 1;
   const scale = zoomMode === "auto" ? autoScale : manualZoom;
   const zoomPercent = Math.round(scale * 100);
 
@@ -332,13 +353,15 @@ export function LivePreview({
   };
 
   const scaledWidth = Math.round(width * scale);
+  const frameHeight = useDeviceHeight ? viewportHeight : Math.ceil(availableHeight / scale);
+  const scaledHeight = useDeviceHeight ? Math.round(viewportHeight * scale) : availableHeight;
   const artboardStyle = {
     width: `${scaledWidth}px`,
-    height: `${availableHeight}px`,
+    height: `${scaledHeight}px`,
   };
   const frameStyle = {
     width: `${width}px`,
-    height: `${Math.ceil(availableHeight / scale)}px`,
+    height: `${frameHeight}px`,
     transform: `scale(${scale})`,
   };
 
@@ -371,12 +394,12 @@ export function LivePreview({
               className={cx("adm-livepv__preset", menuOpen && "is-open")}
               aria-haspopup="listbox"
               aria-expanded={menuOpen}
-              title={`${preset.label}: ${preset.width} × ${preset.height}`}
+              title={`${preset.label}: ${viewportWidth} × ${viewportHeight}${isLandscape ? " (Landscape)" : ""}`}
               onClick={() => setMenuOpen((o) => !o)}
             >
               <span className="adm-livepv__preset-name">{preset.label}</span>
               <span className="adm-livepv__preset-dims">
-                {preset.width}×{preset.height}
+                {viewportWidth}×{viewportHeight}
               </span>
               <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
                 <path
@@ -427,6 +450,59 @@ export function LivePreview({
               </ul>
             )}
           </div>
+
+          <button
+            type="button"
+            className={cx("adm-livepv__rotate", isLandscape && "is-active")}
+            disabled={device === "desktop"}
+            aria-pressed={isLandscape}
+            aria-label={
+              device === "desktop"
+                ? "Rotate viewport (disabled on Desktop)"
+                : isLandscape
+                  ? "Rotate to portrait"
+                  : "Rotate to landscape"
+            }
+            title={
+              device === "desktop"
+                ? "Rotate is available on Tablet and Mobile"
+                : isLandscape
+                  ? `Rotate to portrait (${preset.width}×${preset.height})`
+                  : `Rotate to landscape (${preset.height}×${preset.width})`
+            }
+            onClick={() => {
+              if (device === "desktop") return;
+              setRotatedByDevice((prev) => ({ ...prev, [device]: !prev[device] }));
+            }}
+          >
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <rect
+                x="2.2"
+                y="5"
+                width="6.6"
+                height="9"
+                rx="1.2"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.3"
+              />
+              <path
+                d="M11.4 3.2A4.4 4.4 0 0 1 13.8 7.5M10.4 1.6l.8 2 2-.8"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M10.8 10.6h2.6a1.1 1.1 0 0 1 1.1 1.1v1.2a1.1 1.1 0 0 1-1.1 1.1h-2.6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
 
           <span className="adm-livepv__divider" aria-hidden="true" />
 

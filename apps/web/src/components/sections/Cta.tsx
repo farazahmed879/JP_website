@@ -2,6 +2,7 @@ import type { SectionOf } from "@jp/schemas";
 import { backgroundStyle } from "@/lib/background";
 import { Icon } from "@/components/ui/Icon";
 import { inspectable, resolveBackgroundImageFraming } from "./componentStyle";
+import { ImageOverlay } from "./ImageOverlay";
 
 /** Dark call-to-action strip (.ctaSec); the button opens the contact popup. */
 export function Cta({
@@ -28,12 +29,29 @@ export function Cta({
     <section className="ctaSec">
       <div className="container">
         <div {...banner.props}>
-          <div className="col-sm-9">{!text.omit && <h4 {...text.props}>{section.text}</h4>}</div>
-          <div className="col-sm-3 text-right">
+          <ImageOverlay
+            componentStyles={section.componentStyles}
+            objectId="banner-overlay"
+            label="Background Overlay"
+            preview={preview}
+          />
+          <div className="jp-cta-content" data-pv-group="col">
+            {!text.omit && (
+              <div className="jp-cta-text">
+                <h4 {...text.props}>{section.text}</h4>
+              </div>
+            )}
             {!button.omit && (
-              <a href="#" {...button.props}>
-                {section.buttonLabel} <Icon name="chevron-right" />
-              </a>
+              <div className="jp-cta-action">
+                <a
+                  href="#"
+                  {...button.props}
+                  data-form-category="project_pitch"
+                  data-form-name="Home Page (Tech challenges)"
+                >
+                  {section.buttonLabel} <Icon name="chevron-right" />
+                </a>
+              </div>
             )}
           </div>
         </div>

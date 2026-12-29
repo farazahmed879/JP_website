@@ -24,11 +24,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = await getPage(slug);
   if (!page) return {};
   const path = `/${page.slug}`;
+  const canonical = page.seo.canonicalUrl?.trim() || path;
+  const robotsOverride =
+    !siteConfig.indexable || page.seo.noIndex || page.seo.noFollow
+      ? {
+          index: siteConfig.indexable && !page.seo.noIndex,
+          follow: siteConfig.indexable && !page.seo.noFollow,
+        }
+      : undefined;
   return {
     // The home page title is used as-is; other pages get "<title> – Jami Partners".
     title: page.slug ? page.seo.title : { absolute: page.seo.title },
     description: page.seo.description,
-    alternates: { canonical: path },
+    alternates: { canonical },
+    ...(robotsOverride ? { robots: robotsOverride } : {}),
     // Page metadata replaces the layout's openGraph object, so the site-wide parts are repeated.
     openGraph: {
       title: page.seo.title,
@@ -59,10 +68,12 @@ export default async function SitePage({ params }: Props) {
     notFound();
   }
 
+  const graph = pageGraph(page);
+
   return (
     <main className={page.wrapperClass}>
       <SectionRenderer sections={page.sections} path={`/${page.slug}`} />
-      <JsonLd data={pageGraph(page)} />
+      {graph && <JsonLd data={graph} />}
     </main>
   );
 }

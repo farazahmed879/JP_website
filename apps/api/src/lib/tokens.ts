@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { isStoredUserRole, type StoredUserRole } from "@jp/schemas";
 import { SignJWT, jwtVerify } from "jose";
 import { env } from "../env";
 
@@ -11,7 +12,7 @@ const key = new TextEncoder().encode(env.JWT_ACCESS_SECRET);
 const ISSUER = "jp-api";
 const AUDIENCE = "jp-admin";
 
-export type Role = "admin" | "editor";
+export type Role = StoredUserRole;
 export type AccessClaims = { sub: string; role: Role; sid: string };
 
 /** Short-lived access token (HS256 JWT). `sid` ties it to a session so logout revokes it. */
@@ -34,7 +35,7 @@ export async function verifyAccessToken(token: string): Promise<AccessClaims | n
       algorithms: ["HS256"],
     });
     if (typeof payload.sub !== "string" || typeof payload.sid !== "string") return null;
-    if (payload.role !== "admin" && payload.role !== "editor") return null;
+    if (!isStoredUserRole(payload.role)) return null;
     return { sub: payload.sub, role: payload.role, sid: payload.sid };
   } catch {
     return null;

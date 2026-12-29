@@ -7,6 +7,7 @@ import { useId, useState } from "react";
 import { usePopups } from "@/components/site/Popups";
 import { Lines } from "@/components/ui/Lines";
 import { inspectable } from "./componentStyle";
+import { ImageOverlay } from "./ImageOverlay";
 import { InspectableImg } from "./InspectableImg";
 
 export type CategoryGradientPresetKey =
@@ -95,7 +96,13 @@ export function ServiceCategoryHero({
           preview={preview}
           className="jp-cat-hero__img"
         />
-        <div className="jp-cat-hero__scrim" aria-hidden="true" />
+        <ImageOverlay
+          componentStyles={section.componentStyles}
+          objectId="image-overlay"
+          label="Hero Image Overlay"
+          preview={preview}
+          className="jp-cat-hero__scrim"
+        />
       </div>
 
       <div className="container jp-cat-hero__inner">
@@ -547,6 +554,12 @@ export function ServiceSplitCta({
               preview={preview}
               className="jp-cat-split__img"
             />
+            <ImageOverlay
+              componentStyles={section.componentStyles}
+              objectId="image-overlay"
+              label="Feature Photo Overlay"
+              preview={preview}
+            />
           </div>
           <div className="jp-cat-split__content">
             {!eyebrow.omit && <p {...eyebrow.props}>{section.eyebrow}</p>}
@@ -562,7 +575,12 @@ export function ServiceSplitCta({
             )}
             {!button.omit && (
               <div className="jp-cat-split__cta">
-                <a href="#" {...button.props}>
+                <a
+                  href="#"
+                  {...button.props}
+                  data-form-category="project_pitch"
+                  data-form-name="Service Page (Cover - Let's build future together)"
+                >
                   <span>{section.buttonLabel}</span>
                   <span aria-hidden="true">›</span>
                 </a>
@@ -655,7 +673,13 @@ export function ServiceExecutionModels({
                       className="jp-cat-model__img"
                     />
                   </div>
-                  <div className="jp-cat-model__scrim" aria-hidden="true" />
+                  <ImageOverlay
+                    componentStyles={section.componentStyles}
+                    objectId={`model-${i}-overlay`}
+                    label={`Model ${i + 1} Overlay`}
+                    preview={preview}
+                    className="jp-cat-model__scrim"
+                  />
                   <div className="jp-cat-model__herocopy">
                     {!title.omit && (
                       <h3 {...title.props}>
@@ -710,7 +734,12 @@ export function ServiceExecutionModels({
                     <Lines text={model.footerPrompt} />
                   </p>
                   {!btn.omit && (
-                    <a href="#" {...btn.props}>
+                    <a
+                      href="#"
+                      {...btn.props}
+                      data-form-category="strategy_call"
+                      data-form-name="Service Page (Strategy Call)"
+                    >
                       <span>{model.buttonLabel}</span>
                       <span aria-hidden="true">›</span>
                     </a>
@@ -745,7 +774,16 @@ export function ServiceStrategyBanner({
   };
   /** A valid email opens the enquiry form with it filled in. */
   const submit = () => {
-    if (!preview && check(email)) open("generalForm", email.trim());
+    if (!preview && check(email)) {
+      const path = typeof window !== "undefined" ? window.location.pathname : "/services";
+      open("generalForm", email.trim(), {
+        formCategory: "strategy_call",
+        formName:
+          path === "/clients-and-partners"
+            ? "Clients & Partners (Strategy Call)"
+            : "Service Page (Strategy Call)",
+      });
+    }
   };
   const eyebrow = inspectable(section.componentStyles, "eyebrow", "Eyebrow", preview, {
     className: "jp-cat-strat__eyebrow",
@@ -834,6 +872,12 @@ export function ServiceStrategyBanner({
             label="Strategy Banner Photo"
             preview={preview}
             className="jp-cat-strat__img"
+          />
+          <ImageOverlay
+            componentStyles={section.componentStyles}
+            objectId="image-overlay"
+            label="Strategy Banner Overlay"
+            preview={preview}
           />
         </div>
       </div>

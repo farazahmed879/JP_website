@@ -405,6 +405,8 @@ export function CustomItemInspector({
                   imagePosX: item.imagePosX,
                   imagePosY: item.imagePosY,
                 }}
+                previewSrc={item.image.src}
+                imageFit={item.objectFit}
                 disabled={disabled}
                 onChange={(nextFrame, coalesce) => onChange({ ...item, ...nextFrame }, coalesce)}
               />
@@ -1148,6 +1150,7 @@ export function CustomItemInspector({
                     imagePosX: item.imagePosX,
                     imagePosY: item.imagePosY,
                   }}
+                  previewSrc={item.image.src}
                   disabled={disabled}
                   onChange={(nextFrame, coalesce) => onChange({ ...item, ...nextFrame }, coalesce)}
                 />

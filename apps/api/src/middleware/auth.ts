@@ -3,10 +3,11 @@ import { siteOrigin } from "../env";
 import { ACCESS_COOKIE, readCookie } from "../lib/cookies";
 import { type Role, verifyAccessToken } from "../lib/tokens";
 import { Session } from "../models/session";
+import { User } from "../models/user";
 import { HttpError } from "./errors";
 import mongoose from "mongoose";
 
-export type AuthUser = { id: string; role: Role; sessionId: string };
+export type AuthUser = { id: string; name: string; email: string; role: Role; sessionId: string };
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace -- how Express request typing is extended
@@ -26,14 +27,23 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
   const token = readCookie(req, ACCESS_COOKIE);
   const claims = token ? await verifyAccessToken(token) : null;
   if (!claims) return next(new HttpError(401, "Not signed in"));
-  const live = await Session.exists({
-    _id: claims.sid,
-    user: claims.sub,
-    revokedAt: null,
-    expiresAt: mongoose.trusted({ $gt: new Date() }),
-  });
-  if (!live) return next(new HttpError(401, "Session ended"));
-  req.user = { id: claims.sub, role: claims.role, sessionId: claims.sid };
+  const [live, account] = await Promise.all([
+    Session.exists({
+      _id: claims.sid,
+      user: claims.sub,
+      revokedAt: null,
+      expiresAt: mongoose.trusted({ $gt: new Date() }),
+    }),
+    User.findById(claims.sub).select("name email role active").lean(),
+  ]);
+  if (!live || !account || !account.active) return next(new HttpError(401, "Session ended"));
+  req.user = {
+    id: claims.sub,
+    name: account.name,
+    email: account.email,
+    role: (account.role as Role) ?? claims.role,
+    sessionId: claims.sid,
+  };
   next();
 };
 

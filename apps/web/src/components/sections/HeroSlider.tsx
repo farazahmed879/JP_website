@@ -5,6 +5,7 @@ import { preload } from "react-dom";
 import { backgroundStyle } from "@/lib/background";
 import { cx } from "@/lib/cx";
 import { inspectable, resolveBackgroundImageFraming } from "./componentStyle";
+import { ImageOverlay } from "./ImageOverlay";
 
 /** Home hero (.bannerSlider): Slick settings copied from the theme's scripts.js. */
 export function HeroSlider({
@@ -56,7 +57,7 @@ export function HeroSlider({
           `Slide ${i + 1}`,
           preview,
           {
-            className: cx("bannerSec", slide.variant),
+            className: cx("bannerSec", "jp-ov-managed", slide.variant),
             style: {
               ...backgroundStyle(slide.background),
               ...resolveBackgroundImageFraming(section.componentStyles, "__section__"),
@@ -67,6 +68,13 @@ export function HeroSlider({
         if (slideBox.omit) return null;
         return (
           <section key={i} {...slideBox.props}>
+            <ImageOverlay
+              componentStyles={section.componentStyles}
+              objectId={`slide-${i}-overlay`}
+              label={`Slide ${i + 1} Overlay`}
+              preview={preview}
+              className="jp-img-overlay--hero"
+            />
             <div className="container">
               <div className="row align-items-center">
                 <div className="col-sm-6">
@@ -80,7 +88,12 @@ export function HeroSlider({
                     {!text.omit && <p {...text.props}>{slide.text}</p>}
                     {!button.omit && (
                       <div className="banBtn">
-                        <a href="#" {...button.props}>
+                        <a
+                          href="#"
+                          {...button.props}
+                          data-form-category="project_pitch"
+                          data-form-name="Home Page (Slider - Let's build together)"
+                        >
                           {slide.buttonLabel}
                         </a>
                       </div>

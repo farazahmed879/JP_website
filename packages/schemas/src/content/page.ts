@@ -2,10 +2,39 @@ import { z } from "zod";
 import { safeSrc } from "./common";
 import { sectionSchema } from "./sections";
 
+function optionalTrimmed<T extends z.ZodTypeAny>(schema: T) {
+  return z.preprocess((v) => {
+    if (typeof v !== "string") return v;
+    const trimmed = v.trim();
+    return trimmed === "" ? undefined : trimmed;
+  }, schema.optional());
+}
+
+export const pageSchemaTypeSchema = z.enum([
+  "WebPage",
+  "Service",
+  "SoftwareApplication",
+  "Article",
+  "None",
+]);
+
+export const canonicalUrlSchema = z
+  .string()
+  .max(400, "Canonical URL is too long")
+  .refine(
+    (v) => v.startsWith("/") || /^https?:\/\//i.test(v),
+    "Use a relative path (/services) or full https:// URL",
+  );
+
 export const seoSchema = z.object({
   title: z.string(),
   description: z.string(),
   ogImage: safeSrc.optional(),
+  canonicalUrl: optionalTrimmed(canonicalUrlSchema),
+  noIndex: z.boolean().optional(),
+  noFollow: z.boolean().optional(),
+  focusKeyword: optionalTrimmed(z.string().max(120, "Focus keyword is too long")),
+  schemaType: pageSchemaTypeSchema.optional(),
 });
 
 export const pageSchema = z.object({
@@ -26,6 +55,7 @@ export const slugSchema = z
 /** What the admin edits: a page without its slug (the slug is the page identity). */
 export const pageContentSchema = pageSchema.omit({ slug: true });
 
+export type PageSchemaType = z.infer<typeof pageSchemaTypeSchema>;
 export type PageContent = z.infer<typeof pageContentSchema>;
 export type Page = z.infer<typeof pageSchema>;
 export type Seo = z.infer<typeof seoSchema>;

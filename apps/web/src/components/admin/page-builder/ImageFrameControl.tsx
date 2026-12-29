@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef, useState } from "react";
+import { isLucideSrc } from "@/components/ui/LucideIcon";
 import { cx } from "@/lib/cx";
 
 export type ImageFrameValue = {
@@ -23,15 +25,20 @@ const FOCAL_POINTS: readonly { label: string; x: number; y: number }[] = [
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(n)));
 
 /**
- * Reusable Scale (Zoom) & Focal Position (X / Y) control for any image or background-image frame
- * across all native sections and Custom Section components.
+ * Reusable interactive Drag-to-Pan Focal Pad, Scale (Zoom) & Position (X / Y) control for any
+ * image, card photo, or background-image frame across all native sections and Custom Sections.
  */
 export function ImageFrameControl({
   value,
+  previewSrc,
+  imageFit = "cover",
   disabled,
   onChange,
 }: {
   value: ImageFrameValue;
+  /** Optional image URL to display an interactive drag-to-pan focal stage right in the inspector. */
+  previewSrc?: string;
+  imageFit?: "cover" | "contain" | "fill";
   disabled?: boolean;
   onChange: (next: ImageFrameValue, coalesce?: boolean) => void;
 }) {
@@ -39,6 +46,8 @@ export function ImageFrameControl({
   const posX = value.imagePosX ?? 50;
   const posY = value.imagePosY ?? 50;
   const isModified = scale !== 100 || posX !== 50 || posY !== 50;
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [dragging, setDragging] = useState(false);
 
   const patch = (partial: Partial<ImageFrameValue>, coalesce = false) => {
     const nextScale = partial.imageScale !== undefined ? partial.imageScale : value.imageScale;
@@ -54,10 +63,38 @@ export function ImageFrameControl({
     );
   };
 
+  const applyPointer = (clientX: number, clientY: number, isEnd: boolean) => {
+    const el = stageRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const x = clamp(((clientX - rect.left) / Math.max(1, rect.width)) * 100, 0, 100);
+    const y = clamp(((clientY - rect.top) / Math.max(1, rect.height)) * 100, 0, 100);
+    patch({ imagePosX: x, imagePosY: y }, !isEnd);
+  };
+
+  const startPan = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (disabled) return;
+    e.preventDefault();
+    setDragging(true);
+    applyPointer(e.clientX, e.clientY, false);
+
+    const onMove = (ev: PointerEvent) => applyPointer(ev.clientX, ev.clientY, false);
+    const onUp = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      setDragging(false);
+      applyPointer(ev.clientX, ev.clientY, true);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  const showVisualStage = Boolean(previewSrc && !isLucideSrc(previewSrc));
+
   return (
     <div className="adm-ri__framebox">
       <div className="adm-ri__ctrlhead">
-        <span className="adm-ri__ctrllabel">Scale &amp; Position in Frame</span>
+        <span className="adm-ri__ctrllabel">Scale &amp; Focal Position</span>
         {isModified && (
           <button
             type="button"
@@ -76,6 +113,68 @@ export function ImageFrameControl({
         )}
       </div>
 
+      {/* Interactive Drag-to-Focus Visual Pad */}
+      {showVisualStage && (
+        <div className="adm-ri__panwrap">
+          <div
+            ref={stageRef}
+            className={cx("adm-ri__panstage", dragging && "is-dragging", disabled && "is-disabled")}
+            role="slider"
+            tabIndex={disabled ? -1 : 0}
+            aria-label="Drag to set image focal point"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={posX}
+            aria-valuetext={`Focal point X ${posX}%, Y ${posY}%, Scale ${scale}%`}
+            title="Click or drag anywhere to keep that area centered in the frame"
+            onPointerDown={startPan}
+            onKeyDown={(e) => {
+              if (disabled) return;
+              const step = e.shiftKey ? 10 : 2;
+              if (e.key === "ArrowLeft") {
+                e.preventDefault();
+                patch({ imagePosX: clamp(posX - step, 0, 100), imagePosY: posY });
+              } else if (e.key === "ArrowRight") {
+                e.preventDefault();
+                patch({ imagePosX: clamp(posX + step, 0, 100), imagePosY: posY });
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                patch({ imagePosX: posX, imagePosY: clamp(posY - step, 0, 100) });
+              } else if (e.key === "ArrowDown") {
+                e.preventDefault();
+                patch({ imagePosX: posX, imagePosY: clamp(posY + step, 0, 100) });
+              }
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- interactive focal point preview */}
+            <img
+              src={previewSrc}
+              alt=""
+              draggable={false}
+              className="adm-ri__panimg"
+              style={{
+                objectFit: imageFit,
+                objectPosition: `${posX}% ${posY}%`,
+                transformOrigin: `${posX}% ${posY}%`,
+                transform: scale !== 100 ? `scale(${scale / 100})` : undefined,
+              }}
+            />
+            <span className="adm-ri__pangrid" aria-hidden="true" />
+            <span
+              className="adm-ri__pandot"
+              style={{ left: `${posX}%`, top: `${posY}%` }}
+              aria-hidden="true"
+            />
+            <span className="adm-ri__panpill" aria-hidden="true">
+              {posX}%, {posY}% · {scale}%
+            </span>
+          </div>
+          <small className="adm-ri__panhint">
+            Click or drag on the preview to set the focus area.
+          </small>
+        </div>
+      )}
+
       {/* Scale / Zoom */}
       <div className="adm-ri__ctrl">
         <div className="adm-ri__ctrlhead">
@@ -87,7 +186,7 @@ export function ImageFrameControl({
             type="range"
             min={50}
             max={250}
-            step={5}
+            step={1}
             disabled={disabled}
             value={scale}
             aria-label="Image scale percentage"
@@ -121,8 +220,8 @@ export function ImageFrameControl({
                 type="button"
                 disabled={disabled}
                 className={cx("adm-ri__focaldot", active && "is-active")}
-                title={`Align ${pt.label} (${pt.x}%, ${pt.y}%)`}
-                aria-label={`Align ${pt.label}`}
+                title={`Focus ${pt.label} (${pt.x}%, ${pt.y}%)`}
+                aria-label={`Focus ${pt.label}`}
                 aria-pressed={active}
                 onClick={() =>
                   onChange({

@@ -1,15 +1,29 @@
-import { CONTACT_FORMS } from "@jp/schemas";
+import { FORM_CATEGORIES } from "@jp/schemas";
 import { Schema, model } from "mongoose";
 
 const leadStatus = { type: String, enum: ["new", "read", "archived"], default: "new", index: true };
 const meta = { ip: String, userAgent: String, page: String };
+const formSource = {
+  formCategory: { type: String, enum: FORM_CATEGORIES, index: true },
+  formName: { type: String, index: true },
+  sourcePage: { type: String, index: true },
+};
+const attribution = {
+  utmSource: String,
+  utmMedium: String,
+  utmCampaign: String,
+  utmTerm: String,
+  utmContent: String,
+  referrer: String,
+  firstLandingPage: String,
+  conversionPage: String,
+  sourceLabel: { type: String, index: true },
+};
 
 /** Contact form and "Become a partner" enquiries. */
 const leadSchema = new Schema(
   {
     kind: { type: String, enum: ["contact", "partner"], required: true, index: true },
-    /** Which contact form it was; not set on entries from before this was recorded. */
-    source: { type: String, enum: CONTACT_FORMS },
     fullName: { type: String, required: true },
     companyName: String,
     email: { type: String, required: true },
@@ -18,6 +32,8 @@ const leadSchema = new Schema(
     status: leadStatus,
     note: String,
     meta,
+    ...formSource,
+    attribution: { type: attribution, required: false },
   },
   { timestamps: true },
 );
@@ -43,6 +59,7 @@ const careerSchema = new Schema(
     status: leadStatus,
     note: String,
     meta,
+    ...formSource,
   },
   { timestamps: true },
 );

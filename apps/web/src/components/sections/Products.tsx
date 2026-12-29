@@ -8,6 +8,7 @@ import { cx } from "@/lib/cx";
 import { spaced } from "@/lib/spaced";
 import { inspectable, layerOrderStyle } from "./componentStyle";
 import { SectionExtraItems } from "./CustomBlock";
+import { ImageOverlay } from "./ImageOverlay";
 import { InspectableImg } from "./InspectableImg";
 
 /** Product page sections (Biometric Suite, Pool Management System, IDC Adaptor). */
@@ -130,6 +131,7 @@ export function ProductIntro({
                 objectId="image"
                 label="Product Image"
                 preview={preview}
+                overlay={{ objectId: "image-overlay", label: "Product Image Overlay" }}
               />
             </div>
           )}
@@ -281,6 +283,12 @@ export function ModuleCards({
             return (
               <div key={i} className="col-sm-4">
                 <div {...box.props}>
+                  <ImageOverlay
+                    componentStyles={section.componentStyles}
+                    objectId={`card-${i}-overlay`}
+                    label={`Challenge ${i + 1} Overlay`}
+                    preview={preview}
+                  />
                   {!cardTitle.omit && (
                     <h4 {...cardTitle.props}>
                       <Lines text={card.title} />
@@ -339,6 +347,12 @@ export function ChallengeCards({
             return (
               <div key={card.title + i} className="col-sm-6">
                 <div {...box.props}>
+                  <ImageOverlay
+                    componentStyles={section.componentStyles}
+                    objectId={`card-${i}-overlay`}
+                    label={`Challenge ${i + 1} Overlay`}
+                    preview={preview}
+                  />
                   {!cardTitle.omit && (
                     <h4 {...cardTitle.props}>
                       <Img image={card.icon} alt="" /> {card.title}
@@ -379,6 +393,7 @@ export function FingerprintFeatures({
               objectId="image"
               label="Feature Image"
               preview={preview}
+              overlay={{ objectId: "image-overlay", label: "Feature Image Overlay" }}
             />
           </div>
           <div className="col-sm-8 d-flex align-items-center pl-5">
@@ -472,6 +487,7 @@ export function FaceFeatures({
               objectId="image"
               label="Feature Image"
               preview={preview}
+              overlay={{ objectId: "image-overlay", label: "Feature Image Overlay" }}
             />
           </div>
           <div className="col-sm-7">
@@ -527,6 +543,7 @@ export function ImageBlock({
               objectId="image"
               label="Image"
               preview={preview}
+              overlay={{ objectId: "image-overlay", label: "Image Overlay" }}
             />
           </div>
         </div>
@@ -567,6 +584,7 @@ export function OcrFeatures({
               objectId="image"
               label="Feature Image"
               preview={preview}
+              overlay={{ objectId: "image-overlay", label: "Feature Image Overlay" }}
             />
           </div>
           <div className="col-sm-5">
@@ -605,6 +623,7 @@ export function OcrFeatures({
                 objectId="flowImage"
                 label="Flow Diagram"
                 preview={preview}
+                overlay={{ objectId: "flowImage-overlay", label: "Flow Diagram Overlay" }}
               />
             </div>
           </div>
@@ -691,6 +710,7 @@ export function ProductStats({
               objectId="image"
               label="Feature Image"
               preview={preview}
+              overlay={{ objectId: "image-overlay", label: "Feature Image Overlay" }}
             />
           </div>
           <div className="col-sm-12" style={layerOrderStyle(section.layerOrder, "stats", 3)}>
@@ -880,6 +900,12 @@ function Box({
             label={`${label} Image`}
             preview={preview}
           />
+          <ImageOverlay
+            componentStyles={componentStyles}
+            objectId={`${objectId}-overlay`}
+            label={`${label} Overlay`}
+            preview={preview}
+          />
         </div>
         {box.title && (
           <div className="boxInfo">
@@ -1001,6 +1027,7 @@ export function IdcServices({
               objectId="image"
               label="Services Diagram"
               preview={preview}
+              overlay={{ objectId: "image-overlay", label: "Services Diagram Overlay" }}
             />
           </div>
         </div>

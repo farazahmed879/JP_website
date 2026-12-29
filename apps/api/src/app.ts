@@ -9,6 +9,7 @@ import { authRouter } from "./routes/auth";
 import { contentRouter } from "./routes/content";
 import { healthRouter } from "./routes/health";
 import { leadsRouter } from "./routes/leads";
+import { publicMarketingRouter } from "./routes/public-marketing";
 
 export function createApp() {
   const app = express();
@@ -25,6 +26,7 @@ export function createApp() {
   app.use("/api/health", healthRouter);
   app.use("/api/auth", authRouter);
   app.use("/api/content", contentRouter);
+  app.use("/api/public/marketing", publicMarketingRouter);
   app.use("/api/admin", adminRouter);
   app.use("/api", leadsRouter);
 
