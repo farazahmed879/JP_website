@@ -20,14 +20,14 @@ export const companyPage: Page = {
       breadcrumb: { label: "Our Company" },
       column: "col-sm-6",
       alignCenter: true,
-      eyebrow: "Strategy To Execution - Your Trusted Execution Partner",
+      eyebrow: "Strategy to Execution - Your Trusted Execution Partner",
       title: "Delivering technology solutions to help businesses scale and innovate.",
       text: "At Jami Partners, we take your vision and turn it into\n reality through cutting-edge technology, agile\n development, and high-performance teams.",
     },
     {
       id: "story",
       type: "storyValues",
-      eyebrow: "Our Story - The Evolution Of Jami Partners",
+      eyebrow: "Our Story - The Evolution of Jami Partners",
       heading:
         "Jami Partners was founded in 2019 with a mission to transform execution in the technology landscape. What began as a focused effort to deliver software solutions has now evolved into a full-scale execution powerhouse, enabling businesses to scale, integrate, and optimize their operations.",
       text: "Over the years, we've refined our approach, expanded our reach, and built a reputation for delivering complex technology projects with precision. Today, Jami Partners stands as a trusted execution partner for enterprises, startups, and consulting firms worldwide.",
@@ -74,9 +74,9 @@ export const companyPage: Page = {
     {
       id: "principles",
       type: "principles",
-      eyebrow: "Shared beliefs and principals",
+      eyebrow: "Shared beliefs and principles",
       heading:
-        "At Jami Partners we groom and nurture our culture on a \nset of shared beliefs and principals",
+        "At Jami Partners we groom and nurture our culture on a \nset of shared beliefs and principles",
       columns: [
         [
           { icon: about(1), title: "Productivity", text: "Our productivity makes a difference" },
@@ -98,18 +98,18 @@ export const companyPage: Page = {
     {
       id: "why-work",
       type: "whyWork",
-      eyebrow: "Why Work With Jami Partners",
+      eyebrow: "Why Work with Jami Partners",
       heading:
         "We stand on the two pillars which are; Our \n**360-degree engineering** approach in technology development combined with our holistic approach in resource augmentation. The dual effect enable us to offer **unprecedented value** in our projects as execution partners.",
       text: "At Jami Partners we consistently learn and review effective engineering practices and we apply them in our projects with the big picture end goal in sight. Our resource augmentation model seeks effectiveness learning from prevailing models where we apply the best of different models offering a holistic approach .",
-      accordionTitle: "We Partner To Serve",
+      accordionTitle: "We Partner to Serve",
       items: [
         {
           title: "Enterprises",
           points: [
             "Reduced High Fixed OPEX - Improved Internal vs External Balance",
             "Scale Technology Teams - Software Factory Model",
-            "Faster Transformation To Modern Tech",
+            "Faster Transformation to Modern Tech",
           ],
         },
         {
@@ -123,7 +123,7 @@ export const companyPage: Page = {
         {
           title: "Startups",
           points: [
-            "You Focus On Business, We Deliver On Technology",
+            "You Focus on Business, We Deliver on Technology",
             "Efficient Phased Technology Spending",
             "True Agile Development",
           ],
@@ -147,14 +147,14 @@ export const companyPage: Page = {
         {
           icon: img("/assets/images/bor-tab-icon1.png"),
           title: "Technology Development",
-          summary: "Building future-ready solutions through innovation and engineering.",
+          summary: "Building Future-Ready Solutions Through Innovation and Engineering.",
           points: [
             "Application Development",
             "LSEG Integrations",
             "Mobile Development",
             "Platform Development",
             "AI Applications",
-            "eCommerce Solutions",
+            "E-Commerce Solutions",
             "Fintech Platforms",
             "Design Studio",
             "Cloud and Infrastructure",
@@ -163,7 +163,7 @@ export const companyPage: Page = {
         {
           icon: img("/assets/images/bor-tab-icon2.png"),
           title: "Platform Implementations",
-          summary: "Optimizing business operations with seamless system integrations.",
+          summary: "Optimizing Business Operations with Seamless System Integrations.",
           points: [
             "Salesforce Implementation",
             "Odoo ERP",
@@ -178,7 +178,7 @@ export const companyPage: Page = {
         {
           icon: img("/assets/images/bor-tab-icon3.png"),
           title: "Resource Augmentation",
-          summary: "Enhancing teams with expert talent and operational support.",
+          summary: "Enhancing Teams with Expert Talent and Operational Support.",
           points: [
             "Team Outsourcing",
             "Role-Based Hiring",

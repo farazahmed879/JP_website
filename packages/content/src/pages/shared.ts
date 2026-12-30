@@ -6,13 +6,13 @@ import { img } from "../media";
 export const caseStudiesBlock: SectionOf<"caseStudies"> = {
   id: "case-studies",
   type: "caseStudies",
-  heading: "Success stories that speak for themselves",
+  heading: "Success Stories That Speak for Themselves",
 };
 
 export const clientLogosBlock: SectionOf<"clientLogos"> = {
   id: "clients",
   type: "clientLogos",
-  eyebrow: "Trusted By Our Prestigious Clients",
+  eyebrow: "Trusted by Our Prestigious Clients",
   heading: "Serving businesses across the globe",
 };
 
@@ -20,7 +20,7 @@ export const clientLogosBlock: SectionOf<"clientLogos"> = {
 export const contactBlock: SectionOf<"contactBlock"> = {
   id: "contact",
   type: "contactBlock",
-  heading: "Partner With Us For \nYour Next Big Move",
+  heading: "Partner with Us for \nYour Next Big Move",
   text: "We believe in turning ideas into reality and we're ready to join your journey. Reach out to us and let's start discussing your project.",
   image: img("/assets/images/form-logo.png"),
   submitLabel: "Send Request",

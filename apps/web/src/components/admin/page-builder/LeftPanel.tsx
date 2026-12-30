@@ -975,7 +975,7 @@ export function LeftPanel({
                                 t === "B1" ||
                                 t === "NOTE";
 
-                              // Dedicated 2-column hierarchy for ContactBlock ("Partner With Us"):
+                              // Dedicated 2-column hierarchy for ContactBlock ("Partner with Us"):
                               // Main CTA Row (2 Col) -> Left Info Column (Heading, Body, Insignia) + Right Form Column (Form, 2-Col Fields, Submit).
                               if (section.type === "contactBlock") {
                                 const infoNodes = st.primary.filter(

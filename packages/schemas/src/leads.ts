@@ -291,7 +291,7 @@ export function normalizeLeadAttribution(
   return Object.values(out).some(Boolean) ? out : undefined;
 }
 
-/** "Partner With Us For Your Next Big Move" (project enquiry; home block + "Get In Touch" popup). */
+/** "Partner with Us for Your Next Big Move" (project enquiry; home block + "Get in Touch" popup). */
 export const contactLeadSchema = z.object({
   fullName,
   companyName,
@@ -309,7 +309,7 @@ export const contactPageLeadSchema = contactLeadSchema.extend({ companyName: tex
 /** An email on its own (the strategy banner's "enter your email" box). */
 export const emailOnlySchema = z.object({ email });
 
-/** "Partnerships strengthening our offerings". */
+/** "Partnerships Strengthening Our Offerings". */
 export const partnerLeadSchema = z.object({
   fullName,
   companyName,
@@ -395,7 +395,7 @@ export const RESUME_MIME_TYPES = [
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ] as const;
 
-/** "We are Excited that you want to join our team" (the resume file is validated separately). */
+/** "We Are Excited That You Want to Join Our Team" (the resume file is validated separately). */
 export const careerApplicationSchema = z.object({
   fullName,
   email,

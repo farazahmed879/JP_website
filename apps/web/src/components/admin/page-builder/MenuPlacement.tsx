@@ -37,7 +37,7 @@ export function initialPlacements(
 ): PlacementState {
   const off = { on: false, at: 0, summary: "" };
   const state: PlacementState = {
-    mainNav: { ...off, at: -1 }, // -1 = default: before the last item (the "Get In Touch" button)
+    mainNav: { ...off, at: -1 }, // -1 = default: before the last item (the "Get in Touch" button)
     servicesMenu: off,
     productsMenu: { ...off, summary },
     footerServices: off,

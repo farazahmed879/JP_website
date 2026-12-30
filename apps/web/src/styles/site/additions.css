@@ -3436,7 +3436,7 @@ h2 * {
 }
 
 /*
- * Success stories slider on phones: every card as tall as the tallest one, with its "View casestudy"
+ * Success stories slider on phones: every card as tall as the tallest one, with its "View Case Study"
  * link at the bottom. The theme let each card take the height of its own text there.
  */
 @media (max-width: 767px) {
@@ -3934,4 +3934,31 @@ h2 * {
     line-height: 20px;
     text-wrap: balance;
   }
+}
+
+/*
+ * Headings show their capitals as typed. The theme capitalized every word, which turned small words
+ * (of, to, in, and, for) into "Of", "To", "In"...
+ */
+.scale-section .headArea h2 span,
+.postlist h2,
+.postlist .postInfo h4,
+.servOverComHead h2,
+.greenBg .infoBox h2,
+.borAccordianSec p,
+.valueInfo h2,
+.aboutGallerySec h2,
+.aboutGraySec h2,
+.grayBox h4,
+.formSec .formInfo h2,
+.contactBottomBg h2,
+.expLeftList h2,
+.expDtl h2,
+.twoModels h2,
+.focusedInfo h2 span,
+.servHead h2,
+.servDtl h2,
+.sevColorBgInfo .sevColorBgDtl h2,
+.generalPopupForm h4 {
+  text-transform: none;
 }

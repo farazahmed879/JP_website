@@ -45,14 +45,14 @@ export const pmsPage: Page = {
         "Involve manual intervention in designing weightage",
         "Not having account wise multiple Pool/Fund Management",
         "Lack hybrid (Product + Account wise) Pool/Fund Management",
-        "No option for Grouping Of Accounts",
+        "No option for Grouping of Accounts",
         "Not having Daily Pool/Fund Balance Sheet Management",
         "Absence of Assets Transfer Memorandum/Register",
         "Lack of Regulatory Compliance internal controls",
         "Lack of Shariah Compliance internal controls",
       ],
       quoteImage: p("quote-image.jpg"),
-      quoteTitle: "Must Have A Shariah Compliant Fully Automated Pool / Fund Management Solution",
+      quoteTitle: "Must Have a Shariah Compliant Fully Automated Pool / Fund Management Solution",
       quoteText:
         "Majority players of the Islamic Banking industry are **non-compliant or partially compliant** to the SBP regulation.",
     },
@@ -60,7 +60,7 @@ export const pmsPage: Page = {
       id: "overview",
       type: "purpose",
       anchor: "overview",
-      eyebrow: "Purpose-Built For Pool Management & Governance",
+      eyebrow: "Purpose-Built for Pool Management & Governance",
       heading:
         "An end-to-end system that brings **Structure, Automation, and Regulatory Control** to pooled finance",
       text: "Our PMS replaces disconnected tools and manual oversight with a purpose-built pool management system. By combining automated calculations, controlled asset flows, and real-time visibility, it closes critical governance gaps while supporting Shariah Compliance and Operational Scalability.",
@@ -70,11 +70,11 @@ export const pmsPage: Page = {
         icon(2, "Interactive Dashboard"),
         icon(3, "Weightage Designing"),
         icon(4, "Shariah Standards"),
-        icon(5, "Transfer Of Assets"),
+        icon(5, "Transfer of Assets"),
         icon(6, "Profit & Loss Distribution"),
         // The live page reuses icon 1 here.
-        icon(1, "Grouping Of Accounts"),
-        icon(8, "Chart Of Accounts"),
+        icon(1, "Grouping of Accounts"),
+        icon(8, "Chart of Accounts"),
         icon(9, "Shariah Compliance"),
         icon(10, "Multiple Investments"),
         icon(11, "Financial Adjustments"),
@@ -85,7 +85,7 @@ export const pmsPage: Page = {
       id: "core",
       type: "coreBenefits",
       anchor: "core",
-      eyebrow: "Core Capabilities And Operational Benefits",
+      eyebrow: "Core Capabilities and Operational Benefits",
       heading:
         "The platform brings **Structure, Automation,** and **Governance** to Shariah-Compliant Pool Management across its full lifecycle",
       text: "The following capabilities demonstrate how PMS enables controlled pool operations, automated calculations, and transparent oversight through a single governed system.",
@@ -114,9 +114,9 @@ export const pmsPage: Page = {
           column: "col-sm-3",
           boxClass: "pmsBox-3",
           image: p("pms-img3.png"),
-          title: "Chart Of Accounts \nManagement",
+          title: "Chart of Accounts \nManagement",
           paragraphs: [
-            "PMS can streamline your chart of account management, ensure compliance with Sharia principles, and enhance the efficiency of your financial operations.",
+            "PMS can streamline your chart of account management, ensure compliance with Shariah principles, and enhance the efficiency of your financial operations.",
           ],
         },
         {
@@ -131,7 +131,7 @@ export const pmsPage: Page = {
           image: p("pms-img5.png"),
           title: "Multiple Investment \nPools Management",
           paragraphs: [
-            "PMS offer specialized functionalities to manage multiple invesment pools in compliance with Islamic finance principles, ensuring transparency, accuracy, and adherence to Shariah law.",
+            "PMS offer specialized functionalities to manage multiple investment pools in compliance with Islamic finance principles, ensuring transparency, accuracy, and adherence to Shariah law.",
           ],
         },
         {
@@ -140,7 +140,7 @@ export const pmsPage: Page = {
           image: p("pms-img7.png"),
           title: "Reconciliation Controls",
           paragraphs: [
-            "PMS comprehensive automated reconciliation capbility mitigate overlapping of investment funds for multiple Islamic deposit pools.",
+            "PMS comprehensive automated reconciliation capability mitigate overlapping of investment funds for multiple Islamic deposit pools.",
           ],
         },
         {
@@ -155,7 +155,7 @@ export const pmsPage: Page = {
           image: p("pms-img6.png"),
           title: "Balance Sheet Management",
           paragraphs: [
-            "PMS robust segregation of funds functionality (Balance Sheet Management) allow tracking of investments across multiple pools ensurng Shariah compliance and transparency.",
+            "PMS robust segregation of funds functionality (Balance Sheet Management) allow tracking of investments across multiple pools ensuring Shariah compliance and transparency.",
           ],
         },
         {
@@ -183,7 +183,7 @@ export const pmsPage: Page = {
           image: p("pms-img11.png"),
           title: "Automated CRR Calculation",
           paragraphs: [
-            "PMS automated CRR calculation functionality is incompliance and aligns with SBP's liquidity and transparency mandates, as stated below:",
+            "PMS automated CRR calculation functionality is in compliance and aligns with SBP's liquidity and transparency mandates, as stated below:",
             "**Cash Reserve Requirement (CRR) funds must be included in the pool financed by deposits subject to CRR.**",
           ],
         },

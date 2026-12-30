@@ -35,10 +35,10 @@ export const idcPage: Page = {
       anchor: "overview",
       variant: "idcPage",
       column: "col-sm-7",
-      eyebrow: "Dynamic Integration In Banking. Redefined",
+      eyebrow: "Dynamic Integration in Banking. Redefined",
       heading:
         "IDC Adaptor is an Enterprise Integration software built to integrate FX Trading and Islamic Dealing platforms with the Core Banking systems.",
-      text: "It provides the ease of deployment, platform independence, integration with the diversified backend middleware infrastructures and customization. Currently handling FIX, TOF and XML protocols from the provider side whereas providing the transformed data to almost all formats to the consumer side. The adaptor handles variety of conventional and Islamic deal types in both FX and Money Market. The growing need of Islamic trades integration makes the adapter an attractive choice for every Bank in the Middle East market.",
+      text: "It provides the ease of deployment, platform independence, integration with the diversified backend middleware infrastructures and customization. Currently handling FIX, TOF and XML protocols from the provider side whereas providing the transformed data to almost all formats to the consumer side. The adaptor handles variety of conventional and Islamic deal types in both FX and Money Market. The growing need of Islamic trades integration makes the adaptor an attractive choice for every Bank in the Middle East market.",
     },
     {
       id: "services",
@@ -58,7 +58,7 @@ export const idcPage: Page = {
       type: "imageBlock",
       anchor: "clientele",
       className: "idcClientele",
-      eyebrow: "Clientele - Banks In Middle East",
+      eyebrow: "Clientele - Banks in Middle East",
       image: img("/assets/images/idc-clientele.png"),
       size: { width: 960, height: 234 },
     },

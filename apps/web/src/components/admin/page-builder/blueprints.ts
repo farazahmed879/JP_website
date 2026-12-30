@@ -196,7 +196,7 @@ export function buildBlueprintContent(
           {
             id: makeSectionId("practices"),
             type: "practices",
-            heading: "Some Of Our Highlighted Practices",
+            heading: "Some of Our Highlighted Practices",
             items: [
               {
                 image: asset(
@@ -338,7 +338,7 @@ export function buildBlueprintContent(
                 href: "/services",
               },
               {
-                title: "E-commerce Solutions",
+                title: "E-Commerce Solutions",
                 text: "Robust platforms for industry-specific needs, including digital marketplaces, automation, and analytics-driven solutions.",
                 linkLabel: "Learn More",
                 href: "/services",
@@ -357,7 +357,7 @@ export function buildBlueprintContent(
               },
               {
                 title: "Custom Salla Storefront",
-                text: "Tailored Salla eCommerce storefront engineering, custom themes, and seamless regional payment and logistics integrations.",
+                text: "Tailored Salla E-Commerce storefront engineering, custom themes, and seamless regional payment and logistics integrations.",
                 linkLabel: "Learn More",
                 href: "/services",
               },
@@ -505,7 +505,7 @@ export function buildBlueprintContent(
             heading: "Let’s Build Technology That Powers Your Business Growth",
             text: "Whether you need a structured development approach or continuous product evolution, we ensure seamless execution that meets your goals. Let’s turn your ideas into reality.",
             emailPlaceholder: "Business email",
-            buttonLabel: "Schedule A Strategy Call",
+            buttonLabel: "Schedule a Strategy Call",
             image: asset("/images/services/software-development/strategy-cta.png", 1380, 920),
           },
           starter("caseStudies"),
@@ -706,7 +706,7 @@ export function buildBlueprintContent(
             type: "serviceBestPractices",
             anchor: "best-practices",
             eyebrow: "Engineering Best Practices for Platform Success",
-            heading: "Built For Resilience, Scalability, And Uninterrupted Performance",
+            heading: "Built for Resilience, Scalability, and Uninterrupted Performance",
             image: asset("/images/services/product-platform/best-practices.png", 4000, 2666),
             itemIcon: asset("/images/services/product-platform/practice-check.svg", 26, 31),
             items: [
@@ -740,10 +740,10 @@ export function buildBlueprintContent(
             id: makeSectionId("serviceProcess"),
             type: "serviceProcess",
             anchor: "our-approach",
-            eyebrow: "Three Steps To A Market-Leading Product",
+            eyebrow: "Three Steps to a Market-Leading Product",
             heading: "Strategy, Engineering, and Continuous Evolution",
             image: asset("/images/services/product-platform/approach-team.png", 2752, 1536),
-            buttonLabel: "Schedule A Call",
+            buttonLabel: "Schedule a Call",
             steps: [
               {
                 icon: asset("/images/services/product-platform/step-1-discover.svg", 28, 28),
@@ -769,32 +769,32 @@ export function buildBlueprintContent(
             heading: "FAQs",
             items: [
               {
-                question: "How Do You Ensure The Platform Can Scale As Our User Base Grows?",
+                question: "How Do You Ensure the Platform Can Scale as Our User Base Grows?",
                 answer:
                   "We utilize cloud-native architectures, microservices, and load-tested databases to ensure your platform handles increased traffic without performance degradation.",
               },
               {
-                question: "Can You Integrate Our Product With Existing Legacy Systems?",
+                question: "Can You Integrate Our Product with Existing Legacy Systems?",
                 answer:
                   "Absolutely. We specialize in building API-first layers and middleware that securely connect modern products with legacy enterprise systems and third-party tools.",
               },
               {
-                question: "What Is The Typical Timeline For Custom Software Development?",
+                question: "What Is the Typical Timeline for Custom Software Development?",
                 answer:
                   "MVP builds typically take 10–14 weeks depending on scope and integrations, while full enterprise platforms are delivered in structured agile release milestones.",
               },
               {
-                question: "Do You Provide Post-Launch Support And Maintenance?",
+                question: "Do You Provide Post-Launch Support and Maintenance?",
                 answer:
                   "Yes. We offer ongoing monitoring, performance optimization, security patching, and feature evolution to secure long-term platform reliability.",
               },
               {
-                question: "Who Owns The Source Code Once The Product Is Finished?",
+                question: "Who Owns the Source Code Once the Product Is Finished?",
                 answer:
                   "You retain 100% ownership of all source code, documentation, and intellectual property upon project completion and final settlement.",
               },
               {
-                question: "How Do You Handle Security And Compliance?",
+                question: "How Do You Handle Security and Compliance?",
                 answer:
                   "We embed end-to-end encryption, role-based access controls, and automated security audits while adhering to industry-standard compliance frameworks.",
               },
@@ -803,7 +803,7 @@ export function buildBlueprintContent(
           {
             id: makeSectionId("contactBlock"),
             type: "contactBlock",
-            heading: "Ready To Build The Platform That Drives Your Future?",
+            heading: "Ready to Build the Platform That Drives Your Future?",
             text: "Whether you are launching a new enterprise product, scaling a SaaS platform, or modernizing legacy systems, Jami Partners delivers the execution excellence you need.",
             image: asset("/images/services/product-platform/contact-emblem.svg", 104, 106),
             submitLabel: "Send Request",
@@ -826,7 +826,7 @@ export function buildBlueprintContent(
             eyebrow: "Technology Execution Services —",
             title,
             text: "From solution blueprint to production rollout, our specialists align technology execution directly with measurable business outcomes.",
-            buttonLabel: "Book A Discovery Call",
+            buttonLabel: "Book a Discovery Call",
           },
           starter("moduleCards"),
           starter("whyWork"),
@@ -851,7 +851,7 @@ export function buildBlueprintContent(
             eyebrow: "Specialized Practice —",
             title,
             text: "Deploy tailored workflows, automated reporting, and seamless ecosystem integrations with zero operational disruption.",
-            buttonLabel: "Talk To A Specialist",
+            buttonLabel: "Talk to a Specialist",
           },
           starter("productIntro"),
           starter("challengeCards"),
@@ -874,7 +874,7 @@ export function buildBlueprintContent(
           {
             ...starter("pageBanner"),
             breadcrumb: { label: title, bold: true },
-            eyebrow: "From Ideas To Execution —",
+            eyebrow: "From Ideas to Execution —",
             title: customTitle || "Engineering the Future Through Technology",
             text: "Comprehensive technology services spanning custom software engineering, platform implementation, and high-performing delivery teams.",
             buttonLabel: "Let's Build Together",

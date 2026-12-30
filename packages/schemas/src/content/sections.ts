@@ -52,7 +52,7 @@ export const caseStudiesSection = z.object({
   heading: z.string(),
 });
 
-/** "Trusted By Our Prestigious Clients"; logos come from the client logos collection. */
+/** "Trusted by Our Prestigious Clients"; logos come from the client logos collection. */
 export const clientLogosSection = z.object({
   ...base,
   type: z.literal("clientLogos"),
@@ -94,7 +94,7 @@ export const clientLogosSection = z.object({
     .optional(),
 });
 
-/** "Partner With Us For Your Next Big Move" block with the contact form. */
+/** "Partner with Us for Your Next Big Move" block with the contact form. */
 export const contactBlockSection = z.object({
   ...base,
   type: z.literal("contactBlock"),

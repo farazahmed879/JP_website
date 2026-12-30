@@ -3,8 +3,7 @@ import { routes } from "./routes";
 
 /**
  * Header, mega-menus and footer, copied from the live site.
- * Labels differ slightly between the menu and the footer on the live site (e.g. "DepOps" vs
- * "DevOps"); kept as-is for the exact copy. Editable in the admin from Phase 4.
+ * Spelling mistakes of the live site are corrected here. Editable in the admin from Phase 4.
  */
 export const navigation: Navigation = {
   mainNav: [
@@ -13,7 +12,7 @@ export const navigation: Navigation = {
     { label: "Clients & Partners", href: routes.clients },
     { label: "Our Company", href: routes.company },
     { label: "Contact Us", href: routes.contact },
-    { label: "Get In Touch", popup: "generalForm" },
+    { label: "Get in Touch", popup: "generalForm" },
   ],
 
   servicesMenu: [
@@ -41,7 +40,7 @@ export const navigation: Navigation = {
         "MS Dynamics Implementation",
         "Odoo Implementation",
         "Azure Implementation",
-        "DepOps",
+        "DevOps",
       ],
     },
     {
@@ -93,7 +92,7 @@ export const navigation: Navigation = {
           "Automate business processes with AI-driven workflows for better efficiency and reduced manual effort.",
       },
       {
-        title: "Ai Based Contact Center Solution",
+        title: "AI Based Contact Center Solution",
         hidden: true,
         summary:
           "AI-powered workflow automation to optimize supply chain operations and improve inventory efficiency.",
@@ -112,7 +111,7 @@ export const navigation: Navigation = {
           "LSEG Integrations",
           "Web & Mobile App Dev.",
           "Fintech Platforms",
-          "eCommerce Solutions",
+          "E-Commerce Solutions",
           "Design Studio",
           "Cloud and Infrastructure",
         ],

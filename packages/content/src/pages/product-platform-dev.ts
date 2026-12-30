@@ -186,7 +186,7 @@ export const productPlatformDevPage: Page = {
       type: "serviceBestPractices",
       anchor: "best-practices",
       eyebrow: "Engineering Best Practices for Platform Success",
-      heading: "Built For Resilience, Scalability, And Uninterrupted Performance",
+      heading: "Built for Resilience, Scalability, and Uninterrupted Performance",
       image: svcImg("best-practices.png", "Engineering team reviewing platform architecture"),
       itemIcon: svcImg("practice-check.svg", "Practice checkmark"),
       items: [
@@ -220,10 +220,10 @@ export const productPlatformDevPage: Page = {
       id: "our-approach",
       type: "serviceProcess",
       anchor: "our-approach",
-      eyebrow: "Three Steps To A Market-Leading Product",
+      eyebrow: "Three Steps to a Market-Leading Product",
       heading: "Strategy, Engineering, and Continuous Evolution",
       image: svcImg("approach-team.png", "Jami Partners engineering specialists collaborating"),
-      buttonLabel: "Schedule A Call",
+      buttonLabel: "Schedule a Call",
       steps: [
         {
           icon: svcImg("step-1-discover.svg", "Discover icon"),
@@ -249,32 +249,32 @@ export const productPlatformDevPage: Page = {
       heading: "FAQs",
       items: [
         {
-          question: "How Do You Ensure The Platform Can Scale As Our User Base Grows?",
+          question: "How Do You Ensure the Platform Can Scale as Our User Base Grows?",
           answer:
             "We utilize cloud-native architectures, microservices, and load-tested databases to ensure your platform handles increased traffic without performance degradation.",
         },
         {
-          question: "Can You Integrate Our Product With Existing Legacy Systems?",
+          question: "Can You Integrate Our Product with Existing Legacy Systems?",
           answer:
             "Absolutely. We specialize in building API-first layers and middleware that securely connect modern products with legacy enterprise systems and third-party tools.",
         },
         {
-          question: "What Is The Typical Timeline For Custom Software Development?",
+          question: "What Is the Typical Timeline for Custom Software Development?",
           answer:
             "MVP builds typically take 10–14 weeks depending on scope and integrations, while full enterprise platforms are delivered in structured agile release milestones.",
         },
         {
-          question: "Do You Provide Post-Launch Support And Maintenance?",
+          question: "Do You Provide Post-Launch Support and Maintenance?",
           answer:
             "Yes. We offer ongoing monitoring, performance optimization, security patching, and feature evolution to secure long-term platform reliability.",
         },
         {
-          question: "Who Owns The Source Code Once The Product Is Finished?",
+          question: "Who Owns the Source Code Once the Product Is Finished?",
           answer:
             "You retain 100% ownership of all source code, documentation, and intellectual property upon project completion and final settlement.",
         },
         {
-          question: "How Do You Handle Security And Compliance?",
+          question: "How Do You Handle Security and Compliance?",
           answer:
             "We embed end-to-end encryption, role-based access controls, and automated security audits while adhering to industry-standard compliance frameworks.",
         },
@@ -283,7 +283,7 @@ export const productPlatformDevPage: Page = {
     {
       id: "contact",
       type: "contactBlock",
-      heading: "Ready To Build The Platform That Drives Your Future?",
+      heading: "Ready to Build the Platform That Drives Your Future?",
       text: "Whether you are launching a new enterprise product, scaling a SaaS platform, or modernizing legacy systems, Jami Partners delivers the execution excellence you need.",
       image: svcImg("contact-emblem.svg", "Jami Partners emblem"),
       submitLabel: "Send Request",

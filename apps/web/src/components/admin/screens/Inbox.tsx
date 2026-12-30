@@ -119,7 +119,7 @@ const isCareer = (entry: Entry): entry is Career => "resume" in entry;
 function formName(entry: Entry) {
   if (entry.formName) return entry.formName;
   if (isCareer(entry)) return "Join Our Team";
-  if (entry.kind === "partner") return "Become A Partner";
+  if (entry.kind === "partner") return "Become a Partner";
   return "Contact";
 }
 
@@ -331,7 +331,7 @@ export function Inbox({ kind }: { kind: "leads" | "careers" }) {
             options={[
               { value: "", label: "All forms", count: unreadIn("") },
               { value: "contact", label: "Contact", count: unreadIn("contact") },
-              { value: "partner", label: "Become A Partner", count: unreadIn("partner") },
+              { value: "partner", label: "Become a Partner", count: unreadIn("partner") },
               { value: "career", label: "Join Our Team", count: unreadIn("career") },
             ]}
           />
@@ -407,7 +407,7 @@ export function Inbox({ kind }: { kind: "leads" | "careers" }) {
                 <th>Name</th>
                 {kind === "careers" && <th>Expertise</th>}
                 <th>Form Submitted</th>
-                <th>Submitted From Page</th>
+                <th>Submitted from Page</th>
                 {kind === "leads" && <th>Channel</th>}
                 <th>Email</th>
                 <th>Received</th>

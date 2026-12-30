@@ -197,10 +197,10 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
       breadcrumb: { label: "Services", bold: true },
       column: "col-sm-7",
       alignCenter: true,
-      eyebrow: "From Strategy To Execution —",
+      eyebrow: "From Strategy to Execution —",
       title: "Engineering Scalable Digital Platforms",
       text: "Tailored software engineering, enterprise platform implementation, and dedicated delivery teams.",
-      buttonLabel: "Schedule A Consultation",
+      buttonLabel: "Schedule a Consultation",
     }),
   },
   {
@@ -394,7 +394,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
         "Lack of automated governance and audit controls",
       ],
       quoteImage: asset("/assets/images/pms/quote-image.jpg", 404, 81),
-      quoteTitle: "Purpose-Built Automation Closes The Execution Gap",
+      quoteTitle: "Purpose-Built Automation Closes the Execution Gap",
       quoteText:
         "Organizations moving to governed digital platforms achieve **faster compliance and scalable growth**.",
     }),
@@ -407,7 +407,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
     create: (id) => ({
       id,
       type: "clientLogos",
-      eyebrow: "Trusted By Our Prestigious Clients",
+      eyebrow: "Trusted by Our Prestigious Clients",
       heading: "Serving businesses across the globe",
     }),
   },
@@ -469,7 +469,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
     create: (id) => ({
       id,
       type: "practices",
-      heading: "Some Of Our Highlighted Practices",
+      heading: "Some of Our Highlighted Practices",
       items: [
         {
           image: asset("/assets/images/featured-services/highlighted-practices-img1.jpg", 596, 330),
@@ -561,7 +561,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
       id,
       type: "coreBenefits",
       anchor: "core",
-      eyebrow: "Core Capabilities And Operational Benefits",
+      eyebrow: "Core Capabilities and Operational Benefits",
       heading: "Bringing **Structure, Automation,** and **Governance** across the full lifecycle",
       text: "Controlled operations, automated calculations, and transparent oversight in a single governed platform.",
       boxes: [
@@ -793,7 +793,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
         {
           icon: asset("/assets/images/bor-tab-icon1.png", 24, 24),
           title: "Technology Development",
-          summary: "Building future-ready solutions through innovation and engineering.",
+          summary: "Building Future-Ready Solutions Through Innovation and Engineering.",
           points: [
             "Application Development",
             "AI Applications",
@@ -819,7 +819,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
     create: (id) => ({
       id,
       type: "whyWork",
-      eyebrow: "Why Partner With Jami Partners",
+      eyebrow: "Why Partner with Jami Partners",
       heading:
         "Combining our **360-degree engineering** discipline with high-ownership teams to deliver **measurable execution value**.",
       text: "We apply proven architecture standards, transparent sprint governance, and domain-aligned specialists from discovery to production.",
@@ -886,7 +886,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
     create: (id) => ({
       id,
       type: "caseStudies",
-      heading: "Success stories that speak for themselves",
+      heading: "Success Stories That Speak for Themselves",
     }),
   },
   {
@@ -982,7 +982,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
       eyebrow: "Key Takeaways",
       items: [
         {
-          title: "Standardize To Scale",
+          title: "Standardize to Scale",
           text: "Repeatable engineering patterns accelerate growth.",
         },
         { title: "User-First Design", text: "Every workflow starts with end-user clarity." },
@@ -1000,9 +1000,9 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
       id,
       type: "partnersNetwork",
       eyebrow: "A Global Network",
-      heading: "Partnerships strengthening our offerings",
+      heading: "Partnerships Strengthening Our Offerings",
       text: "Our partner ecosystem expands our depth across enterprise platforms, cloud infrastructure, and specialized industry verticals.",
-      partnerButtonLabel: "Become A Partner",
+      partnerButtonLabel: "Become a Partner",
       learnMore: { label: "Learn More", href: "/clients-and-partners" },
       image: asset("/assets/images/partners.png", 534, 350),
     }),
@@ -1015,11 +1015,11 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
     create: (id) => ({
       id,
       type: "joinTeam",
-      eyebrow: "Join Our Team — Shape The Future With Us",
+      eyebrow: "Join Our Team — Shape the Future with Us",
       heading:
         "We are a growing team of professionals building technology for our clients with passion, focus, and collaboration",
       text: "We take pride in a culture driven by ownership, craftsmanship, and global collaboration.",
-      buttonLabel: "Join The Team",
+      buttonLabel: "Join the Team",
     }),
   },
   {
@@ -1153,7 +1153,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
       type: "serviceBestPractices",
       anchor: "best-practices",
       eyebrow: "Engineering Best Practices for Platform Success",
-      heading: "Built For Resilience, Scalability, And Uninterrupted Performance",
+      heading: "Built for Resilience, Scalability, and Uninterrupted Performance",
       image: asset("/images/services/product-platform/best-practices.png", 4000, 2666),
       itemIcon: asset("/images/services/product-platform/practice-check.svg", 26, 31),
       items: [
@@ -1178,10 +1178,10 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
       id,
       type: "serviceProcess",
       anchor: "our-approach",
-      eyebrow: "Three Steps To A Market-Leading Product",
+      eyebrow: "Three Steps to a Market-Leading Product",
       heading: "Strategy, Engineering, and Continuous Evolution",
       image: asset("/images/services/product-platform/approach-team.png", 2752, 1536),
-      buttonLabel: "Schedule A Call",
+      buttonLabel: "Schedule a Call",
       steps: [
         {
           icon: asset("/images/services/product-platform/step-1-discover.svg", 28, 28),
@@ -1213,12 +1213,12 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
       heading: "FAQs",
       items: [
         {
-          question: "How Do You Ensure The Platform Can Scale As Our User Base Grows?",
+          question: "How Do You Ensure the Platform Can Scale as Our User Base Grows?",
           answer:
             "We utilize cloud-native architectures, microservices, and load-tested databases to ensure your platform handles increased traffic without performance degradation.",
         },
         {
-          question: "Do You Provide Post-Launch Support And Maintenance?",
+          question: "Do You Provide Post-Launch Support and Maintenance?",
           answer:
             "Yes. We offer ongoing monitoring, performance optimization, security patching, and feature evolution to secure long-term platform reliability.",
         },
@@ -1394,7 +1394,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
       heading: "Let’s Build Technology That Powers Your Business Growth",
       text: "Whether you need a structured development approach or continuous product evolution, we ensure seamless execution that meets your goals.",
       emailPlaceholder: "Business email",
-      buttonLabel: "Schedule A Strategy Call",
+      buttonLabel: "Schedule a Strategy Call",
       image: asset("/images/services/software-development/strategy-cta.png", 1380, 920),
     }),
   },
@@ -1422,7 +1422,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
       background: "/uploads/2026/09/focused-img-client-partners.jpg",
       heading: "Let’s define the right execution strategy together",
       text: "Not sure which delivery model fits your roadmap?\nLet’s align on scope, architecture, and milestones.",
-      button: { label: "Schedule A Strategy Call", popup: "general" },
+      button: { label: "Schedule a Strategy Call", popup: "general" },
     }),
   },
   {
@@ -1434,7 +1434,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
     create: (id) => ({
       id,
       type: "contactBlock",
-      heading: "Partner With Us For \nYour Next Big Move",
+      heading: "Partner with Us for \nYour Next Big Move",
       text: "We believe in turning ideas into reality and we're ready to join your journey. Reach out to us and let's start discussing your project.",
       image: asset("/assets/images/form-logo.png", 105, 107),
       submitLabel: "Send Request",
@@ -1448,9 +1448,9 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
     create: (id) => ({
       id,
       type: "contactPageForm",
-      heading: "Have a project in mind or looking for the right technology partner?",
+      heading: "Have a Project in Mind or Looking for the Right Technology Partner?",
       text: "Tell us about your goals or digital transformation initiatives. Complete the form and our team will respond promptly.",
-      locationTitle: "Headquarter Location",
+      locationTitle: "Headquarters Location",
       address: "DTEC - Dubai Digital Park, Dubai Silicon Oasis, \nDubai, ",
       addressDesktop: "United Arab Emirates",
       addressMobile: "UAE",

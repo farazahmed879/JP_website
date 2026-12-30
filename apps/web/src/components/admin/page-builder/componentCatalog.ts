@@ -150,7 +150,7 @@ export const COMPONENT_CATALOG: readonly ComponentPreset[] = [
     createItem: () => ({
       id: makeComponentId("btn"),
       kind: "button",
-      label: "Get In Touch",
+      label: "Get in Touch",
       style: "primary",
       size: "md",
       icon: "none",

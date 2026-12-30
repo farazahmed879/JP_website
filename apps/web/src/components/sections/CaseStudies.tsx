@@ -117,7 +117,7 @@ export async function CaseStudies({
                         {!summary.omit && <p {...summary.props}>{study.summary}</p>}
                         {!link.omit && (
                           <a href={study.pdfUrl} target="_blank" rel="noopener" {...link.props}>
-                            View Casestudy <Icon name="chevron-right" />
+                            View Case Study <Icon name="chevron-right" />
                           </a>
                         )}
                       </div>

@@ -10,7 +10,7 @@ export function FormPopups() {
       <FormPopup name="generalForm" label="Get in touch">
         <div className="row">
           <div className="col-sm-6">
-            <h4>No challenge is too complex, no vision too ambitious.</h4>
+            <h4>No Challenge Is Too Complex, No Vision Too Ambitious.</h4>
           </div>
           <div className="col-sm-6"></div>
           <ContactForm layout="popup" submitLabel="Let's collaborate" />
@@ -25,8 +25,8 @@ export function FormPopups() {
         <div className="row">
           <div className="col-sm-8">
             <h4>
-              We are Excited that you <br />
-              want to join our team
+              We Are Excited That You <br />
+              Want to Join Our Team
             </h4>
           </div>
         </div>

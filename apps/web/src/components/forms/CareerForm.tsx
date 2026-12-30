@@ -52,7 +52,7 @@ function PlaceholderSelect({ className, ...props }: SelectHTMLAttributes<HTMLSel
   );
 }
 
-/** "Join The Team" popup with resume upload. */
+/** "Join the Team" popup with resume upload. */
 export function CareerForm() {
   const { formSource } = usePopups();
   const form = useCf7Form(careerApplicationSchema, {
@@ -124,9 +124,9 @@ export function CareerForm() {
         </Field>
       </div>
       <div className="col-sm-6">
-        <Field label="Area Of Expertise" name="expertise" error={errors.expertise}>
+        <Field label="Area of Expertise" name="expertise" error={errors.expertise}>
           <PlaceholderSelect
-            {...controlProps("expertise", "Area Of Expertise", errors, SELECT, true)}
+            {...controlProps("expertise", "Area of Expertise", errors, SELECT, true)}
             defaultValue=""
           >
             <option value="">Select your expertise</option>
@@ -150,9 +150,9 @@ export function CareerForm() {
             ))}
           </PlaceholderSelect>
         </Field>
-        <Field label="Years Of Experience" name="experience" error={errors.experience}>
+        <Field label="Years of Experience" name="experience" error={errors.experience}>
           <input
-            {...controlProps("experience", "Years Of Experience", errors, REQUIRED_TEXT, true)}
+            {...controlProps("experience", "Years of Experience", errors, REQUIRED_TEXT, true)}
             size={40}
             maxLength={FORM_LIMITS.experience}
             placeholder="Enter your years of experience"

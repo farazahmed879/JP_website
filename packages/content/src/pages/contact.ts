@@ -22,9 +22,9 @@ export const contactPage: Page = {
     {
       id: "form",
       type: "contactPageForm",
-      heading: "Have a project in mind or looking for the right technology partner?",
+      heading: "Have a Project in Mind or Looking for the Right Technology Partner?",
       text: "Tell us about your goals, or Let's discuss your business challenges, technology goals, or digital transformation initiatives. Complete the form, and we'll be in touch.",
-      locationTitle: "Headquarter Location",
+      locationTitle: "Headquarters Location",
       address: "DTEC - Dubai Digital Park, Dubai Silicon Oasis, \nDubai, ",
       addressDesktop: "United Arab Emirates",
       addressMobile: "UAE",

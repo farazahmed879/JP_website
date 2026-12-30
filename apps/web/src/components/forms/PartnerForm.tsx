@@ -8,7 +8,7 @@ import { Cf7Form, Field, controlProps, useCf7Form } from "./useCf7Form";
 const TEXT = "wpcf7-form-control wpcf7-text";
 const REQUIRED_TEXT = `${TEXT} wpcf7-validates-as-required`;
 
-/** "Become A Partner" popup. */
+/** "Become a Partner" popup. */
 export function PartnerForm() {
   const { formSource } = usePopups();
   const form = useCf7Form(partnerLeadSchema, {
@@ -36,7 +36,7 @@ export function PartnerForm() {
     <Cf7Form form={form}>
       <div className="row">
         <div className="col-sm-8">
-          <h4>Partnerships strengthening our offerings</h4>
+          <h4>Partnerships Strengthening Our Offerings</h4>
         </div>
         <div className="col-sm-6">
           <Field label="Your Full Name" name="fullName" error={errors.fullName}>
@@ -89,7 +89,7 @@ export function PartnerForm() {
             />
           </Field>
         </div>
-        <SubmitButton label="Become A Partner" />
+        <SubmitButton label="Become a Partner" />
       </div>
     </Cf7Form>
   );

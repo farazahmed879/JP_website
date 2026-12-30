@@ -11,7 +11,7 @@ export const caseStudies: CaseStudy[] = [
     id: "lending-hub",
     client: "The Lending\nHub",
     image: img("/assets/images/post-img/post-img1.jpg"),
-    title: "Fintech Platform For P2P \nBorrowing / Lending",
+    title: "Fintech Platform for P2P \nBorrowing / Lending",
     summary:
       "Built a digital lending platform for a SAMA-regulated fintech firm, integrating 10+ external services, virtual wallets, and secure banking connections for seamless transactions.",
     pdfUrl: "/uploads/2026/07/Jami-Partner-The-Lending-Hub-Casestudy.pdf",
@@ -38,7 +38,7 @@ export const caseStudies: CaseStudy[] = [
     id: "fii-future-of-work",
     client: "FII Institute",
     image: img("/assets/images/post-img/post-img4.jpg"),
-    title: "Future Of Work Compass Navigator",
+    title: "Future of Work Compass Navigator",
     summary:
       "Future of Work Navigator is a public website created by FII Institute. It is based on global research and surveys conducted to understand the evolving workforce, emerging technologies, skills, and employment trends shaping the future of work.",
     pdfUrl: "/uploads/2026/07/FII-Future-Of-Work.pdf",

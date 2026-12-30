@@ -20,7 +20,7 @@ export const clientsPage: Page = {
       breadcrumb: { label: "Clients & Partners", dark: true },
       column: "col-sm-7",
       alignCenter: true,
-      eyebrow: "Building Together With Visionary Organizations",
+      eyebrow: "Building Together with Visionary Organizations",
       title: "Building technology for our \nclients as their true partners",
       text: "We serve enterprises, startups, consulting firms, and technology vendors helping them build scalable high impact solutions",
     },
@@ -80,7 +80,7 @@ export const clientsPage: Page = {
         {
           logo: img("/assets/images/client-and-partners/client-09.png"),
           hoverLogo: img("/assets/images/client-and-partners/client-09-w.png"),
-          name: "ABLF - Allien Bank\nLimited Funds",
+          name: "ABLF - Allied Bank\nLimited Funds",
           text: "ABL Funds, Pakistan's leading asset management firm is offering investment solutions like mutual funds, pension funds, investment plans, etc., since 2007.",
         },
         {
@@ -113,14 +113,14 @@ export const clientsPage: Page = {
           logo: img("/assets/images/client-and-partners/client-16.png"),
           hoverLogo: img("/assets/images/client-and-partners/client-16-w.png"),
           size: { width: 165, height: 38 },
-          name: "Simpli Taught",
+          name: "SimpliTaught",
           text: "Study 2x faster with SimpliTaught. Rent or buy textbooks and access our online learning platform for simplified, effective learning.",
         },
         {
           logo: img("/assets/images/client-and-partners/nextmedium-logo.png"),
           hoverLogo: img("/assets/images/client-and-partners/nextmedium-logo-w.png"),
           size: { width: 165, height: 38 },
-          name: "NExt Medium",
+          name: "Next Medium",
           text: "Next Medium is a global team of creative talent delivering end-to-end solutions in advertising, screenwriting, video production, and technology—from concept to final product.",
         },
       ],
@@ -140,13 +140,13 @@ export const clientsPage: Page = {
       background: "/assets/images/focused-img-client-partners.jpg",
       heading: "Let’s define the right execution strategy together",
       text: "Not sure which model suits your project? \nLet’s discuss your goals and help you \nchoose the best execution path \nfor maximum impact.",
-      button: { label: "Schedule A Strategy Call", popup: "general" },
+      button: { label: "Schedule a Strategy Call", popup: "general" },
     },
     {
       id: "partners",
       type: "clientGrid",
       variant: "black-text",
-      heading: "List of some our trusted partenrs",
+      heading: "List of some of our trusted partners",
       clients: [
         {
           logo: img("/assets/images/client-and-partners/client-bottom-01.png"),
@@ -195,7 +195,7 @@ export const clientsPage: Page = {
           hoverLogo: img("/assets/images/client-and-partners/client-bottom-07-w.png"),
           size: { width: 127, height: 40 },
           name: "Dezitel",
-          text: "We help companies build innovative software with a team of best in the world engineers and an ingenius approach to each project.",
+          text: "We help companies build innovative software with a team of best in the world engineers and an ingenious approach to each project.",
         },
         {
           logo: img("/assets/images/client-and-partners/client-bottom-08.png"),
@@ -242,7 +242,7 @@ export const clientsPage: Page = {
       sectionHeight: 449,
       heading: "Partnerships strengthens",
       text: "Our partners ecosystem boosts our depth in offering products, services and implementation capabilities across different industries and verticals.",
-      button: { label: "Become A Partner", popup: "partner" },
+      button: { label: "Become a Partner", popup: "partner" },
     },
     caseStudiesBlock,
     contactBlock,

@@ -66,7 +66,7 @@ export const softwareDevelopmentPage: Page = {
           href: "/services",
         },
         {
-          title: "E-commerce Solutions",
+          title: "E-Commerce Solutions",
           text: "Robust platforms for industry-specific needs, including digital marketplaces, automation, and analytics-driven solutions.",
           linkLabel: "Learn More",
           href: "/services",
@@ -85,7 +85,7 @@ export const softwareDevelopmentPage: Page = {
         },
         {
           title: "Custom Salla Storefront",
-          text: "Tailored Salla eCommerce storefront engineering, custom themes, and seamless regional payment and logistics integrations.",
+          text: "Tailored Salla E-Commerce storefront engineering, custom themes, and seamless regional payment and logistics integrations.",
           linkLabel: "Learn More",
           href: "/services",
         },
@@ -220,7 +220,7 @@ export const softwareDevelopmentPage: Page = {
       heading: "Let’s Build Technology That Powers Your Business Growth",
       text: "Whether you need a structured development approach or continuous product evolution, we ensure seamless execution that meets your goals. Let’s turn your ideas into reality.",
       emailPlaceholder: "Business email",
-      buttonLabel: "Schedule A Strategy Call",
+      buttonLabel: "Schedule a Strategy Call",
       image: catImg("strategy-cta.png", "Technology strategy consultation"),
     },
     caseStudiesBlock,
