@@ -56,6 +56,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // The open keyboard shrinks the page (Android), so popup forms fit in the space above it.
+  interactiveWidget: "resizes-content",
 };
 
 /**
