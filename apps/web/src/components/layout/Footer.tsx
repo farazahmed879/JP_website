@@ -3,9 +3,11 @@
 import type { Link as NavLink, Navigation } from "@jp/schemas";
 import { serviceGroupEntries } from "@jp/schemas/service-group";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState, type MouseEvent } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { cx } from "@/lib/cx";
+import { followedPageLink } from "@/lib/pageLink";
 import { slideToggle } from "@/lib/slide";
 
 /** The theme only made the footer an accordion below this width. */
@@ -35,7 +37,23 @@ function LinkList({ links }: { links: NavLink[] }) {
   );
 }
 
-export function Footer({ footer, year }: { footer: Navigation["footer"]; year: number }) {
+type FooterProps = { footer: Navigation["footer"]; year: number };
+
+/** A new key per page (or followed same-page link) starts with every list closed again. */
+export function Footer(props: FooterProps) {
+  const pathname = usePathname();
+  const [visit, setVisit] = useState(0);
+  const onClick = (e: MouseEvent) => {
+    if (followedPageLink(e)?.pathname === pathname) setVisit((n) => n + 1);
+  };
+  return <FooterContent key={`${pathname} ${visit}`} {...props} onClick={onClick} />;
+}
+
+function FooterContent({
+  footer,
+  year,
+  onClick,
+}: FooterProps & { onClick: (e: MouseEvent) => void }) {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
 
   // Service columns: toggle .mobActive on .fotLinks and slide its list.
@@ -54,7 +72,7 @@ export function Footer({ footer, year }: { footer: Navigation["footer"]; year: n
   const tel = footer.phone.replace(/[^\d+]/g, "");
 
   return (
-    <footer className="footer">
+    <footer className="footer" onClick={onClick}>
       <div className="container">
         <div className="row">
           <div className="col-sm-7">

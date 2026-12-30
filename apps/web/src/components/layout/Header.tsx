@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { cx } from "@/lib/cx";
+import { followedPageLink } from "@/lib/pageLink";
 
 type MenuName = "services" | "products";
 
@@ -26,6 +27,10 @@ const ARROW = "/assets/images/slider-right-arrow.svg";
 const FADE_MS = 400;
 const CLOSE_DELAY_MS = 300;
 
+const canHover = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+/** The wide menu bar on a touch screen (a tablet held sideways): nothing to hover with, so tap. */
+const isTapMenuBar = () => !canHover() && window.matchMedia("(min-width: 1025px)").matches;
+
 /**
  * Desktop hover fade for one mega-menu (the theme used jQuery fadeIn/fadeOut with a 300 ms close
  * delay). Returns inline styles: none when closed, so the theme CSS decides (and on mobile, where
@@ -36,23 +41,30 @@ function useHoverFade() {
   const closeTimer = useRef<number | undefined>(undefined);
   const fadeTimer = useRef<number | undefined>(undefined);
 
-  const canHover = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-
-  const show = useCallback(() => {
-    if (!canHover()) return;
+  const open = useCallback(() => {
     window.clearTimeout(closeTimer.current);
     window.clearTimeout(fadeTimer.current);
     setState((s) => (s === "open" ? s : "opening"));
   }, []);
 
+  const fadeOut = useCallback(() => {
+    window.clearTimeout(closeTimer.current);
+    window.clearTimeout(fadeTimer.current);
+    // Already closed by a click: fading out would show the invisible menu under the mouse again,
+    // which counts as hovering it and reopens it.
+    setState((s) => (s === "closed" ? s : "closing"));
+    fadeTimer.current = window.setTimeout(() => setState("closed"), FADE_MS);
+  }, []);
+
+  const show = useCallback(() => {
+    if (canHover()) open();
+  }, [open]);
+
   const hide = useCallback(() => {
     if (!canHover()) return;
     window.clearTimeout(closeTimer.current);
-    closeTimer.current = window.setTimeout(() => {
-      setState("closing");
-      fadeTimer.current = window.setTimeout(() => setState("closed"), FADE_MS);
-    }, CLOSE_DELAY_MS);
-  }, []);
+    closeTimer.current = window.setTimeout(fadeOut, CLOSE_DELAY_MS);
+  }, [fadeOut]);
 
   // "opening" renders at opacity 0, then the next frame fades to 1.
   useEffect(() => {
@@ -78,7 +90,8 @@ function useHoverFade() {
           transition: `opacity ${FADE_MS}ms cubic-bezier(0.37, 0, 0.63, 1)`,
         };
   const close = useCallback(() => setState("closed"), []);
-  return { style, show, hide, close };
+  const isOpen = state === "opening" || state === "open";
+  return { style, isOpen, open, fadeOut, show, hide, close };
 }
 
 function isActive(item: MainNavItem, pathname: string) {
@@ -108,20 +121,54 @@ export function Header({
   const [menuOpen, setMenuOpen] = useState(false);
   const [panel, setPanel] = useState<MenuName | null>(null);
 
-  // A navigation closes everything (the old site got this for free with full page loads).
-  const [lastPath, setLastPath] = useState(pathname);
-  if (pathname !== lastPath) {
-    setLastPath(pathname);
+  const closeAll = () => {
     setMenuOpen(false);
     setPanel(null);
     services.close();
     products.close();
+  };
+
+  // A navigation closes everything (the old site got this for free with full page loads). Following
+  // a link closes it at once (see onClick below): the new page may take a moment, and links such as
+  // /services?tab=tab2 don't change the path. This also covers the back and forward buttons.
+  const [lastPath, setLastPath] = useState(pathname);
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    closeAll();
   }
 
   useEffect(() => {
     document.body.classList.toggle("overflow-none", menuOpen);
     return () => document.body.classList.remove("overflow-none");
   }, [menuOpen]);
+
+  /** Wide touch screens: the first tap on Services/Products opens its menu, the next follows the link. */
+  const onMegaTap = (e: React.MouseEvent, name: MenuName) => {
+    if (!isTapMenuBar()) return;
+    const onLink = (e.target as Element).closest('a:not([href="#"])');
+    if (fades[name].isOpen && onLink) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (fades[name].isOpen) return fades[name].fadeOut();
+    fades[name === "services" ? "products" : "services"].close();
+    fades[name].open();
+  };
+
+  // ...and a tap anywhere else closes it.
+  const anyOpen = services.isOpen || products.isOpen;
+  const { fadeOut: fadeServices } = services;
+  const { fadeOut: fadeProducts } = products;
+  useEffect(() => {
+    if (!anyOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!isTapMenuBar()) return;
+      if ((e.target as Element).closest(".subMenu, #servicesMenu, #productMenu")) return;
+      fadeServices();
+      fadeProducts();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [anyOpen, fadeServices, fadeProducts]);
 
   const closeMenu = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -133,7 +180,7 @@ export function Header({
   };
 
   return (
-    <div className="jp-header-wrap">
+    <div className="jp-header-wrap" onClick={(e) => followedPageLink(e) && closeAll()}>
       <div
         id="serviceList"
         className={cx(
@@ -305,6 +352,9 @@ export function Header({
                         className={isActive(item, pathname) ? "active" : undefined}
                         onMouseEnter={fade?.show}
                         onMouseLeave={fade?.hide}
+                        onClickCapture={
+                          item.megaMenu ? (e) => onMegaTap(e, item.megaMenu!) : undefined
+                        }
                       >
                         {item.megaMenu && (
                           <>
@@ -338,7 +388,15 @@ export function Header({
                         ) : item.href ? (
                           <Link href={item.href}>{item.label}</Link>
                         ) : (
-                          <a href="#" onClick={(e) => e.preventDefault()}>
+                          // No page of its own: in the phone menu the name opens its panel, like the arrow.
+                          <a
+                            href="#"
+                            className="jp-menu-opener"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              if (menuOpen && item.megaMenu) setPanel(item.megaMenu);
+                            }}
+                          >
                             {item.label}
                           </a>
                         )}
