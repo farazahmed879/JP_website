@@ -3638,3 +3638,21 @@ h2 * {
     font-size: max(11px, calc(16 * var(--u)));
   }
 }
+
+/*
+ * At browser zoom levels where the section above ends between two screen pixels, the white page showed
+ * through as a hairline over the footer. The footer's colour reaches 2px up to cover that seam.
+ */
+.footer {
+  box-shadow: 0 -2px 0 #1e1e1e;
+}
+
+/*
+ * Same seam under the light banner: the theme's near-black fallback colour showed below the picture.
+ * Phones keep it, as the theme sets the text in white there.
+ */
+@media (min-width: 600.02px) {
+  .servBanner.whiteBgBan {
+    background-color: #fff;
+  }
+}
