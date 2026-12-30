@@ -142,6 +142,19 @@ export function Header({
     return () => document.body.classList.remove("overflow-none");
   }, [menuOpen]);
 
+  // Turning a tablet can switch to the wide menu bar, which has no close button: close the phone menu,
+  // or the page would stay locked.
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 1025px)");
+    const onChange = () => {
+      if (!wide.matches) return;
+      setMenuOpen(false);
+      setPanel(null);
+    };
+    wide.addEventListener("change", onChange);
+    return () => wide.removeEventListener("change", onChange);
+  }, []);
+
   /** Wide touch screens: the first tap on Services/Products opens its menu, the next follows the link. */
   const onMegaTap = (e: React.MouseEvent, name: MenuName) => {
     if (!isTapMenuBar()) return;
