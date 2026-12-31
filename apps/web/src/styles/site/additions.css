@@ -3436,33 +3436,38 @@ h2 * {
 }
 
 /*
- * Success stories slider on phones: every card as tall as the tallest one, with its "View Case Study"
- * link at the bottom. The theme let each card take the height of its own text there.
+ * Success stories slider: every card as tall as the tallest one, with its "View Case Study" link at the
+ * bottom, so the links line up. The theme put the link right after each card's own text.
  */
-@media (max-width: 767px) {
-  .servBloSlider .slick-track {
-    display: flex;
-  }
-  .servBloSlider .slick-track::before,
-  .servBloSlider .slick-track::after {
-    display: none;
-  }
-  .servBloSlider .slick-slide {
-    display: flex;
-    flex: 0 0 auto; /* keep the slider's own width, not the theme's column width */
+.servBloSlider .slick-track {
+  display: flex;
+}
+.servBloSlider .slick-track::before,
+.servBloSlider .slick-track::after {
+  display: none;
+}
+.servBloSlider .slick-slide {
+  display: flex;
+  flex: 0 0 auto; /* keep the slider's own width, not the theme's column width */
+  height: auto;
+}
+.servBloSlider .post-single-list {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.servBloSlider .postInfo {
+  flex: 1 0 auto;
+  flex-flow: column nowrap;
+}
+.servBloSlider .postInfo a {
+  margin-top: auto;
+}
+@media (min-width: 768px) {
+  /* The theme's fixed height becomes the least height: a longer text makes all the cards taller. */
+  .postlist .servBloSlider .postInfo {
+    flex-basis: 320px; /* not min-height: on tablets the title and text would inherit it */
     height: auto;
-  }
-  .servBloSlider .post-single-list {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-  }
-  .servBloSlider .postInfo {
-    flex: 1 0 auto;
-    flex-flow: column nowrap;
-  }
-  .servBloSlider .postInfo a {
-    margin-top: auto;
   }
 }
 
