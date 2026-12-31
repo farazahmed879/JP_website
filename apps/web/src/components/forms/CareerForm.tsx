@@ -10,13 +10,13 @@ import {
   ROLE_OPTIONS,
   careerApplicationSchema,
 } from "@jp/schemas";
-import { useState, type SelectHTMLAttributes } from "react";
 import { usePopups } from "@/components/site/Popups";
+import { Dropdown } from "./Dropdown";
 import { SubmitButton } from "./SubmitButton";
 import { Cf7Form, Field, controlProps, useCf7Form } from "./useCf7Form";
 
 const REQUIRED_TEXT = "wpcf7-form-control wpcf7-text wpcf7-validates-as-required";
-const SELECT = "wpcf7-form-control wpcf7-select wpcf7-validates-as-required";
+const SELECT = "wpcf7-form-control wpcf7-validates-as-required";
 
 function checkResume(form: HTMLFormElement): Record<string, string> {
   const input = form.elements.namedItem("resume") as HTMLInputElement | null;
@@ -30,26 +30,6 @@ function checkResume(form: HTMLFormElement): Record<string, string> {
   if (file.size === 0) return { resume: "This file is empty. Please choose another one." };
   if (file.size > RESUME_MAX_BYTES) return { resume: "This file is too large (5 MB at most)." };
   return {};
-}
-
-/** Select that greys its placeholder until a value is chosen (the live site's inline script). */
-function PlaceholderSelect({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  const [chosen, setChosen] = useState(false);
-  return (
-    <select
-      {...props}
-      className={chosen ? `${className} wpcf7-select-selected` : className}
-      onChange={(e) => setChosen(e.target.value !== "")}
-      // form.reset() after a successful send clears the value; reset the colour with it.
-      ref={(el) => {
-        const form = el?.form;
-        if (!form) return;
-        const onReset = () => setChosen(false);
-        form.addEventListener("reset", onReset);
-        return () => form.removeEventListener("reset", onReset);
-      }}
-    />
-  );
 }
 
 /** "Join the Team" popup with resume upload. */
@@ -125,30 +105,18 @@ export function CareerForm() {
       </div>
       <div className="col-sm-6">
         <Field label="Area of Expertise" name="expertise" error={errors.expertise}>
-          <PlaceholderSelect
+          <Dropdown
             {...controlProps("expertise", "Area of Expertise", errors, SELECT, true)}
-            defaultValue=""
-          >
-            <option value="">Select your expertise</option>
-            {EXPERTISE_OPTIONS.map((o) => (
-              <option key={o} value={o}>
-                {o}
-              </option>
-            ))}
-          </PlaceholderSelect>
+            options={EXPERTISE_OPTIONS}
+            placeholder="Select your expertise"
+          />
         </Field>
         <Field label="Last Role" name="lastRole" error={errors.lastRole}>
-          <PlaceholderSelect
+          <Dropdown
             {...controlProps("lastRole", "Last Role", errors, SELECT, true)}
-            defaultValue=""
-          >
-            <option value="">Select your Last Roles</option>
-            {ROLE_OPTIONS.map((o) => (
-              <option key={o} value={o}>
-                {o}
-              </option>
-            ))}
-          </PlaceholderSelect>
+            options={ROLE_OPTIONS}
+            placeholder="Select your last role"
+          />
         </Field>
         <Field label="Years of Experience" name="experience" error={errors.experience}>
           <input
