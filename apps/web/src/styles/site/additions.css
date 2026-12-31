@@ -3956,19 +3956,8 @@ h2 * {
   text-transform: none;
 }
 
-/* The site's dropdown (components/forms/Dropdown.tsx). */
-.jp-dropdown__value {
-  position: absolute;
-  width: 1px !important;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
+/* The dropdown as a form field; its other styles are in ../dropdown.css. */
 .field .jp-dropdown {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
   min-height: 30px;
   margin: 0;
   padding: 4px 3px 1px;
@@ -3981,95 +3970,8 @@ h2 * {
   font-weight: 400;
   line-height: 25px;
   letter-spacing: normal;
-  text-align: left;
   text-transform: none;
-  cursor: pointer;
 }
 .field .jp-dropdown.is-chosen {
   color: #1e1e1e;
-}
-.jp-dropdown__text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.jp-dropdown::after {
-  content: "";
-  flex: none;
-  width: 12px;
-  height: 12px;
-  margin-left: 12px;
-  background-color: #1e1e1e;
-  mask: var(--icon-chevron-right) center / contain no-repeat;
-  transform: rotate(90deg);
-  transition: transform 0.2s;
-}
-.jp-dropdown[aria-expanded="true"]::after {
-  background-color: #0ca539;
-  transform: rotate(-90deg);
-}
-.jp-dropdown:focus-visible {
-  outline: 2px solid #0ca539;
-  outline-offset: 3px;
-}
-.jp-dropdown__list {
-  position: fixed;
-  inset: auto;
-  z-index: 200;
-  display: block;
-  box-sizing: border-box;
-  margin: 0;
-  padding: 6px;
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  border: 1px solid #dbdbdb;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: 0 14px 36px rgb(0 0 0 / 28%);
-  scrollbar-color: #b5b5b5 transparent;
-  scrollbar-width: thin;
-  animation: jp-dropdown-in 0.15s ease-out;
-}
-@keyframes jp-dropdown-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-.jp-dropdown__option {
-  position: relative;
-  display: block;
-  padding: 10px 38px 10px 14px;
-  border-radius: 6px;
-  color: #1e1e1e;
-  font-family: var(--font-plex);
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 22px;
-  text-align: left;
-  cursor: pointer;
-}
-.jp-dropdown__option.is-active {
-  background: #e8f6ec;
-}
-.jp-dropdown__option[aria-selected="true"] {
-  color: #08812c;
-  font-weight: 600;
-}
-.jp-dropdown__option[aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  top: 13px;
-  right: 17px;
-  width: 6px;
-  height: 11px;
-  border: solid currentcolor;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-@media (prefers-reduced-motion: reduce) {
-  .jp-dropdown__list {
-    animation: none;
-  }
 }

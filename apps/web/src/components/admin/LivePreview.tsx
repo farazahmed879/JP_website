@@ -2,6 +2,7 @@
 
 import type { ComponentStyleOverride } from "@jp/schemas";
 import { useEffect, useRef, useState } from "react";
+import { Select } from "@/components/ui/Select";
 import { cx } from "@/lib/cx";
 import { ApiError, api, errorMessage } from "./api";
 import {
@@ -527,32 +528,31 @@ export function LivePreview({
             >
               +
             </button>
-            <select
+            <Select
               className="adm-livepv__zoom-select"
               aria-label="Zoom level"
+              wide
               value={zoomMode === "auto" ? "auto" : String(manualZoom)}
-              onChange={(e) => {
-                if (e.target.value === "auto") {
+              onChange={(v) => {
+                if (v === "auto") {
                   setZoomMode("auto");
                 } else {
                   setZoomMode("manual");
-                  setManualZoom(Number(e.target.value));
+                  setManualZoom(Number(v));
                 }
               }}
-            >
-              <option value="auto">
-                {zoomMode === "auto" ? `${zoomPercent}% (Auto)` : "Auto"}
-              </option>
-              {zoomMode === "manual" &&
-                !ZOOM_PRESETS.includes(manualZoom as (typeof ZOOM_PRESETS)[number]) && (
-                  <option value={String(manualZoom)}>{zoomPercent}%</option>
-                )}
-              {ZOOM_PRESETS.map((z) => (
-                <option key={z} value={String(z)}>
-                  {Math.round(z * 100)}%
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "auto", label: zoomMode === "auto" ? `${zoomPercent}% (Auto)` : "Auto" },
+                ...(zoomMode === "manual" &&
+                !ZOOM_PRESETS.includes(manualZoom as (typeof ZOOM_PRESETS)[number])
+                  ? [{ value: String(manualZoom), label: `${zoomPercent}%` }]
+                  : []),
+                ...ZOOM_PRESETS.map((z) => ({
+                  value: String(z),
+                  label: `${Math.round(z * 100)}%`,
+                })),
+              ]}
+            />
           </div>
         </div>
 

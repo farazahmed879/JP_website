@@ -3,6 +3,7 @@
 import { type NavPlacement, type Navigation, findNavEntry, navEntries } from "@jp/schemas";
 import { serviceGroupEntries } from "@jp/schemas/service-group";
 import { useId } from "react";
+import { Select } from "@/components/ui/Select";
 import { cx } from "@/lib/cx";
 import { useApi } from "../api";
 import { Loading, Notice } from "../ui";
@@ -313,12 +314,13 @@ function OptionCard({
         <div className="adm-mp__body">
           <div className="adm-mp__field">
             <label htmlFor={selectId}>{option.positionLabel}</label>
-            <select
+            <Select
               id={selectId}
               className="adm-input"
+              wide
               value={linkedEntry ? `existing:${linkedIndex}` : `new:${at}`}
-              onChange={(e) => {
-                const [kind, n] = e.target.value.split(":");
+              onChange={(v) => {
+                const [kind, n] = v.split(":");
                 const entry = kind === "existing" ? entries[Number(n)] : undefined;
                 onChange({
                   ...value,
@@ -326,25 +328,19 @@ function OptionCard({
                   existing: entry?.label,
                 });
               }}
-            >
-              <optgroup label="Add a new link">
-                {positions.map(([v, text]) => (
-                  <option key={v} value={`new:${v}`}>
-                    {text}
-                  </option>
-                ))}
-              </optgroup>
-              {entries.length > 0 && (
-                <optgroup label="Link an entry already in this menu">
-                  {entries.map((entry, i) => (
-                    <option key={i} value={`existing:${i}`}>
-                      {entry.label}
-                      {entry.heading && " (column heading)"}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
+              options={[
+                ...positions.map(([v, text]) => ({
+                  value: `new:${v}`,
+                  label: text,
+                  group: "Add a new link",
+                })),
+                ...entries.map((entry, i) => ({
+                  value: `existing:${i}`,
+                  label: `${entry.label}${entry.heading ? " (column heading)" : ""}`,
+                  group: "Link an entry already in this menu",
+                })),
+              ]}
+            />
             {linkedEntry && (
               <small className="adm-hint">
                 “{linkedEntry.label}” is already in this menu. It will open the new page

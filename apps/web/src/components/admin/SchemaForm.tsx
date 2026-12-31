@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useId, useState } from "react";
 import { isLucideSrc, lucideEntryFromSrc } from "@/components/ui/LucideIcon";
+import { Select } from "@/components/ui/Select";
 import { cx } from "@/lib/cx";
 import { ImageThumb } from "./ImageThumb";
 import {
@@ -584,19 +585,21 @@ function EnumField({ schema, value, onChange, path, name, label, optional }: Fie
   return (
     <div className={cx("adm-field", errors[path] && "adm-field--error")}>
       <label htmlFor={id}>{label ?? humanize(name)}</label>
-      <select
+      <Select
         id={id}
         className="adm-input"
+        aria-invalid={Boolean(errors[path])}
+        wide
         value={value === undefined ? "__none" : String(value)}
-        onChange={(e) => onChange(e.target.value === "__none" ? undefined : e.target.value)}
-      >
-        {optional && <option value="__none">— None —</option>}
-        {options.map((o) => (
-          <option key={String(o)} value={String(o)}>
-            {o === "" ? "Default" : humanize(String(o))}
-          </option>
-        ))}
-      </select>
+        onChange={(v) => onChange(v === "__none" ? undefined : v)}
+        options={[
+          ...(optional ? [{ value: "__none", label: "— None —" }] : []),
+          ...options.map((o) => ({
+            value: String(o),
+            label: o === "" ? "Default" : humanize(String(o)),
+          })),
+        ]}
+      />
       {errors[path] && <small className="adm-error">{errors[path]}</small>}
     </div>
   );

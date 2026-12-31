@@ -2,6 +2,7 @@
 
 import { seoSchema, slugSchema, type PageSchemaType, type Seo } from "@jp/schemas";
 import { useId, useState } from "react";
+import { Select, type SelectOption } from "@/components/ui/Select";
 import { cx } from "@/lib/cx";
 import { ApiError, api, errorMessage } from "../api";
 import { ImageThumb } from "../ImageThumb";
@@ -16,6 +17,14 @@ import {
   useNavigation,
 } from "./MenuPlacement";
 import { BLUEPRINT_LIST, type BlueprintId, buildBlueprintContent } from "./blueprints";
+
+export const SCHEMA_TYPES: SelectOption<PageSchemaType>[] = [
+  { value: "WebPage", label: "WebPage (default)" },
+  { value: "Service", label: "Service" },
+  { value: "SoftwareApplication", label: "SoftwareApplication" },
+  { value: "Article", label: "Article" },
+  { value: "None", label: "None (disable page schema)" },
+];
 
 export type PageSummary = {
   slug: string;
@@ -244,18 +253,13 @@ function SeoModalInner({
 
             <div className="adm-field">
               <label htmlFor={schemaId}>Schema.org Type</label>
-              <select
+              <Select
                 id={schemaId}
                 className="adm-input"
                 value={schemaType}
-                onChange={(e) => setSchemaType(e.target.value as PageSchemaType)}
-              >
-                <option value="WebPage">WebPage (default)</option>
-                <option value="Service">Service</option>
-                <option value="SoftwareApplication">SoftwareApplication</option>
-                <option value="Article">Article</option>
-                <option value="None">None</option>
-              </select>
+                onChange={setSchemaType}
+                options={SCHEMA_TYPES}
+              />
             </div>
           </div>
 

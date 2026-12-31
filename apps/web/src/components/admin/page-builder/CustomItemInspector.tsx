@@ -15,6 +15,7 @@ import type {
 } from "@jp/schemas";
 import { useState } from "react";
 import { isLucideSrc } from "@/components/ui/LucideIcon";
+import { Select } from "@/components/ui/Select";
 import { cx } from "@/lib/cx";
 import { ImageThumb } from "../ImageThumb";
 import { MediaPicker } from "../MediaPicker";
@@ -23,6 +24,12 @@ import { makeComponentId } from "./componentCatalog";
 import { FigmaColorControl } from "./FigmaColorControl";
 import { ImageFrameControl } from "./ImageFrameControl";
 import { LucideIconColors } from "./LucideIconColors";
+
+const POPUP_FORMS = [
+  { value: "general", label: "Contact / General Enquiry Form" },
+  { value: "partner", label: "Become a Partner Form" },
+  { value: "career", label: "Join Our Team (Careers) Form" },
+] as const;
 
 const SHADOW_OPTIONS: readonly { value: CustomShadow; label: string }[] = [
   { value: "none", label: "None" },
@@ -594,17 +601,14 @@ export function CustomItemInspector({
 
               <div className="adm-field">
                 <label>Icon</label>
-                <select
+                <Select
                   className="adm-input"
+                  aria-label="Icon"
+                  wide
                   value={item.icon}
-                  onChange={(e) => onChange({ ...item, icon: e.target.value as CustomButtonIcon })}
-                >
-                  {BUTTON_ICONS.map((ic) => (
-                    <option key={ic.value} value={ic.value}>
-                      {ic.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(icon) => onChange({ ...item, icon })}
+                  options={BUTTON_ICONS}
+                />
               </div>
 
               {item.icon !== "none" && (
@@ -636,38 +640,27 @@ export function CustomItemInspector({
             <div className="adm-ri__cardbody">
               <div className="adm-field">
                 <label>On Click Action</label>
-                <select
+                <Select
                   className="adm-input"
+                  aria-label="On Click Action"
+                  wide
                   value={item.action}
-                  onChange={(e) =>
-                    onChange({ ...item, action: e.target.value as CustomButtonAction })
-                  }
-                >
-                  {BUTTON_ACTIONS.map((act) => (
-                    <option key={act.value} value={act.value}>
-                      {act.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(action) => onChange({ ...item, action })}
+                  options={BUTTON_ACTIONS}
+                />
               </div>
 
               {item.action === "popup" && (
                 <div className="adm-field">
                   <label>Form Popup</label>
-                  <select
+                  <Select
                     className="adm-input"
+                    aria-label="Form Popup"
+                    wide
                     value={item.popupForm ?? "general"}
-                    onChange={(e) =>
-                      onChange({
-                        ...item,
-                        popupForm: e.target.value as "general" | "partner" | "career",
-                      })
-                    }
-                  >
-                    <option value="general">Contact / General Enquiry Form</option>
-                    <option value="partner">Become a Partner Form</option>
-                    <option value="career">Join Our Team (Careers) Form</option>
-                  </select>
+                    onChange={(popupForm) => onChange({ ...item, popupForm })}
+                    options={POPUP_FORMS}
+                  />
                 </div>
               )}
 

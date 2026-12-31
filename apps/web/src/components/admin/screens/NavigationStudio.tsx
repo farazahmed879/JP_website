@@ -8,6 +8,7 @@ import type {
   ServiceGroup,
 } from "@jp/schemas";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Select } from "@/components/ui/Select";
 import { cx } from "@/lib/cx";
 import { ApiError, api, errorMessage, useApi } from "../api";
 import {
@@ -20,6 +21,21 @@ import {
 import { Icon } from "../icons";
 import type { NavPreviewArea, NavPreviewMegaMenu, NavPreviewMessage } from "../NavPreviewFrame";
 import { Badge, Button, Loading, Notice, useToast, useUnsavedWarning } from "../ui";
+
+const ITEM_TYPES = [
+  { value: "link", label: "Page link (Header + Footer)" },
+  { value: "megaMenu", label: "Mega-menu dropdown" },
+  { value: "popup", label: "CTA Popup button (Header only)" },
+] as const;
+const MEGA_MENUS = [
+  { value: "services", label: "Services Mega-Menu" },
+  { value: "products", label: "Products Mega-Menu" },
+] as const;
+const POPUP_FORMS = [
+  { value: "generalForm", label: "Get in Touch (Contact)" },
+  { value: "partnerForm", label: "Become a Partner" },
+  { value: "JoinOurTeamForm", label: "Join Our Team (Careers)" },
+] as const;
 
 const DEVICE_ORDER: readonly DeviceClass[] = ["desktop", "tablet", "mobile"];
 const ZOOM_PRESETS = [0.25, 0.5, 0.75, 0.9, 1, 1.25] as const;
@@ -444,26 +460,26 @@ export function NavigationStudio({ initialArea = "both" }: { initialArea?: NavPr
                 ↻
               </button>
 
-              <select
+              <Select
                 className="adm-livepv__zoom-select"
                 aria-label="Preview zoom"
+                wide
                 value={zoomMode === "auto" ? "auto" : String(manualZoom)}
-                onChange={(e) => {
-                  const v = e.target.value;
+                onChange={(v) => {
                   if (v === "auto") setZoomMode("auto");
                   else {
                     setZoomMode("manual");
                     setManualZoom(Number(v));
                   }
                 }}
-              >
-                <option value="auto">Fit ({Math.round(autoScale * 100)}%)</option>
-                {ZOOM_PRESETS.map((z) => (
-                  <option key={z} value={String(z)}>
-                    {Math.round(z * 100)}%
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: "auto", label: `Fit (${Math.round(autoScale * 100)}%)` },
+                  ...ZOOM_PRESETS.map((z) => ({
+                    value: String(z),
+                    label: `${Math.round(z * 100)}%`,
+                  })),
+                ]}
+              />
 
               {area !== "footer" && (
                 <div className="adm-navstudio__megabar" role="group" aria-label="Preview mega-menu">
@@ -717,11 +733,10 @@ export function NavigationStudio({ initialArea = "both" }: { initialArea?: NavPr
 
                             <label className="adm-navfield">
                               <span>Item Type</span>
-                              <select
+                              <Select
                                 className="adm-input"
                                 value={actionMode}
-                                onChange={(e) => {
-                                  const nextType = e.target.value;
+                                onChange={(nextType) => {
                                   updateNav((n) => {
                                     const cur = n.mainNav[idx]!;
                                     if (nextType === "link") {
@@ -739,11 +754,10 @@ export function NavigationStudio({ initialArea = "both" }: { initialArea?: NavPr
                                     return n;
                                   });
                                 }}
-                              >
-                                <option value="link">Page link (Header + Footer)</option>
-                                <option value="megaMenu">Mega-menu dropdown</option>
-                                <option value="popup">CTA Popup button (Header only)</option>
-                              </select>
+                                wide
+                                aria-label="Item Type"
+                                options={ITEM_TYPES}
+                              />
                             </label>
 
                             {actionMode !== "popup" && (
@@ -768,41 +782,38 @@ export function NavigationStudio({ initialArea = "both" }: { initialArea?: NavPr
                             {actionMode === "megaMenu" && (
                               <label className="adm-navfield">
                                 <span>Dropdown Menu</span>
-                                <select
+                                <Select
                                   className="adm-input"
+                                  aria-label="Dropdown Menu"
+                                  wide
                                   value={item.megaMenu ?? "services"}
-                                  onChange={(e) =>
+                                  onChange={(v) =>
                                     updateNav((n) => {
-                                      n.mainNav[idx]!.megaMenu = e.target.value as
-                                        "services" | "products";
+                                      n.mainNav[idx]!.megaMenu = v;
                                       return n;
                                     })
                                   }
-                                >
-                                  <option value="services">Services Mega-Menu</option>
-                                  <option value="products">Products Mega-Menu</option>
-                                </select>
+                                  options={MEGA_MENUS}
+                                />
                               </label>
                             )}
 
                             {actionMode === "popup" && (
                               <label className="adm-navfield">
                                 <span>Popup Form</span>
-                                <select
+                                <Select
                                   className="adm-input"
+                                  aria-label="Popup Form"
+                                  wide
                                   value={item.popup ?? "generalForm"}
-                                  onChange={(e) =>
+                                  onChange={(v) =>
                                     updateNav((n) => {
-                                      n.mainNav[idx]!.popup = e.target.value as
-                                        "generalForm" | "partnerForm" | "JoinOurTeamForm";
+                                      n.mainNav[idx]!.popup = v;
                                       return n;
                                     })
                                   }
-                                >
-                                  <option value="generalForm">Get in Touch (Contact)</option>
-                                  <option value="partnerForm">Become a Partner</option>
-                                  <option value="JoinOurTeamForm">Join Our Team (Careers)</option>
-                                </select>
+                                  options={POPUP_FORMS}
+                                />
                               </label>
                             )}
                           </div>

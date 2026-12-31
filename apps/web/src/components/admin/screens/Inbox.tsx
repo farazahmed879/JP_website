@@ -9,6 +9,7 @@ import {
 } from "@jp/schemas";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { Select } from "@/components/ui/Select";
 import { api, apiRaw, errorMessage, useApi } from "../api";
 import {
   Badge,
@@ -351,45 +352,42 @@ export function Inbox({ kind }: { kind: "leads" | "careers" }) {
       {kind === "leads" && (
         <div className="adm-filters">
           <div className="adm-filters__controls">
-            <select
+            <Select
               className="adm-input adm-input--auto"
-              value={formCategory}
-              onChange={(e) => setFilter("formCategory", e.target.value)}
               aria-label="Form category"
-            >
-              <option value="">All form categories</option>
-              {ENQUIRY_FORM_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {FORM_CATEGORY_META[cat].label}
-                </option>
-              ))}
-            </select>
-            <select
+              wide
+              value={formCategory}
+              onChange={(v) => setFilter("formCategory", v)}
+              options={[
+                { value: "", label: "All form categories" },
+                ...ENQUIRY_FORM_CATEGORIES.map((cat) => ({
+                  value: cat,
+                  label: FORM_CATEGORY_META[cat].label,
+                })),
+              ]}
+            />
+            <Select
               className="adm-input adm-input--auto"
-              value={sourcePage}
-              onChange={(e) => setFilter("sourcePage", e.target.value)}
               aria-label="Submitted from page"
-            >
-              <option value="">All pages</option>
-              {sourcePageOptions.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-            <select
+              wide
+              value={sourcePage}
+              onChange={(v) => setFilter("sourcePage", v)}
+              options={[
+                { value: "", label: "All pages" },
+                ...sourcePageOptions.map((opt) => ({ value: opt, label: opt })),
+              ]}
+            />
+            <Select
               className="adm-input adm-input--auto"
-              value={source}
-              onChange={(e) => setFilter("source", e.target.value)}
               aria-label="Acquisition source"
-            >
-              <option value="">All sources</option>
-              {sourceOptions.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
+              wide
+              value={source}
+              onChange={(v) => setFilter("source", v)}
+              options={[
+                { value: "", label: "All sources" },
+                ...sourceOptions.map((opt) => ({ value: opt, label: opt })),
+              ]}
+            />
           </div>
         </div>
       )}
