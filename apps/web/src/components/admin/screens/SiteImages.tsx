@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { Select } from "@/components/ui/Select";
 import { useApi } from "../api";
 import { ImageThumb } from "../ImageThumb";
 import { humanize } from "../SchemaForm";
@@ -101,23 +102,21 @@ export function SiteImages() {
           }}
           aria-label="Search images"
         />
-        <select
+        <Select
           className="adm-input adm-input--auto"
+          aria-label="Show images from"
+          wide
           value={where}
-          onChange={(e) => {
-            setWhere(e.target.value);
+          onChange={(v) => {
+            setWhere(v);
             setShown(STEP);
           }}
-          aria-label="Show images from"
-        >
-          <option value="">All pages ({items.length})</option>
-          {places.map(([p, n]) => (
-            <option key={p} value={p}>
-              {p} ({n})
-            </option>
-          ))}
-          <option value={UNUSED}>Not placed on any page ({unusedCount})</option>
-        </select>
+          options={[
+            { value: "", label: `All pages (${items.length})` },
+            ...places.map(([p, n]) => ({ value: p, label: `${p} (${n})` })),
+            { value: UNUSED, label: `Not placed on any page (${unusedCount})` },
+          ]}
+        />
       </div>
       <p className="adm-hint">
         Showing {Math.min(shown, filtered.length)} of {filtered.length} images. Click a picture to

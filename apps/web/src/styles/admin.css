@@ -5932,7 +5932,7 @@ fieldset.adm-lock:disabled {
 }
 
 .adm-ri__numbox input,
-.adm-ri__numbox select {
+.adm-ri__unit {
   min-width: 0;
   height: 28px;
   border: 0;
@@ -5948,13 +5948,12 @@ fieldset.adm-lock:disabled {
 }
 
 .adm-ri__numbox input:focus-visible,
-.adm-ri__numbox select:focus-visible {
+.adm-ri__unit:focus-visible {
   outline: none;
 }
 
-.adm-ri__numbox select {
-  flex: none;
-  padding: 0 4px;
+.adm-ri__unit {
+  padding: 0 6px;
   border-left: 1px solid var(--adm-line);
   background: #f4f6f2;
   cursor: pointer;
@@ -10840,5 +10839,74 @@ fieldset.adm-lock:disabled {
   }
   .adm-fstudio__center {
     min-height: 520px;
+  }
+}
+
+/* Dropdowns (components/ui/Select.tsx; shared styles in dropdown.css). */
+.adm .jp-dropdown {
+  display: flex;
+}
+.adm .jp-dropdown::after {
+  width: 10px;
+  height: 10px;
+  margin-left: 8px;
+  background-color: var(--adm-muted);
+}
+.adm .jp-dropdown[aria-expanded="true"]::after {
+  background-color: var(--adm-brand);
+}
+.adm .jp-dropdown:focus-visible {
+  outline: 2px solid var(--adm-brand);
+  outline-offset: 1px;
+}
+.adm .adm-input.jp-dropdown:focus-visible,
+.adm .adm-input.jp-dropdown[aria-expanded="true"] {
+  border-color: var(--adm-brand);
+  outline: 2px solid rgb(12 165 57 / 0.2);
+  outline-offset: 0;
+}
+.adm .adm-input.jp-dropdown:not(.is-chosen) {
+  color: var(--adm-muted);
+}
+.adm .adm-ri__unit::after,
+.adm .adm-fcp__fmt::after,
+.adm .adm-livepv__zoom-select::after {
+  width: 8px;
+  height: 8px;
+  margin-left: 5px;
+}
+.adm .jp-dropdown__list {
+  padding: 4px;
+  border-color: var(--adm-line-strong);
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 18%);
+}
+.adm .jp-dropdown__list .jp-dropdown__option {
+  padding: 7px 30px 7px 10px;
+  border-radius: 5px;
+  color: var(--adm-text);
+  font: 13px/1.4 var(--adm-font);
+}
+.adm .jp-dropdown__list .jp-dropdown__option.is-active {
+  background: var(--adm-brand-soft);
+}
+.adm .jp-dropdown__list .jp-dropdown__option[aria-selected="true"] {
+  color: var(--adm-brand-dark);
+  font-weight: 600;
+}
+.adm .jp-dropdown__option[aria-selected="true"]::after {
+  right: 13px;
+  width: 5px;
+  height: 10px;
+}
+.adm .jp-dropdown__list .jp-dropdown__group {
+  display: block;
+  padding: 8px 10px 4px;
+  color: var(--adm-muted);
+  font: 600 11px/1.4 var(--adm-font);
+}
+@media (pointer: coarse) {
+  .adm .jp-dropdown__list .jp-dropdown__option {
+    padding-block: 11px;
   }
 }

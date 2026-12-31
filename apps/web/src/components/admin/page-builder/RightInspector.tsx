@@ -17,6 +17,7 @@ import type {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isGroupObjectId } from "@/components/sections/responsiveCss";
 import { isLucideSrc, LucideIconView } from "@/components/ui/LucideIcon";
+import { Select } from "@/components/ui/Select";
 import { cx } from "@/lib/cx";
 import { BREAKPOINT_LABELS, type ResponsiveBreakpoint } from "../devicePresets";
 import { Icon } from "../icons";
@@ -30,6 +31,7 @@ import { Button, Empty, formatDate } from "../ui";
 import type { CategoryGradientPresetKey } from "@/components/sections/ServiceCategory";
 import { CategoryGradientControl } from "./CategoryGradientControl";
 import { CustomItemInspector } from "./CustomItemInspector";
+import { SCHEMA_TYPES } from "./EditorModals";
 import { extractPageColors, FigmaColorControl } from "./FigmaColorControl";
 import { ImageFrameControl } from "./ImageFrameControl";
 import { ImageOverlayPanel } from "./ImageOverlayPanel";
@@ -752,20 +754,17 @@ function SizeRow({
             if (Number.isFinite(n) && n >= 0) onChange(`${clampNum(n, 0, 9999)}${unit}`);
           }}
         />
-        <select
+        <Select
           aria-label={`${label} unit`}
+          className="adm-ri__unit"
+          wide
           value={unit}
-          onChange={(e) => {
-            setUnit(e.target.value);
-            if (amount) onChange(`${amount}${e.target.value}`);
+          onChange={(u) => {
+            setUnit(u);
+            if (amount) onChange(`${amount}${u}`);
           }}
-        >
-          {units.map((u) => (
-            <option key={u} value={u}>
-              {u}
-            </option>
-          ))}
-        </select>
+          options={units.map((u) => ({ value: u, label: u }))}
+        />
       </span>
     </label>
   );
@@ -2738,23 +2737,16 @@ export function RightInspector({
 
                   <div className="adm-field">
                     <label htmlFor="ri-seo-schema">Schema.org Type</label>
-                    <select
+                    <Select
                       id="ri-seo-schema"
                       className="adm-input"
+                      wide
                       value={seoSchemaType}
-                      onChange={(e) =>
-                        updateSeoField(
-                          "schemaType",
-                          e.target.value === "WebPage" ? undefined : e.target.value,
-                        )
+                      onChange={(v) =>
+                        updateSeoField("schemaType", v === "WebPage" ? undefined : v)
                       }
-                    >
-                      <option value="WebPage">WebPage (default)</option>
-                      <option value="Service">Service</option>
-                      <option value="SoftwareApplication">SoftwareApplication</option>
-                      <option value="Article">Article</option>
-                      <option value="None">None (disable page schema)</option>
-                    </select>
+                      options={SCHEMA_TYPES}
+                    />
                   </div>
 
                   <label className="adm-check">

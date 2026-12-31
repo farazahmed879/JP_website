@@ -11,4 +11,5 @@
 @import "./legacy/theme-1-base.css";
 @import "./legacy/theme-2-pages.css";
 @import "./legacy/theme-3-responsive.css";
+@import "./dropdown.css";
 @import "./site/additions.css";

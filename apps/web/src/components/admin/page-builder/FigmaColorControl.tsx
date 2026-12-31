@@ -2,7 +2,13 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Select } from "@/components/ui/Select";
 import { cx } from "@/lib/cx";
+
+const COLOR_FORMATS = [
+  { value: "hex", label: "Hex" },
+  { value: "rgb", label: "RGB" },
+] as const;
 
 export type LibraryColorToken = {
   id: string;
@@ -695,15 +701,14 @@ export function FigmaColorControl({
 
                 {/* Format + Hex / RGB + Opacity % */}
                 <div className="adm-fcp__inputs">
-                  <select
+                  <Select
                     className="adm-fcp__fmt"
-                    value={formatMode}
-                    onChange={(e) => setFormatMode(e.target.value as "hex" | "rgb")}
                     aria-label="Color value format"
-                  >
-                    <option value="hex">Hex</option>
-                    <option value="rgb">RGB</option>
-                  </select>
+                    value={formatMode}
+                    onChange={setFormatMode}
+                    wide
+                    options={COLOR_FORMATS}
+                  />
 
                   {formatMode === "hex" ? (
                     <input

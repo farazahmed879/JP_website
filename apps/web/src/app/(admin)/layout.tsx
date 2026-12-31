@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import "@/styles/dropdown.css";
 import "@/styles/admin.css";
 
 /** Root layout of the admin panel: its own small stylesheet, none of the site theme. */

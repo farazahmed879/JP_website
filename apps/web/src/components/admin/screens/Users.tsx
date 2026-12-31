@@ -2,6 +2,7 @@
 
 import { USER_ROLES, USER_ROLE_LABELS, getUserRoleLabel, type UserRole } from "@jp/schemas";
 import { useState } from "react";
+import { Select } from "@/components/ui/Select";
 import { ApiError, api, errorMessage, useApi } from "../api";
 import { type AdminUser, useSession } from "../session";
 import {
@@ -288,18 +289,13 @@ export function Users() {
 function RoleSelect({ value, onChange }: { value: UserRole; onChange: (role: UserRole) => void }) {
   return (
     <Field label="User Type / Role" htmlFor="user-role">
-      <select
+      <Select
         id="user-role"
         className="adm-input"
         value={value}
-        onChange={(e) => onChange(e.target.value as UserRole)}
-      >
-        {USER_ROLES.map((r) => (
-          <option key={r} value={r}>
-            {USER_ROLE_LABELS[r]}
-          </option>
-        ))}
-      </select>
+        onChange={onChange}
+        options={USER_ROLES.map((r) => ({ value: r, label: USER_ROLE_LABELS[r] }))}
+      />
     </Field>
   );
 }

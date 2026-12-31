@@ -13,8 +13,9 @@ import {
   type CustomFieldValues,
   type PublicFormConfig,
 } from "@jp/schemas";
-import { useState, type SelectHTMLAttributes } from "react";
+import { useState } from "react";
 import { usePopups } from "@/components/site/Popups";
+import { Dropdown } from "./Dropdown";
 import { SubmitButton } from "./SubmitButton";
 import { Cf7Form, Field, controlProps, useCf7Form } from "./useCf7Form";
 import {
@@ -25,7 +26,7 @@ import {
 } from "./useFormConfig";
 
 const REQUIRED_TEXT = "wpcf7-form-control wpcf7-text wpcf7-validates-as-required";
-const SELECT = "wpcf7-form-control wpcf7-select wpcf7-validates-as-required";
+const SELECT = "wpcf7-form-control wpcf7-validates-as-required";
 
 function checkResume(form: HTMLFormElement): Record<string, string> {
   const input = form.elements.namedItem("resume") as HTMLInputElement | null;
@@ -39,26 +40,6 @@ function checkResume(form: HTMLFormElement): Record<string, string> {
   if (file.size === 0) return { resume: "This file is empty. Please choose another one." };
   if (file.size > RESUME_MAX_BYTES) return { resume: "This file is too large (5 MB at most)." };
   return {};
-}
-
-/** Select that greys its placeholder until a value is chosen (the live site's inline script). */
-function PlaceholderSelect({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  const [chosen, setChosen] = useState(false);
-  return (
-    <select
-      {...props}
-      className={chosen ? `${className} wpcf7-select-selected` : className}
-      onChange={(e) => setChosen(e.target.value !== "")}
-      // form.reset() after a successful send clears the value; reset the colour with it.
-      ref={(el) => {
-        const form = el?.form;
-        if (!form) return;
-        const onReset = () => setChosen(false);
-        form.addEventListener("reset", onReset);
-        return () => form.removeEventListener("reset", onReset);
-      }}
-    />
-  );
 }
 
 /** "Join the Team" popup with resume upload. */
@@ -192,17 +173,11 @@ export function CareerForm({ overrideConfig }: { overrideConfig?: PublicFormConf
               emitHiddenInput
             />
           ) : (
-            <PlaceholderSelect
+            <Dropdown
               {...controlProps("expertise", expertiseLabel, errors, SELECT, true)}
-              defaultValue=""
-            >
-              <option value="">{expertiseCfg?.placeholder || "Select your expertise"}</option>
-              {expertiseOptions.map((o) => (
-                <option key={o} value={o}>
-                  {o}
-                </option>
-              ))}
-            </PlaceholderSelect>
+              options={expertiseOptions}
+              placeholder={expertiseCfg?.placeholder || "Select your expertise"}
+            />
           )}
         </Field>
         <Field label={lastRoleLabel} name="lastRole" error={errors.lastRole}>
@@ -210,7 +185,7 @@ export function CareerForm({ overrideConfig }: { overrideConfig?: PublicFormConf
             <MultiSelectDropdown
               name="lastRole"
               label={lastRoleLabel}
-              placeholder={lastRoleCfg.placeholder || "Select your Last Roles"}
+              placeholder={lastRoleCfg.placeholder || "Select your last role"}
               options={lastRoleOptions}
               value={lastRoleMulti}
               onChange={(next) => {
@@ -222,17 +197,11 @@ export function CareerForm({ overrideConfig }: { overrideConfig?: PublicFormConf
               emitHiddenInput
             />
           ) : (
-            <PlaceholderSelect
+            <Dropdown
               {...controlProps("lastRole", lastRoleLabel, errors, SELECT, true)}
-              defaultValue=""
-            >
-              <option value="">{lastRoleCfg?.placeholder || "Select your Last Roles"}</option>
-              {lastRoleOptions.map((o) => (
-                <option key={o} value={o}>
-                  {o}
-                </option>
-              ))}
-            </PlaceholderSelect>
+              options={lastRoleOptions}
+              placeholder={lastRoleCfg?.placeholder || "Select your last role"}
+            />
           )}
         </Field>
         <Field label={experienceLabel} name="experience" error={errors.experience}>
