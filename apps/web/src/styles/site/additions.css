@@ -342,6 +342,12 @@
   margin: 20px 140px 25px;
   padding: 0;
 }
+/* Small laptops: 140px free on both sides left only a narrow column of seven lines. */
+@media (min-width: 1024.02px) and (max-width: 1199.98px) {
+  .banBotSec .jp-intro-copy {
+    margin-inline: 0;
+  }
+}
 @media (max-width: 1024px) {
   .banBotSec .jp-intro-copy {
     font-size: 16px;
@@ -4219,5 +4225,18 @@ h2 * {
   .coreBenefitSec .coreInfo p {
     max-width: 800px;
     text-wrap: balance;
+  }
+}
+
+/* Practice cards on laptops: at 32px the longest heading ("Shariah Compliant Pool / Management
+   System") was wider than its card and took an extra line. All cards get the same, smaller size. */
+@media (min-width: 1024.02px) and (max-width: 1365.98px) {
+  .featuredServImg .contArea h3 {
+    font-size: 2.1875vw; /* 28px at 1280px */
+  }
+}
+@media (min-width: 1024.02px) and (max-width: 1199.98px) {
+  .featuredServImg .contArea h3 {
+    font-size: 21px;
   }
 }
