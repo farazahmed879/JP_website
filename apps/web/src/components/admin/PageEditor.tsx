@@ -1468,6 +1468,7 @@ export function PageEditor({
     }
     setSelectedSection(index);
     setSelectedObjectId(objectId ?? null);
+    setLeftTab("layers");
     const sec = sections[index];
     if (sec) {
       setExpandedIds((prev) => (prev.has(sec.id) ? prev : new Set(prev).add(sec.id)));
