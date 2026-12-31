@@ -813,7 +813,7 @@ export function Purpose({
     if (binding.omit) return [];
     return [
       <li key={i} {...binding.props}>
-        <Img image={item.icon} alt="" /> {item.label}
+        <Img image={item.icon} alt="" /> <span className="purposeLabel">{item.label}</span>
       </li>,
     ];
   });
