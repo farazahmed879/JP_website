@@ -4240,3 +4240,32 @@ h2 * {
     font-size: 21px;
   }
 }
+
+/* "Join Our Team": the photo is as tall as the text beside it. Its fixed height left a strip of the
+   background below it where the text is taller. */
+@media (min-width: 768px) {
+  .halfSec .imgArea {
+    min-height: 100%;
+  }
+}
+
+/* Services tabs: "Platform Implementation" (bold when active or hovered) needed more room than its
+   column has at these widths and broke into two lines. */
+@media (min-width: 1024.02px) and (max-width: 1365.98px) {
+  .expLeftList #tabs-nav li a {
+    font-size: 16px;
+  }
+}
+@media (min-width: 1200.02px) and (max-width: 1264.98px) {
+  .expLeftList #tabs-nav li a {
+    font-size: 15px;
+  }
+  .expLeftList #tabs-nav li a img {
+    margin-right: 6px;
+  }
+}
+@media (min-width: 1480.02px) and (max-width: 1599.98px) {
+  .expLeftList #tabs-nav li a {
+    font-size: 19px;
+  }
+}
