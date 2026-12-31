@@ -2,17 +2,21 @@
 
 import {
   type ComponentStylesMap,
+  type CustomFieldValues,
   FORM_LIMITS,
   contactLeadSchema,
   contactPageLeadSchema,
+  resolveFormIdByName,
   resolveMainCtaFormName,
 } from "@jp/schemas";
-import { Fragment } from "react";
+import { usePathname } from "next/navigation";
+import { Fragment, useState } from "react";
 import { inspectable } from "@/components/sections/componentStyle";
 import { Icon } from "@/components/ui/Icon";
 import { usePopups } from "@/components/site/Popups";
 import { SubmitButton } from "./SubmitButton";
 import { Cf7Form, Field, controlProps, useCf7Form } from "./useCf7Form";
+import { CustomFormFields, useFormConfig, validateCustomFields } from "./useFormConfig";
 
 type ContactFormProps = {
   submitLabel: string;
@@ -38,15 +42,47 @@ export function ContactForm({
   preview = false,
 }: ContactFormProps) {
   const isPage = layout === "page";
+  const pathname = usePathname() || "/";
   const { email, formSource } = usePopups();
+  const [customValues, setCustomValues] = useState<CustomFieldValues>({});
+
+  const resolvedFormName =
+    layout === "page"
+      ? "Contact Us Form (Main CTA)"
+      : layout === "block"
+        ? resolveMainCtaFormName(pathname)
+        : (formSource?.formName ?? "Header (Get in Touch Form)");
+  const fallbackFormId =
+    layout === "page"
+      ? "contact-main-cta"
+      : layout === "block"
+        ? "home-main-cta"
+        : "header-get-in-touch";
+  const formId = resolveFormIdByName(resolvedFormName, fallbackFormId);
+  const config = useFormConfig(formId);
+
+  const fieldByKey = new Map(config.fields.map((f) => [f.key, f]));
+  const fullNameCfg = fieldByKey.get("fullName");
+  const companyCfg = fieldByKey.get("companyName");
+  const emailCfg = fieldByKey.get("email");
+  const phoneCfg = fieldByKey.get("phone");
+  const messageCfg = fieldByKey.get("message");
+  const showCompany = isPage || Boolean(companyCfg);
+  const showMessage = Boolean(messageCfg);
+  const customFieldsList = config.fields.filter((f) => !f.builtIn);
+  const effectiveSubmitLabel = config.submitLabel || submitLabel;
+
   const form = useCf7Form(isPage ? contactPageLeadSchema : contactLeadSchema, {
     endpoint: isPage ? "/api/leads/contact?form=page" : "/api/leads/contact",
+    extraValidate: () => validateCustomFields(config.fields, customValues),
+    getCustomFields: () => customValues,
+    onReset: () => setCustomValues({}),
     getFormSource: () => {
       if (layout === "page") {
         return { formCategory: "general_enquiry", formName: "Contact Us Form (Main CTA)" };
       }
       if (layout === "block") {
-        const path = typeof window !== "undefined" ? window.location.pathname : "/";
+        const path = typeof window !== "undefined" ? window.location.pathname : pathname;
         return { formCategory: "general_enquiry", formName: resolveMainCtaFormName(path) };
       }
       return {
@@ -55,7 +91,18 @@ export function ContactForm({
       };
     },
   });
-  const companyLabel = isPage ? "Company Name" : "Company Name (Optional)";
+
+  const handleCustomChange = (key: string, value: string | string[]) => {
+    setCustomValues((prev) => ({ ...prev, [key]: value }));
+    form.clearError(`custom:${key}`);
+  };
+
+  const fullNameLabel = fullNameCfg?.label || "Your Full Name";
+  const companyLabel = companyCfg?.label || (isPage ? "Company Name" : "Company Name (Optional)");
+  const emailLabel = emailCfg?.label || "Email Address";
+  const phoneLabel = phoneCfg?.label || "Phone Number";
+  const messageLabel = messageCfg?.label || "Tell Us About the Project (Optional)";
+
   const { errors } = form;
   const inRow = layout !== "popup";
   const emailClasses = inRow
@@ -75,69 +122,92 @@ export function ContactForm({
         {!fieldsGrid.omit && (
           <div {...fieldsGrid.props}>
             <div className="jp-botform-col jp-botform-col--inputs">
-              <Field label="Your Full Name" name="fullName" error={errors.fullName}>
+              <Field label={fullNameLabel} name="fullName" error={errors.fullName}>
                 <input
-                  {...controlProps("fullName", "Your Full Name", errors, REQUIRED_TEXT, true)}
+                  {...controlProps("fullName", fullNameLabel, errors, REQUIRED_TEXT, true)}
                   size={40}
                   maxLength={FORM_LIMITS.fullName}
                   autoComplete="name"
-                  placeholder="Enter your name"
+                  placeholder={fullNameCfg?.placeholder || "Enter your name"}
                   type="text"
                 />
               </Field>
-              <Field label={companyLabel} name="companyName" error={errors.companyName}>
+              {showCompany && (
+                <Field label={companyLabel} name="companyName" error={errors.companyName}>
+                  <input
+                    {...controlProps("companyName", companyLabel, errors, TEXT, false)}
+                    size={40}
+                    maxLength={FORM_LIMITS.companyName}
+                    autoComplete="organization"
+                    placeholder={companyCfg?.placeholder || "Enter your company name"}
+                    type="text"
+                  />
+                </Field>
+              )}
+              <Field label={emailLabel} name="email" error={errors.email}>
                 <input
-                  {...controlProps("companyName", companyLabel, errors, TEXT, false)}
-                  size={40}
-                  maxLength={FORM_LIMITS.companyName}
-                  autoComplete="organization"
-                  placeholder="Enter your company name"
-                  type="text"
-                />
-              </Field>
-              <Field label="Email Address" name="email" error={errors.email}>
-                <input
-                  {...controlProps("email", "Email Address", errors, emailClasses, true)}
+                  {...controlProps("email", emailLabel, errors, emailClasses, true)}
                   size={40}
                   maxLength={FORM_LIMITS.email}
                   autoComplete="email"
-                  placeholder="Enter your work email"
+                  placeholder={emailCfg?.placeholder || "Enter your work email"}
                   type="email"
                 />
               </Field>
-              <Field label="Phone Number" name="phone" error={errors.phone} className="mb-0">
+              <Field
+                label={phoneLabel}
+                name="phone"
+                error={errors.phone}
+                className={customFieldsList.length === 0 ? "mb-0" : undefined}
+              >
                 <input
-                  {...controlProps("phone", "Phone Number", errors, REQUIRED_TEXT, true)}
+                  {...controlProps("phone", phoneLabel, errors, REQUIRED_TEXT, true)}
                   size={40}
                   maxLength={FORM_LIMITS.phone}
                   autoComplete="tel"
                   inputMode="tel"
-                  placeholder="Enter your phone number"
+                  placeholder={phoneCfg?.placeholder || "Enter your phone number"}
                   type="text"
                 />
               </Field>
             </div>
-            <div className="jp-botform-col jp-botform-col--message">
-              <Field
-                label="Tell Us About the Project (Optional)"
-                name="message"
-                error={errors.message}
-                className="textarea"
-              >
-                <textarea
-                  {...controlProps(
-                    "message",
-                    "Tell Us About the Project (Optional)",
-                    errors,
-                    "wpcf7-form-control wpcf7-textarea",
-                  )}
-                  cols={40}
-                  rows={10}
-                  maxLength={FORM_LIMITS.message}
-                  placeholder="Briefly describe your project with us.."
-                />
-              </Field>
-            </div>
+            {(showMessage || customFieldsList.length > 0) && (
+              <div className="jp-botform-col jp-botform-col--message">
+                {showMessage && (
+                  <Field
+                    label={messageLabel}
+                    name="message"
+                    error={errors.message}
+                    className="textarea"
+                  >
+                    <textarea
+                      {...controlProps(
+                        "message",
+                        messageLabel,
+                        errors,
+                        "wpcf7-form-control wpcf7-textarea",
+                      )}
+                      cols={40}
+                      rows={10}
+                      maxLength={FORM_LIMITS.message}
+                      placeholder={
+                        messageCfg?.placeholder || "Briefly describe your project with us.."
+                      }
+                    />
+                  </Field>
+                )}
+                {customFieldsList.length > 0 && (
+                  <div className="jp-custom-fields-stack">
+                    <CustomFormFields
+                      fields={config.fields}
+                      values={customValues}
+                      onChange={handleCustomChange}
+                      errors={errors}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
         {!submitRow.omit && (
@@ -148,7 +218,7 @@ export function ContactForm({
                   <input
                     className="wpcf7-form-control wpcf7-submit has-spinner"
                     type="submit"
-                    value={submitLabel}
+                    value={effectiveSubmitLabel}
                   />
                   <span className="wpcf7-spinner" aria-hidden="true" />
                   <Icon name="arrow-right" />
@@ -168,82 +238,91 @@ export function ContactForm({
     <Cf7Form form={form}>
       <Wrap {...wrapProps}>
         <div className="col-sm-6">
-          <Field label="Your Full Name" name="fullName" error={errors.fullName}>
+          <Field label={fullNameLabel} name="fullName" error={errors.fullName}>
             <input
-              {...controlProps("fullName", "Your Full Name", errors, REQUIRED_TEXT, true)}
+              {...controlProps("fullName", fullNameLabel, errors, REQUIRED_TEXT, true)}
               size={40}
               maxLength={FORM_LIMITS.fullName}
               autoComplete="name"
-              placeholder="Enter your name"
+              placeholder={fullNameCfg?.placeholder || "Enter your name"}
               type="text"
             />
           </Field>
-          <Field label={companyLabel} name="companyName" error={errors.companyName}>
+          {showCompany && (
+            <Field label={companyLabel} name="companyName" error={errors.companyName}>
+              <input
+                {...controlProps(
+                  "companyName",
+                  companyLabel,
+                  errors,
+                  isPage ? REQUIRED_TEXT : TEXT,
+                  isPage,
+                )}
+                size={40}
+                maxLength={FORM_LIMITS.companyName}
+                autoComplete="organization"
+                placeholder={companyCfg?.placeholder || "Enter your company name"}
+                type="text"
+              />
+            </Field>
+          )}
+          <Field label={emailLabel} name="email" error={errors.email}>
             <input
-              {...controlProps(
-                "companyName",
-                companyLabel,
-                errors,
-                isPage ? REQUIRED_TEXT : TEXT,
-                isPage,
-              )}
-              size={40}
-              maxLength={FORM_LIMITS.companyName}
-              autoComplete="organization"
-              placeholder="Enter your company name"
-              type="text"
-            />
-          </Field>
-          <Field label="Email Address" name="email" error={errors.email}>
-            <input
-              {...controlProps("email", "Email Address", errors, emailClasses, true)}
+              {...controlProps("email", emailLabel, errors, emailClasses, true)}
               size={40}
               maxLength={FORM_LIMITS.email}
               autoComplete="email"
-              placeholder="Enter your work email"
+              placeholder={emailCfg?.placeholder || "Enter your work email"}
               defaultValue={layout === "popup" ? email : undefined}
               type="email"
             />
           </Field>
           <Field
-            label="Phone Number"
+            label={phoneLabel}
             name="phone"
             error={errors.phone}
             className={layout === "page" ? undefined : "mb-0"}
           >
             <input
-              {...controlProps("phone", "Phone Number", errors, REQUIRED_TEXT, true)}
+              {...controlProps("phone", phoneLabel, errors, REQUIRED_TEXT, true)}
               size={40}
               maxLength={FORM_LIMITS.phone}
               autoComplete="tel"
               inputMode="tel"
-              placeholder="Enter your phone number"
+              placeholder={phoneCfg?.placeholder || "Enter your phone number"}
               type="text"
             />
           </Field>
         </div>
         <div className={layout === "page" ? "col-sm-6 pl-0" : "col-sm-6"}>
-          <Field
-            label="Tell Us About the Project (Optional)"
-            name="message"
-            error={errors.message}
-            className="textarea"
-          >
-            <textarea
-              {...controlProps(
-                "message",
-                "Tell Us About the Project (Optional)",
-                errors,
-                "wpcf7-form-control wpcf7-textarea",
-              )}
-              cols={40}
-              rows={10}
-              maxLength={FORM_LIMITS.message}
-              placeholder="Briefly describe your project with us.."
-            />
-          </Field>
+          {showMessage && (
+            <Field label={messageLabel} name="message" error={errors.message} className="textarea">
+              <textarea
+                {...controlProps(
+                  "message",
+                  messageLabel,
+                  errors,
+                  "wpcf7-form-control wpcf7-textarea",
+                )}
+                cols={40}
+                rows={10}
+                maxLength={FORM_LIMITS.message}
+                placeholder={messageCfg?.placeholder || "Briefly describe your project with us.."}
+              />
+            </Field>
+          )}
+          {customFieldsList.length > 0 && (
+            <div className="jp-custom-fields-stack">
+              <CustomFormFields
+                fields={config.fields}
+                values={customValues}
+                onChange={handleCustomChange}
+                errors={errors}
+              />
+            </div>
+          )}
         </div>
-        <SubmitButton label={submitLabel} />
+        <SubmitButton label={effectiveSubmitLabel} />
       </Wrap>
     </Cf7Form>
   );

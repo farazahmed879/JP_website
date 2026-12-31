@@ -8,7 +8,7 @@ import {
   type LeadAttribution,
 } from "@jp/schemas";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { api, apiRaw, errorMessage, useApi } from "../api";
 import {
   Badge,
@@ -40,6 +40,7 @@ type Base = {
   formCategory?: FormCategory;
   formName?: string;
   sourcePage?: string;
+  customFields?: Record<string, string | string[]>;
 };
 type Lead = Base & {
   kind: "contact" | "partner";
@@ -114,6 +115,15 @@ function leadConversionPage(lead: Lead): string | null {
 }
 
 const isCareer = (entry: Entry): entry is Career => "resume" in entry;
+
+/** Humanize a custom field key like `services_interested_in` -> `Services Interested In`. */
+function formatCustomFieldKey(key: string): string {
+  return key
+    .replace(/[_-]+/g, " ")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .trim()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
 
 /** The form an entry was sent with; entries from before this was recorded only have a kind. */
 function formName(entry: Entry) {
@@ -572,6 +582,25 @@ export function Inbox({ kind }: { kind: "leads" | "careers" }) {
                   <dd className="adm-muted">{open.meta.page}</dd>
                 </>
               )}
+              {open.customFields &&
+                Object.entries(open.customFields).map(([key, val]) => (
+                  <Fragment key={key}>
+                    <dt>{formatCustomFieldKey(key)}</dt>
+                    <dd>
+                      {Array.isArray(val) ? (
+                        <div className="adm-attr-badges">
+                          {val.map((item) => (
+                            <Badge key={item} tone="blue">
+                              {item}
+                            </Badge>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="adm-message">{val}</span>
+                      )}
+                    </dd>
+                  </Fragment>
+                ))}
             </dl>
             {"kind" in open && (
               <div className="adm-attr-card">

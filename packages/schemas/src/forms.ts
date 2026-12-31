@@ -285,6 +285,298 @@ export type FormSourceMeta = {
   sourcePage?: string;
 };
 
+export const FORM_FIELD_TYPES = ["text", "email", "tel", "textarea", "select"] as const;
+export const formFieldTypeSchema = z.enum(FORM_FIELD_TYPES);
+export type FormFieldType = z.infer<typeof formFieldTypeSchema>;
+
+export const formFieldConfigSchema = z.object({
+  key: z
+    .string()
+    .trim()
+    .min(1, "Field key is required")
+    .max(60)
+    .regex(/^[a-zA-Z0-9_-]+$/, "Use letters, numbers, underscores or hyphens"),
+  label: z.string().trim().min(1, "Enter a field label").max(120),
+  type: formFieldTypeSchema,
+  placeholder: z.string().trim().max(200).optional(),
+  required: z.boolean().default(false),
+  builtIn: z.boolean().optional(),
+  /** Dropdown options when `type === "select"`. */
+  options: z.array(z.string().trim().min(1).max(120)).max(100).optional(),
+  /** When `type === "select"`: false = single selection, true = multiple selections. */
+  multiple: z.boolean().optional(),
+});
+
+export type FormFieldConfig = z.infer<typeof formFieldConfigSchema>;
+
+export const formConfigSchema = z.object({
+  formId: z.string().trim().min(1).max(80),
+  recipientEmails: z.array(z.email("Enter valid email addresses")).max(20).default([]),
+  submitLabel: z.string().trim().min(1).max(80).optional(),
+  fields: z.array(formFieldConfigSchema).min(1, "A form must have at least one field").max(40),
+});
+
+export type FormConfig = z.infer<typeof formConfigSchema>;
+
+/** Public-safe form config (strictly omits internal recipient email addresses). */
+export type PublicFormConfig = Omit<FormConfig, "recipientEmails">;
+
+export const customFieldValueSchema = z.union([
+  z.string().trim().max(2000),
+  z.array(z.string().trim().max(200)).max(50),
+]);
+
+export const customFieldsSchema = z.record(z.string().max(60), customFieldValueSchema).optional();
+export type CustomFieldValues = Record<string, string | string[]>;
+
+export const DEFAULT_CAREER_EXPERTISE_OPTIONS = [
+  "Software Engineering",
+  "Web Development",
+  "Mobile Development",
+  "AI & Machine Learning",
+  "Data Engineering & Analytics",
+  "UI/UX & Product Design",
+  "Quality Assurance",
+  "DevOps & Cloud",
+  "Cybersecurity",
+  "Infrastructure & System Administration",
+  "Business & ERP Consultant",
+  "Technical Consulting",
+  "Project & Product Management",
+  "Business Analysis",
+  "Database Administration",
+  "Technical Support",
+  "Digital Marketing",
+  "Sales & Business Development",
+  "Customer Success",
+  "Content & Technical Writing",
+  "Finance, HR & Operations",
+] as const;
+
+export const DEFAULT_CAREER_ROLE_OPTIONS = [
+  "Architect",
+  "Consultant",
+  "Specialist",
+  "Analyst",
+  "Engineer",
+  "Developer",
+  "Designer",
+  "Administrator",
+  "Coordinator",
+  "Executive",
+  "Officer",
+  "Manager",
+  "Team Lead",
+  "Technical Lead",
+  "Project Lead",
+  "Practice Lead",
+  "Director",
+  "Principal",
+  "Associate",
+  "Senior",
+  "Mid-Level",
+  "Junior",
+  "Trainee / Intern",
+  "Freelancer",
+  "Contractor",
+  "Product Owner",
+  "Software Developer",
+  "Game Developer",
+  "Embedded Software Engineer",
+  "CRM Developer",
+  "ERP Developer",
+  "Cloud Architect",
+  "Application Architect",
+  "Big Data Engineer",
+  "Database Developer",
+  "Cloud Security Engineer",
+  "Cloud Consultant",
+  "Technical Project Manager",
+  "Agile Coach",
+  "Engineering Manager",
+] as const;
+
+/** Build the default field definition for any of the 17 registered website form placements. */
+export function getDefaultFormConfig(formId: string): FormConfig {
+  const placement = WEBSITE_FORMS_REGISTRY.find((f) => f.id === formId);
+  if (placement?.formCategory === "careers") {
+    return {
+      formId,
+      recipientEmails: [],
+      submitLabel: "Send Resume",
+      fields: [
+        {
+          key: "fullName",
+          label: "Your Full Name",
+          type: "text",
+          placeholder: "Enter your name",
+          required: true,
+          builtIn: true,
+        },
+        {
+          key: "email",
+          label: "Email Address",
+          type: "email",
+          placeholder: "Enter your email",
+          required: true,
+          builtIn: true,
+        },
+        {
+          key: "phone",
+          label: "Phone Number",
+          type: "tel",
+          placeholder: "Enter your phone number",
+          required: true,
+          builtIn: true,
+        },
+        {
+          key: "location",
+          label: "Current Location (City, Country)",
+          type: "text",
+          placeholder: "Enter your area and city",
+          required: true,
+          builtIn: true,
+        },
+        {
+          key: "expertise",
+          label: "Area Of Expertise",
+          type: "select",
+          placeholder: "Select your expertise",
+          required: true,
+          builtIn: true,
+          options: [...DEFAULT_CAREER_EXPERTISE_OPTIONS],
+          multiple: false,
+        },
+        {
+          key: "lastRole",
+          label: "Last Role",
+          type: "select",
+          placeholder: "Select your Last Roles",
+          required: true,
+          builtIn: true,
+          options: [...DEFAULT_CAREER_ROLE_OPTIONS],
+          multiple: false,
+        },
+        {
+          key: "experience",
+          label: "Years Of Experience",
+          type: "text",
+          placeholder: "Enter your years of experience",
+          required: true,
+          builtIn: true,
+        },
+      ],
+    };
+  }
+
+  if (placement?.formCategory === "partnership") {
+    return {
+      formId,
+      recipientEmails: [],
+      submitLabel: "Become A Partner",
+      fields: [
+        {
+          key: "fullName",
+          label: "Your Full Name",
+          type: "text",
+          placeholder: "Enter your name",
+          required: true,
+          builtIn: true,
+        },
+        {
+          key: "companyName",
+          label: "Company Name",
+          type: "text",
+          placeholder: "Enter your company name",
+          required: false,
+          builtIn: true,
+        },
+        {
+          key: "email",
+          label: "Email Address",
+          type: "email",
+          placeholder: "Enter your work email",
+          required: true,
+          builtIn: true,
+        },
+        {
+          key: "phone",
+          label: "Phone Number",
+          type: "tel",
+          placeholder: "Enter your phone number",
+          required: true,
+          builtIn: true,
+        },
+      ],
+    };
+  }
+
+  const isContactPage = formId === "contact-main-cta";
+  return {
+    formId,
+    recipientEmails: [],
+    submitLabel: isContactPage ? "Send Message" : "Send Request",
+    fields: [
+      {
+        key: "fullName",
+        label: "Your Full Name",
+        type: "text",
+        placeholder: "Enter your name",
+        required: true,
+        builtIn: true,
+      },
+      {
+        key: "companyName",
+        label: isContactPage ? "Company Name" : "Company Name (Optional)",
+        type: "text",
+        placeholder: "Enter your company name",
+        required: isContactPage,
+        builtIn: true,
+      },
+      {
+        key: "email",
+        label: "Email Address",
+        type: "email",
+        placeholder: "Enter your work email",
+        required: true,
+        builtIn: true,
+      },
+      {
+        key: "phone",
+        label: "Phone Number",
+        type: "tel",
+        placeholder: "Enter your phone number",
+        required: true,
+        builtIn: true,
+      },
+      {
+        key: "message",
+        label: "Tell Us About The Project (Optional)",
+        type: "textarea",
+        placeholder: "Briefly describe your project with us..",
+        required: false,
+        builtIn: true,
+      },
+    ],
+  };
+}
+
+/** Find a placement ID by its exact `formName`, falling back to `fallbackId`. */
+export function resolveFormIdByName(formName?: string | null, fallbackId?: string): string {
+  if (formName) {
+    const exact = WEBSITE_FORMS_REGISTRY.find((f) => f.formName === formName);
+    if (exact) return exact.id;
+  }
+  return fallbackId ?? "header-get-in-touch";
+}
+
+export type MailRoutingStatus = {
+  configured: boolean;
+  missing: string[];
+  defaultRecipients: string[];
+  careersRecipients: string[];
+};
+
 export type MarketingFormsDirectoryResponse = {
   categories: Array<
     FormCategoryInfo & {
@@ -295,12 +587,17 @@ export type MarketingFormsDirectoryResponse = {
   forms: Array<
     WebsiteFormPlacement & {
       submissions: number;
+      customized: boolean;
+      config: FormConfig;
+      effectiveRecipients: string[];
+      updatedAt: string | null;
     }
   >;
   bySourcePage: Array<{
     sourcePage: string;
     submissions: number;
   }>;
+  mailStatus: MailRoutingStatus;
   totals: {
     totalSubmissions: number;
     trackedSubmissions: number;
