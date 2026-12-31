@@ -4405,6 +4405,12 @@ h2 * {
     margin-bottom: 20px;
   }
 }
+/* The same for "Why Work with Jami Partners" (phones have their own 10px). */
+@media (min-width: 767.02px) and (max-width: 1024.01px) {
+  .whyWorkSec .whyWorkInfo h2 {
+    margin-bottom: 20px;
+  }
+}
 
 /* PMS capability cards on tablets: the three cards with a small table picture (287px wide) are full
    width with the picture on the left at its own size, as on desktop. Stretched over the whole card it
