@@ -511,6 +511,12 @@ marketingAdminRouter.put("/forms/:id", async (req, res) => {
     throw new HttpError(400, "Invalid data", { fields: "A form must have at least one field." });
   }
 
+  // Only an admin decides who receives the emails (they hold visitors' details); others keep what is set.
+  if (req.user!.role !== "admin") {
+    const saved = await FormConfigModel.findOne({ formId }, { recipientEmails: 1 }).lean();
+    parsed.recipientEmails = saved?.recipientEmails ?? [];
+  }
+
   const updated = await FormConfigModel.findOneAndUpdate(
     { formId },
     {
@@ -555,10 +561,21 @@ marketingAdminRouter.post("/forms/:id/reset", async (req, res) => {
   const placement = WEBSITE_FORMS_REGISTRY.find((f) => f.id === formId);
   if (!placement) throw new HttpError(404, "Form not found");
 
-  await FormConfigModel.deleteOne({ formId });
+  // Who receives the emails is the admin's choice, so another user's reset leaves it as it is.
+  const saved =
+    req.user!.role === "admin"
+      ? null
+      : await FormConfigModel.findOne({ formId }, { recipientEmails: 1 }).lean();
+  const kept = saved?.recipientEmails ?? [];
+  const config: FormConfig = { ...getDefaultFormConfig(formId), recipientEmails: kept };
+  if (kept.length > 0) {
+    await FormConfigModel.replaceOne({ formId }, { ...config, updatedBy: req.user!.id });
+  } else {
+    await FormConfigModel.deleteOne({ formId });
+  }
   await audit(req, "marketing.form_reset", `form:${formId}`, {
     meta: { formName: placement.formName },
   });
 
-  res.json({ ok: true, config: getDefaultFormConfig(formId) });
+  res.json({ ok: true, config });
 });

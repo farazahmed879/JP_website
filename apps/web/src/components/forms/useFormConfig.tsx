@@ -10,8 +10,9 @@ import {
   type PublicFormConfig,
 } from "@jp/schemas";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Lines } from "@/components/ui/Lines";
+import { Select } from "@/components/ui/Select";
 import { Field, controlProps } from "./useCf7Form";
 
 const CACHE_TTL_MS = 15_000;
@@ -19,9 +20,9 @@ let cachedForms: Record<string, PublicFormConfig> | null = null;
 let cachedAt = 0;
 let inflight: Promise<Record<string, PublicFormConfig>> | null = null;
 
+/** The default fields only: the heading, intro and button text come from the page itself. */
 function toPublicDefault(formId: string): PublicFormConfig {
-  const { recipientEmails: _omit, ...pub } = getDefaultFormConfig(formId);
-  return pub;
+  return { formId, fields: getDefaultFormConfig(formId).fields };
 }
 
 async function fetchPublicFormConfigs(): Promise<Record<string, PublicFormConfig>> {
@@ -146,10 +147,7 @@ type MultiSelectDropdownProps = {
   emitHiddenInput?: boolean;
 };
 
-/**
- * Multi-select dropdown styled to blend seamlessly with the site's Contact Form 7 selects.
- * Lets visitors check one or multiple options, displays selected pills, and supports Escape / click-outside.
- */
+/** Our dropdown for choosing several options; the values are kept by the form. */
 export function MultiSelectDropdown({
   name,
   label,
@@ -161,110 +159,28 @@ export function MultiSelectDropdown({
   required = false,
   emitHiddenInput = false,
 }: MultiSelectDropdownProps) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLSpanElement>(null);
-  const listId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
-
-  const toggle = (opt: string) => {
-    if (value.includes(opt)) onChange(value.filter((v) => v !== opt));
-    else onChange([...value, opt]);
-  };
-
-  const summaryText =
-    value.length === 0
-      ? placeholder
-      : value.length <= 2
-        ? value.join(", ")
-        : `${value.slice(0, 2).join(", ")} +${value.length - 2} more`;
-
   return (
-    <span ref={rootRef} className={open ? "jp-ms is-open" : "jp-ms"}>
+    <>
       {emitHiddenInput && <input type="hidden" name={name} value={value.join(", ")} />}
-      <button
-        type="button"
-        role="combobox"
-        className={`wpcf7-form-control wpcf7-select jp-ms-trigger${value.length > 0 ? " wpcf7-select-selected" : ""}${invalid ? " wpcf7-not-valid" : ""}`}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={listId}
+      <Select
+        value={value}
+        options={options.map((o) => ({ value: o, label: o }))}
+        onChange={(opt) =>
+          onChange(options.filter((o) => (o === opt ? !value.includes(o) : value.includes(o))))
+        }
+        placeholder={placeholder}
+        anchor=".field"
+        className={invalid ? `${SELECT_CLS} wpcf7-not-valid` : SELECT_CLS}
         aria-label={label}
         aria-required={required || undefined}
         aria-invalid={invalid}
-        onClick={() => setOpen((prev) => !prev)}
-      >
-        <span className="jp-ms-trigger__text">{summaryText}</span>
-        <span className="jp-ms-trigger__caret" aria-hidden="true">
-          ▾
-        </span>
-      </button>
-
-      {value.length > 0 && (
-        <span className="jp-ms-pills" aria-label={`Selected ${label}`}>
-          {value.map((item) => (
-            <span key={item} className="jp-ms-pill">
-              <span>{item}</span>
-              <button
-                type="button"
-                className="jp-ms-pill__x"
-                aria-label={`Remove ${item}`}
-                onClick={() => toggle(item)}
-              >
-                ×
-              </button>
-            </span>
-          ))}
-        </span>
-      )}
-
-      {open && (
-        <span id={listId} className="jp-ms-menu" role="listbox" aria-multiselectable="true">
-          <span className="jp-ms-menu__head">
-            <span>{value.length === 0 ? "Select one or more" : `${value.length} selected`}</span>
-            {value.length > 0 && (
-              <button type="button" className="jp-ms-clear" onClick={() => onChange([])}>
-                Clear
-              </button>
-            )}
-          </span>
-          <span className="jp-ms-menu__list">
-            {options.length === 0 ? (
-              <span className="jp-ms-empty">No options configured</span>
-            ) : (
-              options.map((opt) => {
-                const checked = value.includes(opt);
-                return (
-                  <label key={opt} className={checked ? "jp-ms-opt is-checked" : "jp-ms-opt"}>
-                    <input type="checkbox" checked={checked} onChange={() => toggle(opt)} />
-                    <span>{opt}</span>
-                  </label>
-                );
-              })
-            )}
-          </span>
-        </span>
-      )}
-    </span>
+      />
+    </>
   );
 }
 
 const TEXT_CLS = "wpcf7-form-control wpcf7-text";
-const SELECT_CLS = "wpcf7-form-control wpcf7-select";
+const SELECT_CLS = "wpcf7-form-control";
 
 type CustomFormFieldsProps = {
   fields: FormFieldConfig[];
@@ -330,24 +246,17 @@ export function CustomFormFields({ fields, values, onChange, errors }: CustomFor
 
           return (
             <Field key={field.key} label={field.label} name={name} error={err}>
-              <select
-                {...controlProps(
-                  name,
-                  field.label,
-                  errors,
-                  `${SELECT_CLS}${strVal ? " wpcf7-select-selected" : ""}`,
-                  field.required,
-                )}
+              <Select
                 value={strVal}
-                onChange={(e) => onChange(field.key, e.target.value)}
-              >
-                <option value="">{field.placeholder || `Select ${field.label}`}</option>
-                {opts.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
+                options={opts.map((o) => ({ value: o, label: o }))}
+                onChange={(next) => onChange(field.key, next)}
+                placeholder={field.placeholder || `Select ${field.label}`}
+                anchor=".field"
+                className={err ? `${SELECT_CLS} wpcf7-not-valid` : SELECT_CLS}
+                aria-label={field.label}
+                aria-required={field.required || undefined}
+                aria-invalid={Boolean(err)}
+              />
             </Field>
           );
         }

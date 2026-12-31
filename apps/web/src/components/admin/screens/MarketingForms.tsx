@@ -11,6 +11,7 @@ import {
 } from "@jp/schemas";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Select, type SelectOption } from "@/components/ui/Select";
 import { cx } from "@/lib/cx";
 import { api, errorMessage, useApi } from "../api";
 import {
@@ -21,6 +22,7 @@ import {
   findPreset,
 } from "../devicePresets";
 import type { FormPreviewMessage, FormPreviewPart } from "../FormPreviewFrame";
+import { useSession } from "../session";
 import {
   Badge,
   Button,
@@ -45,6 +47,14 @@ const FIELD_TYPE_LABELS: Record<FormFieldType, string> = {
   textarea: "Paragraph",
   select: "Dropdown",
 };
+
+const FIELD_TYPE_OPTIONS: SelectOption<FormFieldType>[] = [
+  { value: "text", label: "Text" },
+  { value: "email", label: "Email" },
+  { value: "tel", label: "Phone" },
+  { value: "textarea", label: "Paragraph / Textarea" },
+  { value: "select", label: "Dropdown Menu" },
+];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -172,6 +182,8 @@ function cloneConfig(cfg: FormConfig): FormConfig {
  */
 export function MarketingForms() {
   const toast = useToast();
+  // Only an admin decides who receives the emails; the API checks this too.
+  const canRoute = useSession().user.role === "admin";
   const { data, error, reload } = useApi<MarketingFormsDirectoryResponse>("/admin/marketing/forms");
 
   const [selectedCategory, setSelectedCategory] = useState<FormCategory | "all">("all");
@@ -885,26 +897,27 @@ export function MarketingForms() {
               ↻
             </button>
 
-            <select
+            <Select
               className="adm-livepv__zoom-select"
               aria-label="Preview zoom"
+              wide
               value={zoomMode === "auto" ? "auto" : String(manualZoom)}
-              onChange={(e) => {
-                if (e.target.value === "auto") {
+              options={[
+                { value: "auto", label: `Fit (${Math.round(autoScale * 100)}%)` },
+                ...ZOOM_PRESETS.map((z) => ({
+                  value: String(z),
+                  label: `${Math.round(z * 100)}%`,
+                })),
+              ]}
+              onChange={(next) => {
+                if (next === "auto") {
                   setZoomMode("auto");
                 } else {
                   setZoomMode("manual");
-                  setManualZoom(Number(e.target.value));
+                  setManualZoom(Number(next));
                 }
               }}
-            >
-              <option value="auto">Fit ({Math.round(autoScale * 100)}%)</option>
-              {ZOOM_PRESETS.map((z) => (
-                <option key={z} value={String(z)}>
-                  {Math.round(z * 100)}%
-                </option>
-              ))}
-            </select>
+            />
 
             <button
               type="button"
@@ -1155,20 +1168,14 @@ export function MarketingForms() {
 
                             <label className="adm-navfield">
                               <span>Field Type</span>
-                              <select
+                              <Select
                                 className="adm-input"
+                                aria-label="Field Type"
                                 value={field.type}
+                                options={FIELD_TYPE_OPTIONS}
                                 disabled={Boolean(field.builtIn)}
-                                onChange={(e) =>
-                                  updateField(index, { type: e.target.value as FormFieldType })
-                                }
-                              >
-                                <option value="text">Text</option>
-                                <option value="email">Email</option>
-                                <option value="tel">Phone</option>
-                                <option value="textarea">Paragraph / Textarea</option>
-                                <option value="select">Dropdown Menu</option>
-                              </select>
+                                onChange={(type) => updateField(index, { type })}
+                              />
                             </label>
 
                             <label className="adm-navfield">
@@ -1336,7 +1343,9 @@ export function MarketingForms() {
                     </Badge>
                   </div>
                   <p className="adm-fstudio__carddesc">
-                    Choose which email address(es) receive alerts when this form is submitted.
+                    {canRoute
+                      ? "Choose which email address(es) receive alerts when this form is submitted."
+                      : "These addresses receive alerts when this form is submitted. Only an admin can change them."}
                   </p>
 
                   {activeConfig.recipientEmails.length > 0 ? (
@@ -1344,13 +1353,15 @@ export function MarketingForms() {
                       {activeConfig.recipientEmails.map((addr) => (
                         <span key={addr} className="adm-fedit__chip">
                           <span>{addr}</span>
-                          <button
-                            type="button"
-                            aria-label={`Remove ${addr}`}
-                            onClick={() => removeRecipientEmail(addr)}
-                          >
-                            ×
-                          </button>
+                          {canRoute && (
+                            <button
+                              type="button"
+                              aria-label={`Remove ${addr}`}
+                              onClick={() => removeRecipientEmail(addr)}
+                            >
+                              ×
+                            </button>
+                          )}
                         </span>
                       ))}
                     </div>
@@ -1372,27 +1383,29 @@ export function MarketingForms() {
                     </div>
                   )}
 
-                  <div className="adm-fedit__emailrow">
-                    <input
-                      type="email"
-                      className="adm-input"
-                      placeholder="sales@jamipartners.com"
-                      value={newEmailInput}
-                      onChange={(e) => {
-                        setNewEmailInput(e.target.value);
-                        if (emailError) setEmailError(null);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          addRecipientEmail();
-                        }
-                      }}
-                    />
-                    <Button size="sm" onClick={addRecipientEmail}>
-                      + Add
-                    </Button>
-                  </div>
+                  {canRoute && (
+                    <div className="adm-fedit__emailrow">
+                      <input
+                        type="email"
+                        className="adm-input"
+                        placeholder="sales@jamipartners.com"
+                        value={newEmailInput}
+                        onChange={(e) => {
+                          setNewEmailInput(e.target.value);
+                          if (emailError) setEmailError(null);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            addRecipientEmail();
+                          }
+                        }}
+                      />
+                      <Button size="sm" onClick={addRecipientEmail}>
+                        + Add
+                      </Button>
+                    </div>
+                  )}
                   {emailError && <small className="adm-error">{emailError}</small>}
 
                   {!data.mailStatus.configured && data.mailStatus.missing.length > 0 && (

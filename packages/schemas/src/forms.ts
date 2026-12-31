@@ -442,7 +442,7 @@ export function getDefaultFormConfig(formId: string): FormConfig {
         },
         {
           key: "expertise",
-          label: "Area Of Expertise",
+          label: "Area of Expertise",
           type: "select",
           placeholder: "Select your expertise",
           required: true,
@@ -454,7 +454,7 @@ export function getDefaultFormConfig(formId: string): FormConfig {
           key: "lastRole",
           label: "Last Role",
           type: "select",
-          placeholder: "Select your Last Roles",
+          placeholder: "Select your last role",
           required: true,
           builtIn: true,
           options: [...DEFAULT_CAREER_ROLE_OPTIONS],
@@ -462,7 +462,7 @@ export function getDefaultFormConfig(formId: string): FormConfig {
         },
         {
           key: "experience",
-          label: "Years Of Experience",
+          label: "Years of Experience",
           type: "text",
           placeholder: "Enter your years of experience",
           required: true,
@@ -523,7 +523,7 @@ export function getDefaultFormConfig(formId: string): FormConfig {
     heading: isContactPage
       ? "Get in Touch"
       : isMainCta
-        ? "Partner With Us For\nYour Next Big Move"
+        ? "Partner with Us for\nYour Next Big Move"
         : "No Challenge Is Too Complex, No Vision Too Ambitious.",
     ...(isContactPage
       ? {
@@ -572,7 +572,7 @@ export function getDefaultFormConfig(formId: string): FormConfig {
       },
       {
         key: "message",
-        label: "Tell Us About The Project (Optional)",
+        label: "Tell Us About the Project (Optional)",
         type: "textarea",
         placeholder: "Briefly describe your project with us..",
         required: false,

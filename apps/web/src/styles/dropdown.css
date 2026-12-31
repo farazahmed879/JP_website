@@ -11,6 +11,10 @@
   text-align: left;
   cursor: pointer;
 }
+.jp-dropdown:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 .jp-dropdown .jp-dropdown__text {
   min-width: 0;
   overflow: hidden;

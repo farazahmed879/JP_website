@@ -25,8 +25,10 @@ export type SelectOption<T extends string = string> = {
 };
 
 type SelectProps<T extends string> = {
-  value: string;
+  /** A list of values lets the user choose several: the list then stays open while choosing. */
+  value: string | readonly string[];
   options: readonly SelectOption<T>[];
+  /** The option pressed; with several values, to be added or taken away. */
   onChange: (value: T) => void;
   /** Shown while no option has the value. */
   placeholder?: string;
@@ -38,6 +40,7 @@ type SelectProps<T extends string> = {
   anchor?: string;
   /** Let the list be wider than the field, for options longer than it. */
   wide?: boolean;
+  disabled?: boolean;
   buttonRef?: Ref<HTMLButtonElement>;
   "aria-label"?: string;
   "aria-required"?: boolean;
@@ -60,6 +63,7 @@ export function Select<T extends string>({
   listClassName,
   anchor,
   wide = false,
+  disabled,
   buttonRef,
   ...aria
 }: SelectProps<T>) {
@@ -69,7 +73,14 @@ export function Select<T extends string>({
   const root = useRef<HTMLSpanElement>(null);
   const list = useRef<HTMLSpanElement>(null);
   const typed = useRef({ text: "", at: 0 });
-  const chosen = options.findIndex((o) => o.value === value);
+  const several = typeof value !== "string";
+  const isChosen = (o: SelectOption<T>) => (several ? value.includes(o.value) : o.value === value);
+  const chosen = options.findIndex(isChosen);
+  const labels = options.filter(isChosen).map((o) => o.label);
+  const text =
+    labels.length > 2
+      ? `${labels.slice(0, 2).join(", ")} +${labels.length - 2} more`
+      : labels.join(", ");
   const button = () => root.current?.querySelector<HTMLElement>("[role=combobox]");
 
   const scrollTo = (index: number) => {
@@ -134,8 +145,12 @@ export function Select<T extends string>({
   };
   const choose = (index: number) => {
     const option = options[index];
-    setOpen(false);
     button()?.focus({ preventScroll: true });
+    if (several) {
+      if (option) onChange(option.value);
+      return;
+    }
+    setOpen(false);
     if (option && option.value !== value) onChange(option.value);
   };
   /** Typing jumps to the next option starting with those letters. */
@@ -182,6 +197,7 @@ export function Select<T extends string>({
         id={id}
         type="button"
         role="combobox"
+        disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
@@ -192,7 +208,7 @@ export function Select<T extends string>({
         onKeyDown={onKeyDown}
         onBlur={() => setOpen(false)}
       >
-        <span className="jp-dropdown__text">{options[chosen]?.label ?? placeholder}</span>
+        <span className="jp-dropdown__text">{chosen >= 0 ? text : placeholder}</span>
       </button>
       {open && (
         <span
@@ -200,6 +216,7 @@ export function Select<T extends string>({
           id={listId}
           role="listbox"
           aria-label={aria["aria-label"] ?? "Options"}
+          aria-multiselectable={several || undefined}
           className={cx("jp-dropdown__list", listClassName)}
           popover="manual"
           onMouseDown={(e) => e.preventDefault()} // the button keeps the focus
@@ -215,7 +232,7 @@ export function Select<T extends string>({
               <span
                 id={`${listId}-${i}`}
                 role="option"
-                aria-selected={i === chosen}
+                aria-selected={isChosen(o)}
                 className={cx("jp-dropdown__option", i === active && "is-active")}
                 onPointerMove={() => i !== active && setActive(i)}
                 onClick={() => choose(i)}

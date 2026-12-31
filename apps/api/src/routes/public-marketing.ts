@@ -37,13 +37,14 @@ publicMarketingRouter.get("/forms", async (_req, res) => {
       const defaults = getDefaultFormConfig(placement.id);
       forms[placement.id] = {
         formId: placement.id,
-        heading: saved.heading ?? defaults.heading,
-        ...(typeof saved.subheading === "string"
+        // Texts left at their default are not sent, so the page builder's own texts stay in use.
+        ...(saved.heading && saved.heading !== defaults.heading ? { heading: saved.heading } : {}),
+        ...(saved.subheading && saved.subheading !== defaults.subheading
           ? { subheading: saved.subheading }
-          : defaults.subheading !== undefined
-            ? { subheading: defaults.subheading }
-            : {}),
-        submitLabel: saved.submitLabel ?? defaults.submitLabel,
+          : {}),
+        ...(saved.submitLabel && saved.submitLabel !== defaults.submitLabel
+          ? { submitLabel: saved.submitLabel }
+          : {}),
         fields: (saved.fields ?? []).map((f) => ({
           key: f.key,
           label: f.label,
