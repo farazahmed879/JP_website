@@ -10298,30 +10298,15 @@ fieldset.adm-lock:disabled {
   flex: none;
 }
 
-.adm-fedit__fmeta {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  min-width: 0;
-}
-
 .adm-fedit__fname {
-  max-width: 100%;
+  flex: 1;
+  min-width: 0;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.adm-fedit__badges {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
 }
 
 .adm-fedit__chev {

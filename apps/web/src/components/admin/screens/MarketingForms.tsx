@@ -41,14 +41,6 @@ type RightTab = "fields" | "delivery";
 const DEVICE_ORDER: readonly DeviceClass[] = ["desktop", "tablet", "mobile"];
 const ZOOM_PRESETS = [0.25, 0.5, 0.75, 0.9, 1, 1.25] as const;
 
-const FIELD_TYPE_LABELS: Record<FormFieldType, string> = {
-  text: "Text",
-  email: "Email",
-  tel: "Phone",
-  textarea: "Paragraph",
-  select: "Dropdown",
-};
-
 const FIELD_TYPE_OPTIONS: SelectOption<FormFieldType>[] = [
   { value: "text", label: "Text" },
   { value: "email", label: "Email" },
@@ -1147,13 +1139,6 @@ export function MarketingForms() {
                   {activeConfig.fields.map((field, index) => {
                     const locked = isCoreLockedField(activeForm, field);
                     const isOpen = expandedKey === field.key;
-                    const typeSummary =
-                      field.type === "select"
-                        ? field.multiple
-                          ? `Multi (${field.options?.length ?? 0})`
-                          : `Single (${field.options?.length ?? 0})`
-                        : FIELD_TYPE_LABELS[field.type];
-
                     return (
                       <div key={field.key} className={cx("adm-fedit__field", isOpen && "is-open")}>
                         <div className="adm-fedit__fieldhead">
@@ -1169,17 +1154,7 @@ export function MarketingForms() {
                             <span className="adm-fedit__idx">
                               {String(index + 1).padStart(2, "0")}
                             </span>
-                            <span className="adm-fedit__fmeta">
-                              <span className="adm-fedit__fname">
-                                {field.label || "(Untitled)"}
-                              </span>
-                              <span className="adm-fedit__badges">
-                                <Badge tone={field.type === "select" ? "blue" : "neutral"}>
-                                  {typeSummary}
-                                </Badge>
-                                {field.required && <Badge tone="amber">Req</Badge>}
-                              </span>
-                            </span>
+                            <span className="adm-fedit__fname">{field.label || "(Untitled)"}</span>
                             <span className="adm-fedit__chev" aria-hidden="true">
                               {isOpen ? "▾" : "▸"}
                             </span>
