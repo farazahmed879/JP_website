@@ -4186,3 +4186,38 @@ h2 * {
     max-width: max(100%, 560px);
   }
 }
+
+/* Biometric Suite challenge cards: the theme pulls the right column up (-60px and -45px), so the
+   two cards there touched when the upper one grew taller on narrower screens. Its margin now makes
+   up for that: 40px between them, as on wide screens, whatever its height. */
+@media (min-width: 1024.02px) {
+  .challangeSec .col-sm-6:nth-child(3) .chalangeGrayBox {
+    margin-bottom: 85px;
+  }
+  .challangeSec .col-sm-6:nth-child(5) .chalangeGrayBox {
+    margin-top: -45px;
+  }
+  /* The text keeps the width it has at 1440px (513px) instead of the theme's fixed free space. */
+  .challangeSec .col-sm-6:nth-child(2) .chalangeGrayBox p,
+  .challangeSec .col-sm-6:nth-child(3) .chalangeGrayBox p {
+    padding-right: clamp(15px, 100% - 513px, 105px);
+  }
+}
+
+/* PMS "Core Capabilities": heading and text in two even lines each. The theme's column (two thirds
+   of the page) was a little too narrow on laptops and left one word on a third line. */
+@media (min-width: 1024.02px) {
+  .coreBenefitSec .row.justify-content-center > .col-8 {
+    flex-basis: 100%;
+    max-width: 100%;
+  }
+  .coreBenefitSec .coreInfo h2 {
+    max-width: 960px;
+    margin-inline: auto;
+    text-wrap: balance;
+  }
+  .coreBenefitSec .coreInfo p {
+    max-width: 800px;
+    text-wrap: balance;
+  }
+}
