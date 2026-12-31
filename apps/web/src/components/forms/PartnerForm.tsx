@@ -11,6 +11,7 @@ import {
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { usePopups } from "@/components/site/Popups";
+import { Lines } from "@/components/ui/Lines";
 import { SubmitButton } from "./SubmitButton";
 import { Cf7Form, Field, controlProps, useCf7Form } from "./useCf7Form";
 import { CustomFormFields, useFormConfig, validateCustomFields } from "./useFormConfig";
@@ -77,8 +78,10 @@ export function PartnerForm({ overrideConfig }: { overrideConfig?: PublicFormCon
   return (
     <Cf7Form form={form}>
       <div className="row">
-        <div className="col-sm-8">
-          <h4>Partnerships Strengthening Our Offerings</h4>
+        <div className="col-sm-8" data-fpv-part="heading">
+          <h4>
+            <Lines text={config.heading || "Partnerships Strengthening Our Offerings"} />
+          </h4>
         </div>
         <div className="col-sm-6">
           <Field label={fullNameLabel} name="fullName" error={errors.fullName}>

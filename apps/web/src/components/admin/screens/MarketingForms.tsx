@@ -20,7 +20,7 @@ import {
   type DeviceClass,
   findPreset,
 } from "../devicePresets";
-import type { FormPreviewMessage } from "../FormPreviewFrame";
+import type { FormPreviewMessage, FormPreviewPart } from "../FormPreviewFrame";
 import {
   Badge,
   Button,
@@ -154,6 +154,8 @@ function cloneConfig(cfg: FormConfig): FormConfig {
   return {
     formId: cfg.formId,
     recipientEmails: [...cfg.recipientEmails],
+    heading: cfg.heading ?? "",
+    ...(cfg.subheading !== undefined ? { subheading: cfg.subheading } : {}),
     submitLabel: cfg.submitLabel ?? "",
     fields: cfg.fields.map((f) => ({
       ...f,
@@ -180,11 +182,16 @@ export function MarketingForms() {
   const [draft, setDraft] = useState<FormConfig | null>(null);
   const [rightTab, setRightTab] = useState<RightTab>("fields");
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const [selectedPart, setSelectedPart] = useState<FormPreviewPart | null>(null);
   const [newEmailInput, setNewEmailInput] = useState("");
   const [emailError, setEmailError] = useState<string | null>(null);
   const [optionInputs, setOptionInputs] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
+
+  const headingInputRef = useRef<HTMLTextAreaElement>(null);
+  const subheadingInputRef = useRef<HTMLTextAreaElement>(null);
+  const submitInputRef = useRef<HTMLInputElement>(null);
 
   // Center responsive canvas state (mirrors NavigationStudio / Page Editor)
   const [device, setDevice] = useState<DeviceClass>("desktop");
@@ -259,25 +266,46 @@ export function MarketingForms() {
     return () => window.removeEventListener("mousedown", onDown);
   }, [menuOpen]);
 
-  // Listen to iframe ready, dynamic height, and click-to-select field messages
+  // Listen to iframe ready, dynamic height, and click-to-select field/part messages
   useEffect(() => {
     const onMsg = (e: MessageEvent<unknown>) => {
       if (e.origin !== window.location.origin) return;
-      const msg = e.data as { type?: string; height?: number; key?: string } | null;
+      const msg = e.data as {
+        type?: string;
+        height?: number;
+        key?: string;
+        part?: FormPreviewPart;
+      } | null;
       if (msg?.type === "jp-form-preview:ready") setFrameReady(true);
       if (msg?.type === "jp-form-preview:height" && typeof msg.height === "number") {
         setMeasuredHeight(Math.max(480, Math.min(2400, Math.ceil(msg.height))));
       }
       if (msg?.type === "jp-form-preview:select-field" && typeof msg.key === "string") {
         setRightTab("fields");
+        setSelectedPart(null);
         setExpandedKey(msg.key);
+      }
+      if (msg?.type === "jp-form-preview:select-part" && msg.part) {
+        setRightTab("fields");
+        setExpandedKey(null);
+        setSelectedPart(msg.part);
+        window.setTimeout(() => {
+          const target =
+            msg.part === "heading"
+              ? headingInputRef.current
+              : msg.part === "subheading"
+                ? subheadingInputRef.current
+                : submitInputRef.current;
+          target?.scrollIntoView({ behavior: "smooth", block: "center" });
+          target?.focus();
+        }, 40);
       }
     };
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
   }, []);
 
-  // Push live active form config + selected field into the preview iframe immediately
+  // Push live active form config + selected field/part into the preview iframe immediately
   useEffect(() => {
     if (!frameReady || !activeForm || !activeConfig) return;
     const win = iframeRef.current?.contentWindow;
@@ -288,9 +316,10 @@ export function MarketingForms() {
       formId: activeForm.id,
       config: publicConfig as PublicFormConfig,
       selectedFieldKey: rightTab === "fields" ? expandedKey : null,
+      selectedPart: rightTab === "fields" ? selectedPart : null,
     };
     win.postMessage(msg, window.location.origin);
-  }, [frameReady, activeForm, activeConfig, expandedKey, rightTab]);
+  }, [frameReady, activeForm, activeConfig, expandedKey, selectedPart, rightTab]);
 
   const activePreset = findPreset(device, presetIds[device]);
   const isRotated = device !== "desktop" && rotatedByDevice[device];
@@ -324,6 +353,7 @@ export function MarketingForms() {
     setSelectedFormId(item.id);
     setDraft(null);
     setExpandedKey(null);
+    setSelectedPart(null);
     setNewEmailInput("");
     setEmailError(null);
     setOptionInputs({});
@@ -524,6 +554,10 @@ export function MarketingForms() {
     const payload: FormConfig = {
       formId: activeForm.id,
       recipientEmails: activeConfig.recipientEmails,
+      heading: activeConfig.heading?.trim() || undefined,
+      ...(activeConfig.subheading !== undefined
+        ? { subheading: activeConfig.subheading.trim() }
+        : {}),
       submitLabel: activeConfig.submitLabel?.trim() || undefined,
       fields: activeConfig.fields.map((f) => ({
         ...f,
@@ -946,6 +980,67 @@ export function MarketingForms() {
           <div className="adm-fstudio__rightscroll">
             {rightTab === "fields" ? (
               <div className="adm-fstudio__rbody">
+                {/* Top Heading, Intro Copy & Submit Button */}
+                <div className="adm-fstudio__card">
+                  <span className="adm-fstudio__rlabel">Top Heading &amp; Button</span>
+                  <label className="adm-navfield">
+                    <span>Top Heading</span>
+                    <textarea
+                      ref={headingInputRef}
+                      className="adm-input"
+                      rows={2}
+                      maxLength={240}
+                      value={activeConfig.heading ?? ""}
+                      placeholder="Enter form heading…"
+                      onFocus={() => {
+                        setExpandedKey(null);
+                        setSelectedPart("heading");
+                      }}
+                      onChange={(e) =>
+                        mutateDraft((curr) => ({ ...curr, heading: e.target.value }))
+                      }
+                    />
+                  </label>
+                  {activeConfig.subheading !== undefined && (
+                    <label className="adm-navfield">
+                      <span>Subtitle / Intro Text</span>
+                      <textarea
+                        ref={subheadingInputRef}
+                        className="adm-input"
+                        rows={2}
+                        maxLength={500}
+                        value={activeConfig.subheading}
+                        placeholder="Enter intro text…"
+                        onFocus={() => {
+                          setExpandedKey(null);
+                          setSelectedPart("subheading");
+                        }}
+                        onChange={(e) =>
+                          mutateDraft((curr) => ({ ...curr, subheading: e.target.value }))
+                        }
+                      />
+                    </label>
+                  )}
+                  <label className="adm-navfield">
+                    <span>Submit Button Text</span>
+                    <input
+                      ref={submitInputRef}
+                      type="text"
+                      className="adm-input"
+                      maxLength={80}
+                      value={activeConfig.submitLabel ?? ""}
+                      placeholder="Send Request"
+                      onFocus={() => {
+                        setExpandedKey(null);
+                        setSelectedPart("submit");
+                      }}
+                      onChange={(e) =>
+                        mutateDraft((curr) => ({ ...curr, submitLabel: e.target.value }))
+                      }
+                    />
+                  </label>
+                </div>
+
                 <div className="adm-fstudio__addbox">
                   <span className="adm-fstudio__rlabel">Add New Field</span>
                   <div className="adm-fstudio__addgrid">
@@ -986,7 +1081,10 @@ export function MarketingForms() {
                           <button
                             type="button"
                             className="adm-fedit__fieldtoggle"
-                            onClick={() => setExpandedKey(isOpen ? null : field.key)}
+                            onClick={() => {
+                              setSelectedPart(null);
+                              setExpandedKey(isOpen ? null : field.key);
+                            }}
                             aria-expanded={isOpen}
                           >
                             <span className="adm-fedit__idx">

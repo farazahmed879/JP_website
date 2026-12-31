@@ -6,12 +6,16 @@ import { CareerForm } from "@/components/forms/CareerForm";
 import { ContactForm } from "@/components/forms/ContactForm";
 import { PartnerForm } from "@/components/forms/PartnerForm";
 import { PopupProvider } from "@/components/site/Popups";
+import { Lines } from "@/components/ui/Lines";
+
+export type FormPreviewPart = "heading" | "subheading" | "submit";
 
 export type FormPreviewMessage = {
   type: "jp-form-preview:update";
   formId: string;
   config: PublicFormConfig;
   selectedFieldKey?: string | null;
+  selectedPart?: FormPreviewPart | null;
 };
 
 type FormVisualKind = "main-cta" | "contact-page" | "popup-contact" | "partner" | "careers";
@@ -31,14 +35,16 @@ function toPublicDefault(formId: string): PublicFormConfig {
 }
 
 /**
- * Isolated live canvas inside `/admin/live-preview/form`: renders the actual website form using
- * real site CSS, updates live as the admin edits fields/dropdowns, and supports click-to-select
- * between the preview and the right-hand properties inspector.
+ * Isolated live canvas inside `/admin/live-preview/form`: renders the exact actual website form
+ * using real site CSS + exact legacy popup IDs (`#generalForm`, `#partnerForm`, `#JoinOurTeamForm`),
+ * updates live on every edit, and supports clicking Top Heading, Fields, or Submit Button to jump
+ * straight to their controls in the right Properties panel.
  */
 export function FormPreviewFrame({ initialFormId }: { initialFormId: string }) {
   const [formId, setFormId] = useState(initialFormId);
   const [config, setConfig] = useState<PublicFormConfig>(() => toPublicDefault(initialFormId));
   const [selectedFieldKey, setSelectedFieldKey] = useState<string | null>(null);
+  const [selectedPart, setSelectedPart] = useState<FormPreviewPart | null>(null);
   const [submitNote, setSubmitNote] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -50,19 +56,38 @@ export function FormPreviewFrame({ initialFormId }: { initialFormId: string }) {
       if (typeof msg.formId === "string" && msg.formId) setFormId(msg.formId);
       if (msg.config) setConfig(msg.config);
       if (msg.selectedFieldKey !== undefined) setSelectedFieldKey(msg.selectedFieldKey);
+      if (msg.selectedPart !== undefined) setSelectedPart(msg.selectedPart);
     };
     window.addEventListener("message", onMessage);
     window.parent.postMessage({ type: "jp-form-preview:ready" }, window.location.origin);
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  // Sync visual selection ring onto the active field in the rendered DOM
+  // Sync green visual highlight ring onto the active field, heading, subheading, or submit button
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
     for (const el of root.querySelectorAll(".jp-fpv-selected")) {
       el.classList.remove("jp-fpv-selected");
     }
+
+    if (selectedPart === "heading") {
+      root
+        .querySelector<HTMLElement>('[data-fpv-part="heading"]')
+        ?.classList.add("jp-fpv-selected");
+      return;
+    }
+    if (selectedPart === "subheading") {
+      root
+        .querySelector<HTMLElement>('[data-fpv-part="subheading"]')
+        ?.classList.add("jp-fpv-selected");
+      return;
+    }
+    if (selectedPart === "submit") {
+      root.querySelector<HTMLElement>(".submit")?.classList.add("jp-fpv-selected");
+      return;
+    }
+
     if (!selectedFieldKey) return;
     const match =
       root.querySelector<HTMLElement>(
@@ -75,14 +100,14 @@ export function FormPreviewFrame({ initialFormId }: { initialFormId: string }) {
     if (fieldWrap) {
       fieldWrap.classList.add("jp-fpv-selected");
     }
-  }, [selectedFieldKey, config, formId]);
+  }, [selectedFieldKey, selectedPart, config, formId]);
 
-  // Measure height so parent iframe expands smoothly as custom fields are added
+  // Measure real rendered height so parent iframe grows seamlessly
   useEffect(() => {
     const report = () => {
       const root = rootRef.current;
       if (!root) return;
-      const h = Math.max(520, Math.ceil(root.scrollHeight));
+      const h = Math.max(540, Math.ceil(root.scrollHeight));
       window.parent.postMessage(
         { type: "jp-form-preview:height", height: h },
         window.location.origin,
@@ -98,10 +123,29 @@ export function FormPreviewFrame({ initialFormId }: { initialFormId: string }) {
     };
   }, [formId, config]);
 
-  // Click any field in the live form to jump to its properties in the right inspector
+  // Click Top Heading, Subheading, Submit Button, or any Field to jump to its right-panel control
   const handleClickCapture = (e: MouseEvent<HTMLDivElement>) => {
     const target = e.target as Element | null;
     if (target?.closest("a")) e.preventDefault();
+
+    const partEl = target?.closest<HTMLElement>("[data-fpv-part]");
+    const part = partEl?.dataset.fpvPart;
+    if (part === "heading" || part === "subheading") {
+      window.parent.postMessage(
+        { type: "jp-form-preview:select-part", part },
+        window.location.origin,
+      );
+      return;
+    }
+
+    if (target?.closest(".submit")) {
+      window.parent.postMessage(
+        { type: "jp-form-preview:select-part", part: "submit" },
+        window.location.origin,
+      );
+      return;
+    }
+
     const fieldEl = target?.closest<HTMLElement>(".field");
     const wrap = fieldEl?.querySelector<HTMLElement>(".wpcf7-form-control-wrap[data-name]");
     const rawName = wrap?.dataset.name;
@@ -120,12 +164,19 @@ export function FormPreviewFrame({ initialFormId }: { initialFormId: string }) {
   const handleSubmitCapture = (e: FormEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
+    window.parent.postMessage(
+      { type: "jp-form-preview:select-part", part: "submit" },
+      window.location.origin,
+    );
     setSubmitNote(true);
     window.setTimeout(() => setSubmitNote(false), 2600);
   };
 
   const kind = getVisualKind(formId);
   const placement = WEBSITE_FORMS_REGISTRY.find((f) => f.id === formId);
+  const defaults = getDefaultFormConfig(formId);
+  const headingText = config.heading ?? defaults.heading ?? "";
+  const subheadingText = config.subheading ?? defaults.subheading ?? "";
 
   return (
     <PopupProvider>
@@ -137,7 +188,7 @@ export function FormPreviewFrame({ initialFormId }: { initialFormId: string }) {
       >
         {submitNote && (
           <div className="jp-fpv-toast" role="status">
-            Preview mode — form submission is disabled here. Test inputs and dropdowns freely.
+            Preview mode — form submission is disabled here. Edit button text on the right panel.
           </div>
         )}
 
@@ -147,15 +198,10 @@ export function FormPreviewFrame({ initialFormId }: { initialFormId: string }) {
               <div className="jp-contact-grid">
                 <div className="buildTogetherInfo jp-contact-info">
                   <div className="jp-contact-copy">
-                    <h3>
-                      Partner With Us For
-                      <br />
-                      Your Next Big Move
+                    <h3 data-fpv-part="heading">
+                      <Lines text={headingText} />
                     </h3>
-                    <p>
-                      We believe in turning ideas into reality and we&rsquo;re ready to join your
-                      journey. Reach out to us and let&rsquo;s start discussing your project.
-                    </p>
+                    <p data-fpv-part="subheading">{subheadingText}</p>
                   </div>
                   <div className="jp-contact-insignia">
                     {/* eslint-disable-next-line @next/next/no-img-element -- static brand emblem */}
@@ -166,7 +212,7 @@ export function FormPreviewFrame({ initialFormId }: { initialFormId: string }) {
                   <ContactForm
                     key={formId}
                     layout="block"
-                    submitLabel={config.submitLabel || "Send Request"}
+                    submitLabel={config.submitLabel || defaults.submitLabel || "Send Request"}
                     overrideConfig={config}
                   />
                 </div>
@@ -181,11 +227,10 @@ export function FormPreviewFrame({ initialFormId }: { initialFormId: string }) {
               <div className="row">
                 <div className="col-sm-5">
                   <div className="formInfo">
-                    <h2>Get in Touch</h2>
-                    <p>
-                      Share your project goals, technical challenges, or partnership enquiries and
-                      our team will respond promptly.
-                    </p>
+                    <h2 data-fpv-part="heading">
+                      <Lines text={headingText} />
+                    </h2>
+                    <p data-fpv-part="subheading">{subheadingText}</p>
                     <h5>Headquarters</h5>
                     <h6>
                       {/* eslint-disable-next-line @next/next/no-img-element -- tiny icon */}
@@ -200,7 +245,7 @@ export function FormPreviewFrame({ initialFormId }: { initialFormId: string }) {
                     <ContactForm
                       key={formId}
                       layout="page"
-                      submitLabel={config.submitLabel || "Send Message"}
+                      submitLabel={config.submitLabel || defaults.submitLabel || "Send Message"}
                       overrideConfig={config}
                     />
                   </div>
@@ -212,16 +257,22 @@ export function FormPreviewFrame({ initialFormId }: { initialFormId: string }) {
 
         {kind === "popup-contact" && (
           <div className="jp-fpv-popup-stage">
-            <div className="generalPopupForm active jp-fpv-popup" aria-label={placement?.formName}>
+            <div
+              id="generalForm"
+              className="generalPopupForm active jp-fpv-popup"
+              aria-label={placement?.formName}
+            >
               <div className="row">
-                <div className="col-sm-6">
-                  <h4>No Challenge Is Too Complex, No Vision Too Ambitious.</h4>
+                <div className="col-sm-6" data-fpv-part="heading">
+                  <h4>
+                    <Lines text={headingText} />
+                  </h4>
                 </div>
                 <div className="col-sm-6" />
                 <ContactForm
                   key={formId}
                   layout="popup"
-                  submitLabel={config.submitLabel || "Let's collaborate"}
+                  submitLabel={config.submitLabel || defaults.submitLabel || "Let's collaborate"}
                   overrideConfig={config}
                 />
               </div>
@@ -231,7 +282,11 @@ export function FormPreviewFrame({ initialFormId }: { initialFormId: string }) {
 
         {kind === "partner" && (
           <div className="jp-fpv-popup-stage">
-            <div className="generalPopupForm active jp-fpv-popup" aria-label={placement?.formName}>
+            <div
+              id="partnerForm"
+              className="generalPopupForm active jp-fpv-popup"
+              aria-label={placement?.formName}
+            >
               <PartnerForm key={formId} overrideConfig={config} />
             </div>
           </div>
@@ -239,12 +294,15 @@ export function FormPreviewFrame({ initialFormId }: { initialFormId: string }) {
 
         {kind === "careers" && (
           <div className="jp-fpv-popup-stage">
-            <div className="generalPopupForm active jp-fpv-popup" aria-label={placement?.formName}>
+            <div
+              id="JoinOurTeamForm"
+              className="generalPopupForm active jp-fpv-popup"
+              aria-label={placement?.formName}
+            >
               <div className="row">
-                <div className="col-sm-8">
+                <div className="col-sm-8" data-fpv-part="heading">
                   <h4>
-                    We Are Excited That You <br />
-                    Want to Join Our Team
+                    <Lines text={headingText} />
                   </h4>
                 </div>
               </div>

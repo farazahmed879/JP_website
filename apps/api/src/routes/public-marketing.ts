@@ -34,9 +34,16 @@ publicMarketingRouter.get("/forms", async (_req, res) => {
   for (const placement of WEBSITE_FORMS_REGISTRY) {
     const saved = byId.get(placement.id);
     if (saved) {
+      const defaults = getDefaultFormConfig(placement.id);
       forms[placement.id] = {
         formId: placement.id,
-        submitLabel: saved.submitLabel ?? getDefaultFormConfig(placement.id).submitLabel,
+        heading: saved.heading ?? defaults.heading,
+        ...(typeof saved.subheading === "string"
+          ? { subheading: saved.subheading }
+          : defaults.subheading !== undefined
+            ? { subheading: defaults.subheading }
+            : {}),
+        submitLabel: saved.submitLabel ?? defaults.submitLabel,
         fields: (saved.fields ?? []).map((f) => ({
           key: f.key,
           label: f.label,

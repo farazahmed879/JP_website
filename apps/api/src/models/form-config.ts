@@ -23,6 +23,8 @@ const formConfigModelSchema = new Schema(
   {
     formId: { type: String, required: true, unique: true, trim: true },
     recipientEmails: { type: [String], default: [] },
+    heading: String,
+    subheading: String,
     submitLabel: String,
     fields: { type: [formFieldSchema], required: true },
     updatedBy: { type: Schema.Types.ObjectId, ref: "User" },

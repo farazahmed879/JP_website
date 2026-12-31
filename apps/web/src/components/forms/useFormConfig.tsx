@@ -3,11 +3,15 @@
 import {
   REQUIRED_MESSAGE,
   getDefaultFormConfig,
+  resolveFormIdByName,
+  resolveMainCtaFormName,
   type CustomFieldValues,
   type FormFieldConfig,
   type PublicFormConfig,
 } from "@jp/schemas";
+import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { Lines } from "@/components/ui/Lines";
 import { Field, controlProps } from "./useCf7Form";
 
 const CACHE_TTL_MS = 15_000;
@@ -63,6 +67,43 @@ export function useFormConfig(formId: string, overrideConfig?: PublicFormConfig)
 
   if (overrideConfig) return overrideConfig;
   return fetched?.[formId] ?? toPublicDefault(formId);
+}
+
+/**
+ * Renders the saved form heading/subheading from `/api/public/marketing/forms` when customized
+ * in Forms Studio, falling back seamlessly to the Page Builder's section copy on SSR/default.
+ */
+export function LiveFormCopy({
+  part,
+  fallback,
+  fixedFormId,
+  multiline = false,
+}: {
+  part: "heading" | "subheading";
+  fallback: string;
+  fixedFormId?: string;
+  multiline?: boolean;
+}) {
+  const pathname = usePathname() || "/";
+  const formId =
+    fixedFormId ?? resolveFormIdByName(resolveMainCtaFormName(pathname), "home-main-cta");
+  const [fetched, setFetched] = useState<Record<string, PublicFormConfig> | null>(
+    () => cachedForms,
+  );
+
+  useEffect(() => {
+    let active = true;
+    void fetchPublicFormConfigs().then((map) => {
+      if (active) setFetched(map);
+    });
+    return () => {
+      active = false;
+    };
+  }, [formId]);
+
+  const saved = fetched?.[formId]?.[part];
+  const text = saved !== undefined && saved.trim() !== "" ? saved : fallback;
+  return multiline ? <Lines text={text} /> : <>{text}</>;
 }
 
 /** Validate any admin-added custom fields on the client before posting. */

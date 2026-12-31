@@ -4183,30 +4183,49 @@ h2 * {
   opacity: 1 !important;
   visibility: visible !important;
   width: 100% !important;
-  max-width: 960px !important;
+  max-width: 1060px !important;
   height: auto !important;
   max-height: none !important;
   overflow: visible !important;
   margin: 0 auto !important;
-  border-radius: 16px;
   box-shadow: 0 20px 48px rgb(16 24 20 / 0.14);
 }
 
-.jp-fpv-root .field {
+#partnerForm.generalPopupForm.active.jp-fpv-popup {
+  max-width: 850px !important;
+}
+
+.jp-fpv-popup .wpcf7,
+.jp-fpv-popup .wpcf7 form {
+  width: 100% !important;
+}
+
+.jp-fpv-root .field,
+.jp-fpv-root [data-fpv-part],
+.jp-fpv-root .submit {
   transition:
     box-shadow 0.16s ease,
     outline-color 0.16s ease;
   cursor: pointer;
 }
 
-.jp-fpv-root .field:hover {
-  outline: 1.5px dashed rgb(12 165 57 / 0.55);
-  outline-offset: 2px;
+.jp-fpv-root [data-fpv-part],
+.jp-fpv-root .submit {
+  border-radius: 8px;
 }
 
-.jp-fpv-root .field.jp-fpv-selected {
+.jp-fpv-root .field:hover,
+.jp-fpv-root [data-fpv-part]:hover,
+.jp-fpv-root .submit:hover {
+  outline: 1.5px dashed rgb(12 165 57 / 0.6);
+  outline-offset: 3px;
+}
+
+.jp-fpv-root .field.jp-fpv-selected,
+.jp-fpv-root [data-fpv-part].jp-fpv-selected,
+.jp-fpv-root .submit.jp-fpv-selected {
   outline: 2px solid #0ca539 !important;
-  outline-offset: 2px;
+  outline-offset: 3px;
   box-shadow: 0 0 0 4px rgb(12 165 57 / 0.18);
 }
 

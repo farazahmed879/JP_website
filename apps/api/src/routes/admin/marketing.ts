@@ -418,6 +418,12 @@ marketingAdminRouter.get("/forms", async (_req, res) => {
       ? {
           formId: placement.id,
           recipientEmails: Array.isArray(saved.recipientEmails) ? saved.recipientEmails : [],
+          heading: saved.heading ?? fallback.heading,
+          ...(typeof saved.subheading === "string"
+            ? { subheading: saved.subheading }
+            : fallback.subheading !== undefined
+              ? { subheading: fallback.subheading }
+              : {}),
           submitLabel: saved.submitLabel ?? fallback.submitLabel,
           fields: (saved.fields ?? []).map((f) => ({
             key: f.key,
@@ -511,6 +517,8 @@ marketingAdminRouter.put("/forms/:id", async (req, res) => {
       $set: {
         formId,
         recipientEmails: parsed.recipientEmails,
+        heading: parsed.heading,
+        subheading: parsed.subheading,
         submitLabel: parsed.submitLabel,
         fields: uniqueFields,
         updatedBy: req.user!.id,
@@ -532,6 +540,8 @@ marketingAdminRouter.put("/forms/:id", async (req, res) => {
     config: {
       formId,
       recipientEmails: updated?.recipientEmails ?? parsed.recipientEmails,
+      heading: updated?.heading ?? parsed.heading,
+      subheading: updated?.subheading ?? parsed.subheading,
       submitLabel: updated?.submitLabel ?? parsed.submitLabel,
       fields: uniqueFields,
     },

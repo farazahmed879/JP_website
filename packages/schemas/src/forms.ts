@@ -312,6 +312,8 @@ export type FormFieldConfig = z.infer<typeof formFieldConfigSchema>;
 export const formConfigSchema = z.object({
   formId: z.string().trim().min(1).max(80),
   recipientEmails: z.array(z.email("Enter valid email addresses")).max(20).default([]),
+  heading: z.string().trim().max(240).optional(),
+  subheading: z.string().trim().max(500).optional(),
   submitLabel: z.string().trim().min(1).max(80).optional(),
   fields: z.array(formFieldConfigSchema).min(1, "A form must have at least one field").max(40),
 });
@@ -403,6 +405,7 @@ export function getDefaultFormConfig(formId: string): FormConfig {
     return {
       formId,
       recipientEmails: [],
+      heading: "We Are Excited That You\nWant to Join Our Team",
       submitLabel: "Send Resume",
       fields: [
         {
@@ -473,7 +476,8 @@ export function getDefaultFormConfig(formId: string): FormConfig {
     return {
       formId,
       recipientEmails: [],
-      submitLabel: "Become A Partner",
+      heading: "Partnerships Strengthening Our Offerings",
+      submitLabel: "Become a Partner",
       fields: [
         {
           key: "fullName",
@@ -512,10 +516,27 @@ export function getDefaultFormConfig(formId: string): FormConfig {
   }
 
   const isContactPage = formId === "contact-main-cta";
+  const isMainCta = formId.endsWith("-main-cta");
   return {
     formId,
     recipientEmails: [],
-    submitLabel: isContactPage ? "Send Message" : "Send Request",
+    heading: isContactPage
+      ? "Get in Touch"
+      : isMainCta
+        ? "Partner With Us For\nYour Next Big Move"
+        : "No Challenge Is Too Complex, No Vision Too Ambitious.",
+    ...(isContactPage
+      ? {
+          subheading:
+            "Share your project goals, technical challenges, or partnership enquiries and our team will respond promptly.",
+        }
+      : isMainCta
+        ? {
+            subheading:
+              "We believe in turning ideas into reality and we're ready to join your journey. Reach out to us and let's start discussing your project.",
+          }
+        : {}),
+    submitLabel: isContactPage ? "Send Message" : isMainCta ? "Send Request" : "Let's collaborate",
     fields: [
       {
         key: "fullName",
