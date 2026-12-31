@@ -4112,3 +4112,77 @@ h2 * {
     margin-inline: 10px;
   }
 }
+
+/* Client cards: logo, heading and description start at the same height across a row, however long
+   the texts are. Each card uses three rows of the shared grid; phones have one card per row. */
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 768px) {
+    .clientSec .row.justify-content-center {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .clientSec .row.justify-content-center > .col-sm-4 {
+      display: grid;
+      grid-row: span 3;
+      grid-column: span 2;
+      grid-template-rows: subgrid;
+      max-width: none;
+    }
+    .clientSec .clientBox {
+      display: grid;
+      grid-row: 1 / -1;
+      grid-template-rows: subgrid;
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 0;
+    }
+    .clientSec .clientBox .clientInfo {
+      display: contents;
+    }
+    .clientSec .clientBox .clientInfo h4 {
+      grid-row: 2;
+    }
+    .clientSec .clientBox .clientInfo p {
+      grid-row: 3;
+      min-height: 116px;
+    }
+  }
+  /* Two per row: a single last card stays in the middle. */
+  @media (min-width: 768px) and (max-width: 1024px) {
+    .clientSec .row.justify-content-center > .col-sm-4:nth-child(2n + 1):last-child {
+      grid-column: 2 / span 2;
+    }
+  }
+  /* Three per row: the same for one or two last cards. */
+  @media (min-width: 1024.02px) {
+    .clientSec .row.justify-content-center {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .clientSec .row.justify-content-center > .col-sm-4:nth-child(3n + 1):last-child {
+      grid-column: 3 / span 2;
+    }
+    .clientSec .row.justify-content-center > .col-sm-4:nth-child(3n + 1):nth-last-child(2) {
+      grid-column: 2 / span 2;
+    }
+    .clientSec .clientBox .clientInfo p {
+      min-height: 137px;
+    }
+  }
+}
+
+/* Home slider: a short line under the heading ("You focus on business...") stays in one line.
+   The theme kept 100px free beside it, inside a narrow column; longer texts still wrap. */
+@media (min-width: 768px) {
+  .bannerSec .banInfo p {
+    width: max-content;
+    max-width: 460px;
+    padding-right: 0;
+  }
+}
+@media (min-width: 1024.02px) {
+  .bannerSec .banInfo p {
+    max-width: max(100% - 100px, 560px);
+  }
+  .bannerSec .banInfo p.pr-0 {
+    max-width: max(100%, 560px);
+  }
+}
