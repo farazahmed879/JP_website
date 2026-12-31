@@ -4440,3 +4440,125 @@ h2 * {
     padding: 20px 30px;
   }
 }
+
+/* ==========================================================================
+   Landscape phones (about 560-990px wide)
+   ========================================================================== */
+
+/* Success stories: the heading ran into the arrows beside it. */
+@media (min-width: 500px) and (max-width: 767.02px) {
+  .postlist h2 {
+    font-size: 22px;
+  }
+}
+
+/* Our Company, one column: room between the story text and the green "Our Values" card, and no fixed
+   line break in the "shared beliefs" heading ("on a" was left alone on a line). */
+@media (min-width: 600.02px) and (max-width: 767.02px) {
+  .aboutGreen .greenOverwhite {
+    margin-top: 24px;
+  }
+  .valuePrincipalSec h2 br {
+    display: none;
+  }
+  .valuePrincipalSec h2 {
+    text-wrap: balance;
+  }
+}
+
+@media (min-width: 767.02px) and (max-width: 991.98px) {
+  /* Our Company belief cards: the third line of text fell out of the 110px high card. */
+  .valuePrincipalSec .valuPriciplBox {
+    height: auto;
+    min-height: 140px;
+  }
+
+  /* Text columns keep their full width (the theme's desktop side padding made them very narrow). */
+  .whyWorkSec .whyWorkInfo p,
+  .marketGapSec .gapInfo h2 {
+    padding-right: 0;
+  }
+
+  /* Services tabs: each name on one line. */
+  .expLeftList {
+    margin-inline: -15px;
+  }
+  .expLeftList #tabs-nav {
+    justify-content: space-between;
+  }
+  .expLeftList #tabs-nav li {
+    width: auto;
+    margin: 0;
+  }
+  .expLeftList #tabs-nav li a {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .expLeftList #tabs-nav li a img {
+    width: 20px;
+    margin-right: 6px;
+  }
+}
+
+/* Practice cards, one below the other: all the same height, low enough to see a whole card on a
+   landscape phone. With their own picture heights they were 280 to 660px. */
+@media (min-width: 560px) and (max-width: 1000.01px) {
+  .blackSec [class*="col-"] .featuredServImg > img {
+    width: 100%;
+    height: clamp(210px, 36vw, 330px);
+    object-fit: cover;
+  }
+  .blackSec .col-sm-4 .featuredServImg:first-child > img {
+    object-position: center 25%; /* the LSEG logo is near the top of its picture */
+  }
+}
+
+/* "Join Our Team" and the strategy call banner: text starts on the same line as the other sections
+   (.container is 540px, then 720px wide, with 15px padding). */
+@media (min-width: 576px) and (max-width: 767.98px) {
+  .halfSec .leftContectArea {
+    padding-left: calc((100vw - 540px) / 2);
+    padding-right: max(0px, calc((100vw - 540px) / 2 - 20px));
+  }
+  .jp-cat-strat__left {
+    padding-inline: calc((100vw - 540px) / 2 + 15px);
+  }
+}
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .halfSec .leftContectArea {
+    padding-left: calc((100vw - 720px) / 2);
+  }
+  .jp-cat-strat__left {
+    padding-inline: calc((100vw - 720px) / 2 + 15px);
+  }
+}
+
+/* Individual service banner: the text is wider than the plain part of the picture here, so the light
+   fade reaches further under it. */
+@media (min-width: 767.02px) and (max-width: 1024.01px) {
+  .jp-svc-hero__fade {
+    background: linear-gradient(
+      90deg,
+      #f5f5f5 0%,
+      #f5f5f5 50%,
+      rgba(245, 245, 245, 0.9) 70%,
+      rgba(245, 245, 245, 0.35) 92%,
+      rgba(245, 245, 245, 0.2) 100%
+    );
+  }
+  .jp-svc-hero__copy {
+    max-width: 560px;
+  }
+}
+
+/* Popup forms on small landscape phones: the hint text fits its field. */
+@media (min-width: 560px) and (max-width: 640px) and (max-height: 500px) and (orientation: landscape) {
+  .generalPopupForm .field,
+  #JoinOurTeamForm.generalPopupForm .field {
+    padding-inline: 10px;
+  }
+  .generalPopupForm .field input::placeholder,
+  .generalPopupForm .field textarea::placeholder {
+    font-size: 14px;
+  }
+}
