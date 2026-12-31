@@ -1,5 +1,6 @@
 import type { SectionOf } from "@jp/schemas";
 import { ContactForm } from "@/components/forms/ContactForm";
+import { LiveFormCopy } from "@/components/forms/useFormConfig";
 import { Lines } from "@/components/ui/Lines";
 import { inspectable } from "./componentStyle";
 import { ImageOverlay } from "./ImageOverlay";
@@ -30,10 +31,22 @@ export function ContactBlock({
             <div className="jp-contact-copy">
               {!heading.omit && (
                 <h3 {...heading.props}>
-                  <Lines text={section.heading} />
+                  {preview ? (
+                    <Lines text={section.heading} />
+                  ) : (
+                    <LiveFormCopy part="heading" fallback={section.heading} multiline />
+                  )}
                 </h3>
               )}
-              {!text.omit && <p {...text.props}>{section.text}</p>}
+              {!text.omit && (
+                <p {...text.props}>
+                  {preview ? (
+                    section.text
+                  ) : (
+                    <LiveFormCopy part="subheading" fallback={section.text} />
+                  )}
+                </p>
+              )}
             </div>
             <div className="jp-contact-insignia">
               <span className="jp-img-ovwrap jp-img-ovwrap--inline">

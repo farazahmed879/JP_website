@@ -231,6 +231,7 @@ function getEyeDropper(): EyeDropperCtor | undefined {
 export function FigmaColorControl({
   label,
   value,
+  computedColor,
   allowTransparent = false,
   pageColors = [],
   disabled = false,
@@ -238,6 +239,8 @@ export function FigmaColorControl({
 }: {
   label: string;
   value: string;
+  /** Live rendered CSS color of the selected element when no custom override is saved. */
+  computedColor?: string;
   allowTransparent?: boolean;
   pageColors?: readonly string[];
   disabled?: boolean;
@@ -255,7 +258,8 @@ export function FigmaColorControl({
   const hueSliderRef = useRef<HTMLDivElement | null>(null);
   const alphaSliderRef = useRef<HTMLDivElement | null>(null);
 
-  const parsed = useMemo(() => parseColorValue(value), [value]);
+  const effectiveValue = value.trim() || computedColor?.trim() || "";
+  const parsed = useMemo(() => parseColorValue(effectiveValue), [effectiveValue]);
   const [stickyHue, setStickyHue] = useState<number>(138);
   const [hexEditing, setHexEditing] = useState<string | null>(null);
 
@@ -327,12 +331,12 @@ export function FigmaColorControl({
   }, [open, tab]);
 
   const matchedLibrary = useMemo(() => {
-    const norm = value.trim().toLowerCase();
+    const norm = effectiveValue.trim().toLowerCase();
     if (!norm) return undefined;
     return LIBRARY_COLORS.find(
       (c) => c.value.toLowerCase() === norm && (allowTransparent || c.value !== "transparent"),
     );
-  }, [value, allowTransparent]);
+  }, [effectiveValue, allowTransparent]);
 
   const filteredLibraries = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -412,23 +416,36 @@ export function FigmaColorControl({
   };
 
   const normalized = value.trim().toLowerCase();
-  const isTransparent = normalized === "transparent";
+  const computedNorm = (computedColor ?? "").trim().toLowerCase();
+  const activeNorm = normalized || computedNorm;
+  const isTransparent = activeNorm === "transparent" || (!normalized && !computedNorm);
   const hasValue = normalized.length > 0;
-  const displayLabel = !hasValue
-    ? "Theme Default"
+  const hasComputed = !hasValue && computedNorm.length > 0;
+  const displayLabel = !activeNorm
+    ? "None (0)"
     : matchedLibrary
       ? matchedLibrary.name
-      : isTransparent
+      : activeNorm === "transparent"
         ? "Transparent"
         : parsed && parsed.a < 1
           ? `#${rgbToHex(parsed.r, parsed.g, parsed.b)}`
-          : value.toUpperCase();
+          : activeNorm.toUpperCase();
 
-  const displayAlpha = !hasValue
-    ? "—"
-    : isTransparent
+  const displayAlpha = !activeNorm
+    ? "0%"
+    : activeNorm === "transparent"
       ? "0%"
       : `${Math.round((parsed?.a ?? 1) * 100)}%`;
+
+  const headerValueTag = hasValue
+    ? parsed
+      ? `#${rgbToHex(parsed.r, parsed.g, parsed.b)}`
+      : normalized.toUpperCase()
+    : hasComputed
+      ? parsed
+        ? `#${rgbToHex(parsed.r, parsed.g, parsed.b)}`
+        : computedNorm.toUpperCase()
+      : "0";
 
   const eyeDropperAvailable = Boolean(getEyeDropper());
 
@@ -798,10 +815,12 @@ export function FigmaColorControl({
     <div className="adm-fcp-row">
       <div className="adm-ri__ctrlhead">
         <span className="adm-ri__ctrllabel">{label}</span>
-        {!hasValue && <span className="adm-ri__hex">Theme</span>}
+        <span className="adm-ri__hex">{headerValueTag}</span>
       </div>
 
-      <div className={cx("adm-fcp-pill", open && "is-open", !hasValue && "is-unset")}>
+      <div
+        className={cx("adm-fcp-pill", open && "is-open", !hasValue && !hasComputed && "is-unset")}
+      >
         <button
           ref={triggerRef}
           type="button"
@@ -815,11 +834,10 @@ export function FigmaColorControl({
           <span
             className={cx(
               "adm-fcp-pill__swatch",
-              !hasValue && "is-unset",
               isTransparent && "is-transparent",
-              normalized === "#ffffff" && "is-light",
+              activeNorm === "#ffffff" && "is-light",
             )}
-            style={hasValue && !isTransparent ? { backgroundColor: value } : undefined}
+            style={!isTransparent && activeNorm ? { backgroundColor: effectiveValue } : undefined}
           />
           <span className="adm-fcp-pill__label">{displayLabel}</span>
           <span className="adm-fcp-pill__alpha">{displayAlpha}</span>

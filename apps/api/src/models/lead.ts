@@ -33,6 +33,7 @@ const leadSchema = new Schema(
     note: String,
     meta,
     ...formSource,
+    customFields: Schema.Types.Mixed,
     attribution: { type: attribution, required: false },
   },
   { timestamps: true },
@@ -60,6 +61,7 @@ const careerSchema = new Schema(
     note: String,
     meta,
     ...formSource,
+    customFields: Schema.Types.Mixed,
   },
   { timestamps: true },
 );

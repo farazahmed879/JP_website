@@ -252,6 +252,10 @@ function declarations(l: ComponentLayout | undefined, preview: boolean): string[
     const g = clamp(l.gap, 0, 200);
     out.push(`gap:${g}px!important`);
   }
+  if (finite(l.borderRadius)) {
+    const r = clamp(l.borderRadius, 0, 999);
+    out.push(`border-radius:${r}px!important`);
+  }
   if (l.hidden) {
     // The editor keeps a dimmed, clickable ghost so the component can be switched back on.
     out.push(

@@ -4,6 +4,7 @@ import {
   HONEYPOT_FIELD,
   REQUIRED_MESSAGE,
   normalizeSourcePage,
+  type CustomFieldValues,
   type FormSourceMeta,
 } from "@jp/schemas";
 import { useRef, useState, type FocusEvent, type FormEvent, type ReactNode } from "react";
@@ -24,10 +25,14 @@ type Options = {
   endpoint: string;
   /** Send as multipart/form-data (file uploads) instead of JSON. */
   multipart?: boolean;
-  /** Extra client-side checks that the schema cannot express (e.g. file type/size). */
+  /** Extra client-side checks that the schema cannot express (e.g. file type/size, custom fields). */
   extraValidate?: (form: HTMLFormElement) => Record<string, string>;
   /** Additive form-source metadata (`formCategory`, `formName`) captured at submit time. */
   getFormSource?: () => FormSourceMeta;
+  /** Admin-added custom field values to send alongside the core fields. */
+  getCustomFields?: () => CustomFieldValues;
+  /** Called after a successful submission so controlled custom/multi-select inputs reset cleanly. */
+  onReset?: () => void;
 };
 
 /**
@@ -36,7 +41,7 @@ type Options = {
  */
 export function useCf7Form(
   schema: z.ZodType,
-  { endpoint, multipart, extraValidate, getFormSource }: Options,
+  { endpoint, multipart, extraValidate, getFormSource, getCustomFields, onReset }: Options,
 ) {
   const [status, setStatus] = useState<FormStatus>("init");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -47,7 +52,9 @@ export function useCf7Form(
   const validate = (form: HTMLFormElement) => {
     const data = new FormData(form);
     const values: Record<string, string> = {};
-    for (const [key, value] of data.entries()) if (typeof value === "string") values[key] = value;
+    for (const [key, value] of data.entries()) {
+      if (typeof value === "string" && !key.startsWith("custom:")) values[key] = value;
+    }
 
     const found: Record<string, string> = {};
     const result = schema.safeParse(values);
@@ -87,7 +94,14 @@ export function useCf7Form(
       ...(sourceMeta?.formName ? { formName: sourceMeta.formName } : {}),
       ...(rawPath ? { sourcePage: rawPath } : {}),
     };
+    const customFields = getCustomFields?.();
+    const hasCustomFields = Boolean(customFields && Object.keys(customFields).length > 0);
     if (multipart) {
+      // Remove raw custom:* controls so FormData only sends clean structured customFields JSON
+      for (const k of [...data.keys()]) {
+        if (k.startsWith("custom:")) data.delete(k);
+      }
+      if (hasCustomFields) data.set("customFields", JSON.stringify(customFields));
       if (formMeta.formCategory) data.set("formCategory", formMeta.formCategory);
       if (formMeta.formName) data.set("formName", formMeta.formName);
       if (formMeta.sourcePage) data.set("sourcePage", formMeta.sourcePage);
@@ -102,6 +116,7 @@ export function useCf7Form(
                 ...values,
                 ...formMeta,
                 ...(attribution ? { attribution } : {}),
+                ...(hasCustomFields ? { customFields } : {}),
               }),
               headers: { "Content-Type": "application/json" },
             }),
@@ -109,6 +124,7 @@ export function useCf7Form(
       if (res.ok) {
         if (!multipart) pushLeadDataLayerEvent(attribution);
         form.reset();
+        onReset?.();
         attempted.current = false;
         edited.current.clear();
         setErrors({});
@@ -156,8 +172,17 @@ export function useCf7Form(
     if (name && edited.current.has(name)) checkField(e.currentTarget, name);
   };
 
+  const clearError = (key: string) => {
+    setErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
   const message = status === "init" || status === "submitting" ? "" : MESSAGES[status];
-  return { status, errors, message, onSubmit, onChange, onBlur };
+  return { status, errors, message, onSubmit, onChange, onBlur, clearError };
 }
 
 type Cf7FormProps = {

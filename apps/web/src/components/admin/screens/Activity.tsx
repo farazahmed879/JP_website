@@ -52,6 +52,8 @@ const ACTIONS: Record<string, string> = {
   "redirect.delete": "Deleted a redirect",
   "marketing.settings_update": "Updated Marketing & SEO tracking settings",
   "marketing.analytics_sync": "Synced GA4 & Search Console analytics",
+  "marketing.form_update": "Updated website form configuration",
+  "marketing.form_reset": "Reset website form to defaults",
 };
 
 const COLLECTIONS: Record<string, string> = {
@@ -76,6 +78,12 @@ export function describeAction(a: AuditItem) {
   if (a.action === "page.publish" && a.meta?.version)
     text += ` (version ${String(a.meta.version)})`;
   if (a.action.startsWith("redirect.") && a.meta?.from) text += ` ${String(a.meta.from)}`;
+  if (
+    (a.action === "marketing.form_update" || a.action === "marketing.form_reset") &&
+    a.meta?.formName
+  ) {
+    text += ` (${String(a.meta.formName)})`;
+  }
   return text;
 }
 

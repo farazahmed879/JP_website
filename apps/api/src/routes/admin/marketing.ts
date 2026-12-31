@@ -4,10 +4,14 @@ import {
   FORM_CATEGORY_META,
   WEBSITE_FORMS_REGISTRY,
   analyticsRangeSchema,
+  formConfigSchema,
+  getDefaultFormConfig,
   marketingSettingsSchema,
   type AnalyticsDashboardData,
   type AnalyticsPageRow,
   type AnalyticsRange,
+  type FormConfig,
+  type FormFieldConfig,
   type MarketingFormsDirectoryResponse,
   type MarketingSettings,
   type MarketingSettingsLike,
@@ -24,9 +28,12 @@ import {
   rangeToDays,
   syncAnalyticsSnapshots,
 } from "../../lib/google-analytics";
+import { missingMailSettings } from "../../lib/mail";
 import { revalidate, tags } from "../../lib/revalidate";
+import { HttpError } from "../../middleware/errors";
 import { parseOr400 } from "../../middleware/validate";
 import { AnalyticsPageSnapshotModel } from "../../models/analytics-snapshot";
+import { FormConfigModel } from "../../models/form-config";
 import { CareerApplication, Lead } from "../../models/lead";
 import { MarketingSettingsModel } from "../../models/marketing-settings";
 import { PageModel } from "../../models/page";
@@ -358,14 +365,15 @@ marketingAdminRouter.post("/analytics/sync", async (req, res) => {
 });
 
 /**
- * Read-only Website Forms Directory (`GET /api/admin/marketing/forms`).
- * Returns the 5 form categories, all 17 registered website form placements, and live MongoDB
- * submission counts grouped by `formCategory`, `formName`, and `sourcePage`.
+ * Website Forms Directory & Configuration (`GET /api/admin/marketing/forms`).
+ * Returns the 5 form categories, all 17 registered website form placements (merged with editable
+ * MongoDB form configs and email recipient routing), mail delivery status, and live counts.
  */
 marketingAdminRouter.get("/forms", async (_req, res) => {
-  const [leads, careers] = await Promise.all([
+  const [leads, careers, savedConfigs] = await Promise.all([
     Lead.find({}, { formCategory: 1, formName: 1, sourcePage: 1 }).lean(),
     CareerApplication.find({}, { formCategory: 1, formName: 1, sourcePage: 1 }).lean(),
+    FormConfigModel.find({}).lean(),
   ]);
 
   const byCategory = new Map<string, number>();
@@ -388,6 +396,11 @@ marketingAdminRouter.get("/forms", async (_req, res) => {
     if (page) byPage.set(page, (byPage.get(page) ?? 0) + 1);
   }
 
+  const configById = new Map(savedConfigs.map((c) => [c.formId, c]));
+  const defaultRecipients = env.MAIL_TO ?? [];
+  const careersRecipients = env.MAIL_TO_CAREERS ?? defaultRecipients;
+  const missingMail = missingMailSettings();
+
   const categories = FORM_CATEGORIES.map((id) => {
     const meta = FORM_CATEGORY_META[id];
     const placementCount = WEBSITE_FORMS_REGISTRY.filter((f) => f.formCategory === id).length;
@@ -398,10 +411,49 @@ marketingAdminRouter.get("/forms", async (_req, res) => {
     };
   });
 
-  const forms = WEBSITE_FORMS_REGISTRY.map((placement) => ({
-    ...placement,
-    submissions: byName.get(placement.formName) ?? 0,
-  }));
+  const forms = WEBSITE_FORMS_REGISTRY.map((placement) => {
+    const saved = configById.get(placement.id);
+    const fallback = getDefaultFormConfig(placement.id);
+    const config: FormConfig = saved
+      ? {
+          formId: placement.id,
+          recipientEmails: Array.isArray(saved.recipientEmails) ? saved.recipientEmails : [],
+          heading: saved.heading ?? fallback.heading,
+          ...(typeof saved.subheading === "string"
+            ? { subheading: saved.subheading }
+            : fallback.subheading !== undefined
+              ? { subheading: fallback.subheading }
+              : {}),
+          submitLabel: saved.submitLabel ?? fallback.submitLabel,
+          fields: (saved.fields ?? []).map((f) => ({
+            key: f.key,
+            label: f.label,
+            type: f.type,
+            ...(f.placeholder ? { placeholder: f.placeholder } : {}),
+            required: Boolean(f.required),
+            ...(f.builtIn ? { builtIn: true } : {}),
+            ...(Array.isArray(f.options) && f.options.length > 0 ? { options: f.options } : {}),
+            ...(f.multiple ? { multiple: true } : {}),
+          })) as FormFieldConfig[],
+        }
+      : fallback;
+
+    const effectiveRecipients =
+      config.recipientEmails.length > 0
+        ? config.recipientEmails
+        : placement.inbox === "careers"
+          ? careersRecipients
+          : defaultRecipients;
+
+    return {
+      ...placement,
+      submissions: byName.get(placement.formName) ?? 0,
+      customized: Boolean(saved),
+      config,
+      effectiveRecipients,
+      updatedAt: saved?.updatedAt ? new Date(saved.updatedAt).toISOString() : null,
+    };
+  });
 
   const bySourcePage = [...byPage.entries()]
     .map(([sourcePage, submissions]) => ({ sourcePage, submissions }))
@@ -411,6 +463,12 @@ marketingAdminRouter.get("/forms", async (_req, res) => {
     categories,
     forms,
     bySourcePage,
+    mailStatus: {
+      configured: missingMail.length === 0,
+      missing: missingMail,
+      defaultRecipients,
+      careersRecipients,
+    },
     totals: {
       totalSubmissions: all.length,
       trackedSubmissions,
@@ -419,4 +477,105 @@ marketingAdminRouter.get("/forms", async (_req, res) => {
   };
 
   res.json(payload);
+});
+
+/** Save custom fields, dropdown options (single/multi), submit label & recipient emails for a form. */
+marketingAdminRouter.put("/forms/:id", async (req, res) => {
+  const formId = req.params.id;
+  const placement = WEBSITE_FORMS_REGISTRY.find((f) => f.id === formId);
+  if (!placement) throw new HttpError(404, "Form not found");
+
+  const rawBody = (req.body && typeof req.body === "object" ? req.body : {}) as Record<
+    string,
+    unknown
+  >;
+  const parsed = parseOr400(formConfigSchema, { ...rawBody, formId });
+
+  // Deduplicate field keys cleanly.
+  const seenKeys = new Set<string>();
+  const uniqueFields: FormFieldConfig[] = [];
+  for (const field of parsed.fields) {
+    if (seenKeys.has(field.key)) continue;
+    seenKeys.add(field.key);
+    uniqueFields.push({
+      ...field,
+      ...(field.type === "select"
+        ? {
+            options: (field.options ?? []).map((o) => o.trim()).filter(Boolean),
+            multiple: Boolean(field.multiple),
+          }
+        : { options: undefined, multiple: undefined }),
+    });
+  }
+  if (uniqueFields.length === 0) {
+    throw new HttpError(400, "Invalid data", { fields: "A form must have at least one field." });
+  }
+
+  // Only an admin decides who receives the emails (they hold visitors' details); others keep what is set.
+  if (req.user!.role !== "admin") {
+    const saved = await FormConfigModel.findOne({ formId }, { recipientEmails: 1 }).lean();
+    parsed.recipientEmails = saved?.recipientEmails ?? [];
+  }
+
+  const updated = await FormConfigModel.findOneAndUpdate(
+    { formId },
+    {
+      $set: {
+        formId,
+        recipientEmails: parsed.recipientEmails,
+        heading: parsed.heading,
+        subheading: parsed.subheading,
+        submitLabel: parsed.submitLabel,
+        fields: uniqueFields,
+        updatedBy: req.user!.id,
+      },
+    },
+    { upsert: true, new: true },
+  ).lean();
+
+  await audit(req, "marketing.form_update", `form:${formId}`, {
+    meta: {
+      formName: placement.formName,
+      fieldCount: uniqueFields.length,
+      recipientCount: parsed.recipientEmails.length,
+    },
+  });
+
+  res.json({
+    ok: true,
+    config: {
+      formId,
+      recipientEmails: updated?.recipientEmails ?? parsed.recipientEmails,
+      heading: updated?.heading ?? parsed.heading,
+      subheading: updated?.subheading ?? parsed.subheading,
+      submitLabel: updated?.submitLabel ?? parsed.submitLabel,
+      fields: uniqueFields,
+    },
+    updatedAt: updated?.updatedAt ? new Date(updated.updatedAt).toISOString() : null,
+  });
+});
+
+/** Reset a form configuration back to its built-in defaults. */
+marketingAdminRouter.post("/forms/:id/reset", async (req, res) => {
+  const formId = req.params.id;
+  const placement = WEBSITE_FORMS_REGISTRY.find((f) => f.id === formId);
+  if (!placement) throw new HttpError(404, "Form not found");
+
+  // Who receives the emails is the admin's choice, so another user's reset leaves it as it is.
+  const saved =
+    req.user!.role === "admin"
+      ? null
+      : await FormConfigModel.findOne({ formId }, { recipientEmails: 1 }).lean();
+  const kept = saved?.recipientEmails ?? [];
+  const config: FormConfig = { ...getDefaultFormConfig(formId), recipientEmails: kept };
+  if (kept.length > 0) {
+    await FormConfigModel.replaceOne({ formId }, { ...config, updatedBy: req.user!.id });
+  } else {
+    await FormConfigModel.deleteOne({ formId });
+  }
+  await audit(req, "marketing.form_reset", `form:${formId}`, {
+    meta: { formName: placement.formName },
+  });
+
+  res.json({ ok: true, config });
 });

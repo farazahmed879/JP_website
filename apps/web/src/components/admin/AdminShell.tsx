@@ -94,7 +94,8 @@ function Frame({ children }: { children: React.ReactNode }) {
     pathname === "/admin/pages/edit" ||
     pathname === "/admin/navigation" ||
     pathname === "/admin/navigation/header" ||
-    pathname === "/admin/navigation/footer";
+    pathname === "/admin/navigation/footer" ||
+    pathname === "/admin/marketing/forms";
   const collapsed = isStudio ? !studioExpanded : savedCollapsed;
   const isStudioRef = useRef(isStudio);
   useEffect(() => {

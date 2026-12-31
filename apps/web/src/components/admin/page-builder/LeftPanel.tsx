@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, type ReactNode, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { cx } from "@/lib/cx";
 import { Icon } from "../icons";
 import {
@@ -187,6 +187,37 @@ export function LeftPanel({
   const [closedCompCats, setClosedCompCats] = useState<Set<ComponentCategory>>(() => new Set());
   const [expandedItems, setExpandedItems] = useState<Set<string>>(() => new Set());
   const [collapsedFrames, setCollapsedFrames] = useState<Set<string>>(() => new Set());
+  const layersScrollRef = useRef<HTMLDivElement | null>(null);
+
+  // Auto-scroll the Left Panel to the active section or inner component whenever selection changes.
+  useEffect(() => {
+    if (tab !== "layers" || selectedSection === null) return;
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        const container = layersScrollRef.current;
+        if (!container) return;
+        const secEl = container.querySelector<HTMLElement>(`[data-lp-sec="${selectedSection}"]`);
+        if (!secEl) return;
+        const target =
+          (selectedObjectId
+            ? secEl.querySelector<HTMLElement>(
+                ".adm-lp__compcard.is-active, .adm-lp__frame.is-active, .adm-lp__group.is-active",
+              )
+            : null) ?? secEl;
+        const cRect = container.getBoundingClientRect();
+        const tRect = target.getBoundingClientRect();
+        const outOfView = tRect.top < cRect.top + 12 || tRect.bottom > cRect.bottom - 12;
+        if (outOfView) {
+          target.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+        }
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [tab, selectedSection, selectedObjectId]);
   const toggleFrame = (key: string) =>
     setCollapsedFrames((prev) => {
       const next = new Set(prev);
@@ -604,7 +635,7 @@ export function LeftPanel({
       </div>
 
       {/* Stacked Section Cards -> Component Cards -> Nested Array Groups */}
-      <div className="adm-lp__scroll adm-lp__scroll--cards">
+      <div ref={layersScrollRef} className="adm-lp__scroll adm-lp__scroll--cards">
         {sections.length === 0 ? (
           <div className="adm-lp__empty">
             <p>No sections on this page yet.</p>
@@ -642,6 +673,7 @@ export function LeftPanel({
               return (
                 <Fragment key={`${section.id}-${index}`}>
                   <li
+                    data-lp-sec={index}
                     className={cx(
                       "adm-lp__seccard",
                       isWithinSection && "is-within",
@@ -1135,9 +1167,23 @@ export function LeftPanel({
                               const fRowKey = `${section.id}:row`;
                               const fColKey = `${section.id}:col`;
                               const fTxtKey = `${section.id}:txt`;
-                              const fRowOpen = !collapsedFrames.has(fRowKey);
-                              const fColOpen = !collapsedFrames.has(fColKey);
-                              const fTxtOpen = !collapsedFrames.has(fTxtKey);
+                              const hasActiveTxt =
+                                selectedSection === index &&
+                                textNodes.some((n) => n.objectId === selectedObjectId);
+                              const hasActiveCol =
+                                hasActiveTxt ||
+                                (selectedSection === index &&
+                                  (selectedObjectId === "__group__:txt" ||
+                                    actionNodes.some((n) => n.objectId === selectedObjectId)));
+                              const hasActiveRow =
+                                hasActiveCol ||
+                                (selectedSection === index &&
+                                  (selectedObjectId === "__group__:col" ||
+                                    mediaNodes.some((n) => n.objectId === selectedObjectId) ||
+                                    otherNodes.some((n) => n.objectId === selectedObjectId)));
+                              const fRowOpen = !collapsedFrames.has(fRowKey) || hasActiveRow;
+                              const fColOpen = !collapsedFrames.has(fColKey) || hasActiveCol;
+                              const fTxtOpen = !collapsedFrames.has(fTxtKey) || hasActiveTxt;
                               const isRowSelected =
                                 selectedSection === index && selectedObjectId === "__group__:row";
                               const isColSelected =
