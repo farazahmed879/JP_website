@@ -424,6 +424,11 @@ marketingAdminRouter.get("/forms", async (_req, res) => {
             : fallback.subheading !== undefined
               ? { subheading: fallback.subheading }
               : {}),
+          ...(typeof saved.insigniaUrl === "string"
+            ? { insigniaUrl: saved.insigniaUrl }
+            : fallback.insigniaUrl !== undefined
+              ? { insigniaUrl: fallback.insigniaUrl }
+              : {}),
           submitLabel: saved.submitLabel ?? fallback.submitLabel,
           fields: (saved.fields ?? []).map((f) => ({
             key: f.key,
@@ -525,6 +530,7 @@ marketingAdminRouter.put("/forms/:id", async (req, res) => {
         recipientEmails: parsed.recipientEmails,
         heading: parsed.heading,
         subheading: parsed.subheading,
+        insigniaUrl: parsed.insigniaUrl,
         submitLabel: parsed.submitLabel,
         fields: uniqueFields,
         updatedBy: req.user!.id,
@@ -548,6 +554,7 @@ marketingAdminRouter.put("/forms/:id", async (req, res) => {
       recipientEmails: updated?.recipientEmails ?? parsed.recipientEmails,
       heading: updated?.heading ?? parsed.heading,
       subheading: updated?.subheading ?? parsed.subheading,
+      insigniaUrl: updated?.insigniaUrl ?? parsed.insigniaUrl,
       submitLabel: updated?.submitLabel ?? parsed.submitLabel,
       fields: uniqueFields,
     },

@@ -314,6 +314,7 @@ export const formConfigSchema = z.object({
   recipientEmails: z.array(z.email("Enter valid email addresses")).max(20).default([]),
   heading: z.string().trim().max(240).optional(),
   subheading: z.string().trim().max(500).optional(),
+  insigniaUrl: z.string().trim().max(500).optional(),
   submitLabel: z.string().trim().min(1).max(80).optional(),
   fields: z.array(formFieldConfigSchema).min(1, "A form must have at least one field").max(40),
 });
@@ -534,6 +535,7 @@ export function getDefaultFormConfig(formId: string): FormConfig {
         ? {
             subheading:
               "We believe in turning ideas into reality and we're ready to join your journey. Reach out to us and let's start discussing your project.",
+            insigniaUrl: "/assets/images/form-logo.png",
           }
         : {}),
     submitLabel: isContactPage ? "Send Message" : isMainCta ? "Send Request" : "Let's collaborate",

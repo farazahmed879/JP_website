@@ -22,6 +22,7 @@ import {
   findPreset,
 } from "../devicePresets";
 import type { FormPreviewMessage, FormPreviewPart } from "../FormPreviewFrame";
+import { MediaPicker } from "../MediaPicker";
 import { useSession } from "../session";
 import {
   Badge,
@@ -166,6 +167,7 @@ function cloneConfig(cfg: FormConfig): FormConfig {
     recipientEmails: [...cfg.recipientEmails],
     heading: cfg.heading ?? "",
     ...(cfg.subheading !== undefined ? { subheading: cfg.subheading } : {}),
+    ...(cfg.insigniaUrl !== undefined ? { insigniaUrl: cfg.insigniaUrl } : {}),
     submitLabel: cfg.submitLabel ?? "",
     fields: cfg.fields.map((f) => ({
       ...f,
@@ -198,11 +200,13 @@ export function MarketingForms() {
   const [newEmailInput, setNewEmailInput] = useState("");
   const [emailError, setEmailError] = useState<string | null>(null);
   const [optionInputs, setOptionInputs] = useState<Record<string, string>>({});
+  const [insigniaPickerOpen, setInsigniaPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
 
   const headingInputRef = useRef<HTMLTextAreaElement>(null);
   const subheadingInputRef = useRef<HTMLTextAreaElement>(null);
+  const insigniaBtnRef = useRef<HTMLButtonElement>(null);
   const submitInputRef = useRef<HTMLInputElement>(null);
 
   // Center responsive canvas state (mirrors NavigationStudio / Page Editor)
@@ -307,7 +311,9 @@ export function MarketingForms() {
               ? headingInputRef.current
               : msg.part === "subheading"
                 ? subheadingInputRef.current
-                : submitInputRef.current;
+                : msg.part === "insignia"
+                  ? insigniaBtnRef.current
+                  : submitInputRef.current;
           target?.scrollIntoView({ behavior: "smooth", block: "center" });
           target?.focus();
         }, 40);
@@ -569,6 +575,9 @@ export function MarketingForms() {
       heading: activeConfig.heading?.trim() || undefined,
       ...(activeConfig.subheading !== undefined
         ? { subheading: activeConfig.subheading.trim() }
+        : {}),
+      ...(activeConfig.insigniaUrl !== undefined
+        ? { insigniaUrl: activeConfig.insigniaUrl.trim() || "/assets/images/form-logo.png" }
         : {}),
       submitLabel: activeConfig.submitLabel?.trim() || undefined,
       fields: activeConfig.fields.map((f) => ({
@@ -1034,6 +1043,63 @@ export function MarketingForms() {
                       />
                     </label>
                   )}
+                  {activeConfig.insigniaUrl !== undefined && (
+                    <div
+                      className={cx(
+                        "adm-fstudio__insignia",
+                        selectedPart === "insignia" && "is-selected",
+                      )}
+                    >
+                      <span className="adm-fstudio__insignia-label">Insignia Image</span>
+                      <div className="adm-fstudio__insignia-row">
+                        <div className="adm-fstudio__insignia-thumb">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- editable insignia preview */}
+                          <img
+                            src={activeConfig.insigniaUrl || "/assets/images/form-logo.png"}
+                            alt="Form insignia"
+                          />
+                        </div>
+                        <div className="adm-fstudio__insignia-acts">
+                          <span
+                            className="adm-fstudio__insignia-name"
+                            title={activeConfig.insigniaUrl || "/assets/images/form-logo.png"}
+                          >
+                            {(activeConfig.insigniaUrl || "/assets/images/form-logo.png")
+                              .split("/")
+                              .pop()}
+                          </span>
+                          <div className="adm-fstudio__insignia-btns">
+                            <button
+                              ref={insigniaBtnRef}
+                              type="button"
+                              className="adm-btn adm-btn--secondary adm-btn--sm"
+                              onClick={() => {
+                                setExpandedKey(null);
+                                setSelectedPart("insignia");
+                                setInsigniaPickerOpen(true);
+                              }}
+                            >
+                              Change image…
+                            </button>
+                            {activeConfig.insigniaUrl !== "/assets/images/form-logo.png" && (
+                              <button
+                                type="button"
+                                className="adm-btn adm-btn--ghost adm-btn--sm"
+                                onClick={() =>
+                                  mutateDraft((curr) => ({
+                                    ...curr,
+                                    insigniaUrl: "/assets/images/form-logo.png",
+                                  }))
+                                }
+                              >
+                                Reset
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                   <label className="adm-navfield">
                     <span>Submit Button Text</span>
                     <input
@@ -1463,6 +1529,17 @@ export function MarketingForms() {
           </div>
         </aside>
       </div>
+
+      <MediaPicker
+        open={insigniaPickerOpen}
+        onClose={() => setInsigniaPickerOpen(false)}
+        kind="image"
+        replacing
+        onPick={(img) => {
+          mutateDraft((curr) => ({ ...curr, insigniaUrl: img.src }));
+          setInsigniaPickerOpen(false);
+        }}
+      />
     </div>
   );
 }

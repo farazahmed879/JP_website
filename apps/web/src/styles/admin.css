@@ -10855,6 +10855,77 @@ fieldset.adm-lock:disabled {
   gap: 8px;
 }
 
+.adm-fstudio__insignia {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--adm-line);
+  border-radius: 8px;
+  background: #f9faf8;
+  transition: border-color 0.14s ease;
+}
+
+.adm-fstudio__insignia.is-selected {
+  border-color: var(--adm-brand);
+  box-shadow: 0 0 0 2px rgb(12 165 57 / 0.14);
+}
+
+.adm-fstudio__insignia-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--adm-muted);
+}
+
+.adm-fstudio__insignia-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.adm-fstudio__insignia-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  padding: 8px;
+  border: 1px solid #2b343b;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #25333d 0%, #191a1a 100%);
+  flex: none;
+  overflow: hidden;
+}
+
+.adm-fstudio__insignia-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.adm-fstudio__insignia-acts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.adm-fstudio__insignia-name {
+  font-family: var(--adm-mono);
+  font-size: 11px;
+  color: var(--adm-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-fstudio__insignia-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .adm-fstudio__carddesc {
   margin: 0;
   font-size: 12px;

@@ -42,6 +42,9 @@ publicMarketingRouter.get("/forms", async (_req, res) => {
         ...(saved.subheading && saved.subheading !== defaults.subheading
           ? { subheading: saved.subheading }
           : {}),
+        ...(saved.insigniaUrl && saved.insigniaUrl !== defaults.insigniaUrl
+          ? { insigniaUrl: saved.insigniaUrl }
+          : {}),
         ...(saved.submitLabel && saved.submitLabel !== defaults.submitLabel
           ? { submitLabel: saved.submitLabel }
           : {}),

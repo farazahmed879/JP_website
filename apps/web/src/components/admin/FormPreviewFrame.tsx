@@ -8,7 +8,7 @@ import { PartnerForm } from "@/components/forms/PartnerForm";
 import { PopupProvider } from "@/components/site/Popups";
 import { Lines } from "@/components/ui/Lines";
 
-export type FormPreviewPart = "heading" | "subheading" | "submit";
+export type FormPreviewPart = "heading" | "subheading" | "submit" | "insignia";
 
 export type FormPreviewMessage = {
   type: "jp-form-preview:update";
@@ -83,6 +83,12 @@ export function FormPreviewFrame({ initialFormId }: { initialFormId: string }) {
         ?.classList.add("jp-fpv-selected");
       return;
     }
+    if (selectedPart === "insignia") {
+      root
+        .querySelector<HTMLElement>('[data-fpv-part="insignia"]')
+        ?.classList.add("jp-fpv-selected");
+      return;
+    }
     if (selectedPart === "submit") {
       root.querySelector<HTMLElement>(".submit")?.classList.add("jp-fpv-selected");
       return;
@@ -130,7 +136,7 @@ export function FormPreviewFrame({ initialFormId }: { initialFormId: string }) {
 
     const partEl = target?.closest<HTMLElement>("[data-fpv-part]");
     const part = partEl?.dataset.fpvPart;
-    if (part === "heading" || part === "subheading") {
+    if (part === "heading" || part === "subheading" || part === "insignia") {
       window.parent.postMessage(
         { type: "jp-form-preview:select-part", part },
         window.location.origin,
@@ -177,6 +183,7 @@ export function FormPreviewFrame({ initialFormId }: { initialFormId: string }) {
   const defaults = getDefaultFormConfig(formId);
   const headingText = config.heading ?? defaults.heading ?? "";
   const subheadingText = config.subheading ?? defaults.subheading ?? "";
+  const insigniaSrc = config.insigniaUrl || defaults.insigniaUrl || "/assets/images/form-logo.png";
 
   return (
     <PopupProvider>
@@ -203,9 +210,9 @@ export function FormPreviewFrame({ initialFormId }: { initialFormId: string }) {
                     </h3>
                     <p data-fpv-part="subheading">{subheadingText}</p>
                   </div>
-                  <div className="jp-contact-insignia">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- static brand emblem */}
-                    <img src="/assets/images/form-logo.png" alt="" />
+                  <div className="jp-contact-insignia" data-fpv-part="insignia">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- editable brand insignia */}
+                    <img src={insigniaSrc} alt="" />
                   </div>
                 </div>
                 <div className="botForm jp-contact-formwrap">

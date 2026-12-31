@@ -5,12 +5,15 @@ import {
   getDefaultFormConfig,
   resolveFormIdByName,
   resolveMainCtaFormName,
+  type ComponentStylesMap,
   type CustomFieldValues,
   type FormFieldConfig,
+  type ImageAsset,
   type PublicFormConfig,
 } from "@jp/schemas";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { InspectableImg } from "@/components/sections/InspectableImg";
 import { Lines } from "@/components/ui/Lines";
 import { Select } from "@/components/ui/Select";
 import { Field, controlProps } from "./useCf7Form";
@@ -105,6 +108,53 @@ export function LiveFormCopy({
   const saved = fetched?.[formId]?.[part];
   const text = saved !== undefined && saved.trim() !== "" ? saved : fallback;
   return multiline ? <Lines text={text} /> : <>{text}</>;
+}
+
+/**
+ * Renders the saved Main CTA insignia image when customized in Forms Studio, falling back
+ * cleanly to the Page Builder section's `image` asset on SSR/default.
+ */
+export function LiveFormInsignia({
+  fallbackImage,
+  componentStyles,
+  preview = false,
+}: {
+  fallbackImage: ImageAsset;
+  componentStyles?: ComponentStylesMap;
+  preview?: boolean;
+}) {
+  const pathname = usePathname() || "/";
+  const formId = resolveFormIdByName(resolveMainCtaFormName(pathname), "home-main-cta");
+  const [fetched, setFetched] = useState<Record<string, PublicFormConfig> | null>(
+    () => cachedForms,
+  );
+
+  useEffect(() => {
+    if (preview) return;
+    let active = true;
+    void fetchPublicFormConfigs().then((map) => {
+      if (active) setFetched(map);
+    });
+    return () => {
+      active = false;
+    };
+  }, [formId, preview]);
+
+  const overrideSrc = !preview ? fetched?.[formId]?.insigniaUrl?.trim() : undefined;
+  const effectiveImage: ImageAsset = overrideSrc
+    ? { ...fallbackImage, src: overrideSrc }
+    : fallbackImage;
+
+  return (
+    <InspectableImg
+      image={effectiveImage}
+      alt=""
+      componentStyles={componentStyles}
+      objectId="image"
+      label="Insignia"
+      preview={preview}
+    />
+  );
 }
 
 /** Validate any admin-added custom fields on the client before posting. */
