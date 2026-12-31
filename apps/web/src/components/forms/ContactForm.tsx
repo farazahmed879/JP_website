@@ -3,6 +3,7 @@
 import {
   type ComponentStylesMap,
   type CustomFieldValues,
+  type PublicFormConfig,
   FORM_LIMITS,
   contactLeadSchema,
   contactPageLeadSchema,
@@ -29,6 +30,8 @@ type ContactFormProps = {
   layout: "block" | "page" | "popup";
   componentStyles?: ComponentStylesMap;
   preview?: boolean;
+  /** Live draft override used inside the Admin Forms Studio preview canvas. */
+  overrideConfig?: PublicFormConfig;
 };
 
 const TEXT = "wpcf7-form-control wpcf7-text";
@@ -40,6 +43,7 @@ export function ContactForm({
   layout,
   componentStyles,
   preview = false,
+  overrideConfig,
 }: ContactFormProps) {
   const isPage = layout === "page";
   const pathname = usePathname() || "/";
@@ -59,7 +63,7 @@ export function ContactForm({
         ? "home-main-cta"
         : "header-get-in-touch";
   const formId = resolveFormIdByName(resolvedFormName, fallbackFormId);
-  const config = useFormConfig(formId);
+  const config = useFormConfig(formId, overrideConfig);
 
   const fieldByKey = new Map(config.fields.map((f) => [f.key, f]));
   const fullNameCfg = fieldByKey.get("fullName");

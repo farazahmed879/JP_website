@@ -7,24 +7,36 @@ import {
   type FormFieldConfig,
   type FormFieldType,
   type MarketingFormsDirectoryResponse,
+  type PublicFormConfig,
 } from "@jp/schemas";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cx } from "@/lib/cx";
 import { api, errorMessage, useApi } from "../api";
+import {
+  DEFAULT_PRESET_ID,
+  DEVICE_LABELS,
+  DEVICE_PRESETS,
+  type DeviceClass,
+  findPreset,
+} from "../devicePresets";
+import type { FormPreviewMessage } from "../FormPreviewFrame";
 import {
   Badge,
   Button,
   Empty,
   Loading,
-  Modal,
   Notice,
-  PageHeader,
   confirmDialog,
   useToast,
+  useUnsavedWarning,
 } from "../ui";
 
 type DirectoryFormItem = MarketingFormsDirectoryResponse["forms"][number];
+type RightTab = "fields" | "delivery";
+
+const DEVICE_ORDER: readonly DeviceClass[] = ["desktop", "tablet", "mobile"];
+const ZOOM_PRESETS = [0.25, 0.5, 0.75, 0.9, 1, 1.25] as const;
 
 const FIELD_TYPE_LABELS: Record<FormFieldType, string> = {
   text: "Text",
@@ -36,6 +48,63 @@ const FIELD_TYPE_LABELS: Record<FormFieldType, string> = {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function DeviceIcon({ device }: { device: DeviceClass }) {
+  if (device === "desktop") {
+    return (
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+        <rect
+          x="1.5"
+          y="2.5"
+          width="13"
+          height="9"
+          rx="1.2"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.3"
+        />
+        <path
+          d="M5.5 13.5h5M8 11.5v2"
+          stroke="currentColor"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+  if (device === "tablet") {
+    return (
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+        <rect
+          x="3"
+          y="1.75"
+          width="10"
+          height="12.5"
+          rx="1.4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.3"
+        />
+        <circle cx="8" cy="12.1" r="0.65" fill="currentColor" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <rect
+        x="4.5"
+        y="1.75"
+        width="7"
+        height="12.5"
+        rx="1.4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+      />
+      <circle cx="8" cy="12.1" r="0.65" fill="currentColor" />
+    </svg>
+  );
+}
+
 function categoryBadgeTone(category: FormCategory): "green" | "blue" | "amber" | "neutral" {
   switch (category) {
     case "general_enquiry":
@@ -43,11 +112,10 @@ function categoryBadgeTone(category: FormCategory): "green" | "blue" | "amber" |
     case "project_pitch":
       return "amber";
     case "strategy_call":
+    case "careers":
       return "green";
     case "partnership":
       return "neutral";
-    case "careers":
-      return "green";
   }
 }
 
@@ -94,21 +162,52 @@ function cloneConfig(cfg: FormConfig): FormConfig {
   };
 }
 
+/**
+ * 3-Pane Website Forms Studio (mirrors Page Editor & Menus Studio):
+ * - Left panel: searchable, filterable list of all 17 website forms
+ * - Center canvas: live actual website form rendered in real site CSS with responsive viewports
+ * - Right panel: live Field Builder (labels, types, single/multi dropdowns) + Email Routing & Settings
+ */
 export function MarketingForms() {
   const toast = useToast();
   const { data, error, reload } = useApi<MarketingFormsDirectoryResponse>("/admin/marketing/forms");
+
   const [selectedCategory, setSelectedCategory] = useState<FormCategory | "all">("all");
   const [query, setQuery] = useState("");
+  const [selectedFormId, setSelectedFormId] = useState<string>("home-main-cta");
 
-  // Modal / editor state
-  const [editingForm, setEditingForm] = useState<DirectoryFormItem | null>(null);
+  // Draft state for the currently active form (null = clean / synced with server data)
   const [draft, setDraft] = useState<FormConfig | null>(null);
+  const [rightTab, setRightTab] = useState<RightTab>("fields");
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [newEmailInput, setNewEmailInput] = useState("");
   const [emailError, setEmailError] = useState<string | null>(null);
   const [optionInputs, setOptionInputs] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
+
+  // Center responsive canvas state (mirrors NavigationStudio / Page Editor)
+  const [device, setDevice] = useState<DeviceClass>("desktop");
+  const [presetIds, setPresetIds] = useState<Record<DeviceClass, string>>({
+    ...DEFAULT_PRESET_ID,
+  });
+  const [rotatedByDevice, setRotatedByDevice] = useState<Record<"tablet" | "mobile", boolean>>({
+    tablet: false,
+    mobile: false,
+  });
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [zoomMode, setZoomMode] = useState<"auto" | "manual">("auto");
+  const [manualZoom, setManualZoom] = useState(1);
+  const [box, setBox] = useState({ width: 0, height: 0 });
+  const [frameReady, setFrameReady] = useState(false);
+  const [measuredHeight, setMeasuredHeight] = useState(640);
+
+  const stageRef = useRef<HTMLDivElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const presetMenuRef = useRef<HTMLDivElement>(null);
+
+  const dirty = draft !== null;
+  useUnsavedWarning(dirty);
 
   const filteredForms = useMemo(() => {
     const list = data?.forms ?? [];
@@ -126,25 +225,112 @@ export function MarketingForms() {
     });
   }, [data?.forms, selectedCategory, query]);
 
-  function openEditor(item: DirectoryFormItem) {
-    setEditingForm(item);
-    setDraft(cloneConfig(item.config));
+  const activeForm: DirectoryFormItem | null = useMemo(() => {
+    const list = data?.forms ?? [];
+    if (list.length === 0) return null;
+    return list.find((f) => f.id === selectedFormId) ?? list[0] ?? null;
+  }, [data?.forms, selectedFormId]);
+
+  const activeConfig: FormConfig | null = useMemo(() => {
+    if (!activeForm) return null;
+    if (draft && draft.formId === activeForm.id) return draft;
+    return activeForm.config;
+  }, [activeForm, draft]);
+
+  // Measure center canvas box for auto-fit zoom
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect;
+      if (rect) setBox({ width: rect.width, height: rect.height });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [data]);
+
+  // Close viewport preset popover on outside click
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (!presetMenuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    window.addEventListener("mousedown", onDown);
+    return () => window.removeEventListener("mousedown", onDown);
+  }, [menuOpen]);
+
+  // Listen to iframe ready, dynamic height, and click-to-select field messages
+  useEffect(() => {
+    const onMsg = (e: MessageEvent<unknown>) => {
+      if (e.origin !== window.location.origin) return;
+      const msg = e.data as { type?: string; height?: number; key?: string } | null;
+      if (msg?.type === "jp-form-preview:ready") setFrameReady(true);
+      if (msg?.type === "jp-form-preview:height" && typeof msg.height === "number") {
+        setMeasuredHeight(Math.max(480, Math.min(2400, Math.ceil(msg.height))));
+      }
+      if (msg?.type === "jp-form-preview:select-field" && typeof msg.key === "string") {
+        setRightTab("fields");
+        setExpandedKey(msg.key);
+      }
+    };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, []);
+
+  // Push live active form config + selected field into the preview iframe immediately
+  useEffect(() => {
+    if (!frameReady || !activeForm || !activeConfig) return;
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    const { recipientEmails: _omit, ...publicConfig } = activeConfig;
+    const msg: FormPreviewMessage = {
+      type: "jp-form-preview:update",
+      formId: activeForm.id,
+      config: publicConfig as PublicFormConfig,
+      selectedFieldKey: rightTab === "fields" ? expandedKey : null,
+    };
+    win.postMessage(msg, window.location.origin);
+  }, [frameReady, activeForm, activeConfig, expandedKey, rightTab]);
+
+  const activePreset = findPreset(device, presetIds[device]);
+  const isRotated = device !== "desktop" && rotatedByDevice[device];
+  const viewportWidth = isRotated ? activePreset.height : activePreset.width;
+  const viewportHeight = isRotated ? activePreset.width : activePreset.height;
+
+  const autoScale =
+    box.width > 40 ? Math.min(1, Math.max(0.2, (box.width - 24) / viewportWidth)) : 0.72;
+  const scale = zoomMode === "auto" ? autoScale : manualZoom;
+  const frameHeight = Math.max(measuredHeight, Math.min(viewportHeight, 640));
+
+  function mutateDraft(updater: (current: FormConfig) => FormConfig) {
+    if (!activeForm) return;
+    setDraft((prev) => {
+      const base = prev && prev.formId === activeForm.id ? prev : cloneConfig(activeForm.config);
+      return updater(cloneConfig(base));
+    });
+  }
+
+  async function selectForm(item: DirectoryFormItem) {
+    if (item.id === activeForm?.id) return;
+    if (dirty) {
+      const ok = await confirmDialog({
+        title: "Discard unsaved form changes?",
+        message: `You have unsaved edits on "${activeForm?.formName ?? "this form"}". Switch forms anyway?`,
+        confirmLabel: "Discard & Switch",
+        tone: "danger",
+      });
+      if (!ok) return;
+    }
+    setSelectedFormId(item.id);
+    setDraft(null);
     setExpandedKey(null);
     setNewEmailInput("");
     setEmailError(null);
     setOptionInputs({});
   }
 
-  function closeEditor() {
-    if (saving || resetting) return;
-    setEditingForm(null);
-    setDraft(null);
-    setExpandedKey(null);
-    setEmailError(null);
-  }
-
   function addRecipientEmail() {
-    if (!draft) return;
+    if (!activeConfig) return;
     const raw = newEmailInput
       .split(/[,;\s]+/)
       .map((s) => s.trim())
@@ -157,64 +343,69 @@ export function MarketingForms() {
       return;
     }
 
-    const next = [...draft.recipientEmails];
-    for (const addr of raw) {
-      if (!next.some((e) => e.toLowerCase() === addr.toLowerCase())) next.push(addr);
-    }
-    setDraft({ ...draft, recipientEmails: next });
+    mutateDraft((curr) => {
+      const next = [...curr.recipientEmails];
+      for (const addr of raw) {
+        if (!next.some((e) => e.toLowerCase() === addr.toLowerCase())) next.push(addr);
+      }
+      return { ...curr, recipientEmails: next };
+    });
     setNewEmailInput("");
     setEmailError(null);
   }
 
   function removeRecipientEmail(addr: string) {
-    if (!draft) return;
-    setDraft({
-      ...draft,
-      recipientEmails: draft.recipientEmails.filter((e) => e !== addr),
-    });
+    mutateDraft((curr) => ({
+      ...curr,
+      recipientEmails: curr.recipientEmails.filter((e) => e !== addr),
+    }));
   }
 
   function updateField(index: number, patch: Partial<FormFieldConfig>) {
-    if (!draft) return;
-    const fields = draft.fields.map((f, i) => {
-      if (i !== index) return f;
-      const merged: FormFieldConfig = { ...f, ...patch };
-      if (merged.type === "select") {
-        if (!merged.options || merged.options.length === 0) {
-          merged.options = ["Option 1", "Option 2"];
+    mutateDraft((curr) => ({
+      ...curr,
+      fields: curr.fields.map((f, i) => {
+        if (i !== index) return f;
+        const merged: FormFieldConfig = { ...f, ...patch };
+        if (merged.type === "select") {
+          if (!merged.options || merged.options.length === 0) {
+            merged.options = ["Option 1", "Option 2"];
+          }
+          if (typeof merged.multiple !== "boolean") merged.multiple = false;
+        } else {
+          delete merged.options;
+          delete merged.multiple;
         }
-        if (typeof merged.multiple !== "boolean") merged.multiple = false;
-      } else {
-        delete merged.options;
-        delete merged.multiple;
-      }
-      return merged;
-    });
-    setDraft({ ...draft, fields });
+        return merged;
+      }),
+    }));
   }
 
   function moveField(index: number, delta: -1 | 1) {
-    if (!draft) return;
-    const target = index + delta;
-    if (target < 0 || target >= draft.fields.length) return;
-    const fields = [...draft.fields];
-    const [item] = fields.splice(index, 1);
-    if (!item) return;
-    fields.splice(target, 0, item);
-    setDraft({ ...draft, fields });
+    mutateDraft((curr) => {
+      const target = index + delta;
+      if (target < 0 || target >= curr.fields.length) return curr;
+      const fields = [...curr.fields];
+      const [item] = fields.splice(index, 1);
+      if (!item) return curr;
+      fields.splice(target, 0, item);
+      return { ...curr, fields };
+    });
   }
 
   function removeField(index: number) {
-    if (!draft || !editingForm) return;
-    const field = draft.fields[index];
-    if (!field || isCoreLockedField(editingForm, field)) return;
-    const fields = draft.fields.filter((_, i) => i !== index);
-    setDraft({ ...draft, fields });
+    if (!activeForm || !activeConfig) return;
+    const field = activeConfig.fields[index];
+    if (!field || isCoreLockedField(activeForm, field)) return;
+    mutateDraft((curr) => ({
+      ...curr,
+      fields: curr.fields.filter((_, i) => i !== index),
+    }));
     if (expandedKey === field.key) setExpandedKey(null);
   }
 
   function addNewField(preset: "text" | "textarea" | "select-single" | "select-multi") {
-    if (!draft) return;
+    if (!activeConfig) return;
     const labelMap = {
       text: "New Text Field",
       textarea: "Additional Details",
@@ -222,7 +413,7 @@ export function MarketingForms() {
       "select-multi": "Services Interested In",
     } as const;
     const label = labelMap[preset];
-    const key = makeFieldKey(label, draft.fields);
+    const key = makeFieldKey(label, activeConfig.fields);
     const newField: FormFieldConfig =
       preset === "select-single"
         ? {
@@ -255,15 +446,16 @@ export function MarketingForms() {
               builtIn: false,
             };
 
-    setDraft({ ...draft, fields: [...draft.fields, newField] });
+    mutateDraft((curr) => ({ ...curr, fields: [...curr.fields, newField] }));
+    setRightTab("fields");
     setExpandedKey(key);
   }
 
   function addDropdownOption(fieldIndex: number, fieldKey: string) {
-    if (!draft) return;
+    if (!activeConfig) return;
     const raw = (optionInputs[fieldKey] ?? "").trim();
     if (!raw) return;
-    const field = draft.fields[fieldIndex];
+    const field = activeConfig.fields[fieldIndex];
     if (!field) return;
     const current = field.options ?? [];
     if (current.some((o) => o.toLowerCase() === raw.toLowerCase())) {
@@ -275,16 +467,16 @@ export function MarketingForms() {
   }
 
   function updateDropdownOption(fieldIndex: number, optIndex: number, nextValue: string) {
-    if (!draft) return;
-    const field = draft.fields[fieldIndex];
+    if (!activeConfig) return;
+    const field = activeConfig.fields[fieldIndex];
     if (!field?.options) return;
     const next = field.options.map((o, i) => (i === optIndex ? nextValue : o));
     updateField(fieldIndex, { options: next });
   }
 
   function moveDropdownOption(fieldIndex: number, optIndex: number, delta: -1 | 1) {
-    if (!draft) return;
-    const field = draft.fields[fieldIndex];
+    if (!activeConfig) return;
+    const field = activeConfig.fields[fieldIndex];
     if (!field?.options) return;
     const target = optIndex + delta;
     if (target < 0 || target >= field.options.length) return;
@@ -296,24 +488,25 @@ export function MarketingForms() {
   }
 
   function removeDropdownOption(fieldIndex: number, optIndex: number) {
-    if (!draft) return;
-    const field = draft.fields[fieldIndex];
+    if (!activeConfig) return;
+    const field = activeConfig.fields[fieldIndex];
     if (!field?.options) return;
     const next = field.options.filter((_, i) => i !== optIndex);
     updateField(fieldIndex, { options: next });
   }
 
   async function saveForm() {
-    if (!editingForm || !draft) return;
+    if (!activeForm || !activeConfig) return;
 
-    // Validate before posting
     if (newEmailInput.trim()) {
-      setEmailError("Click “Add” to include this email address or clear the input first.");
+      setRightTab("delivery");
+      setEmailError("Click “+ Add” to include this email address or clear the input first.");
       return;
     }
-    for (const f of draft.fields) {
+    for (const f of activeConfig.fields) {
       if (!f.label.trim()) {
         toast("error", "Every field must have a label.");
+        setRightTab("fields");
         setExpandedKey(f.key);
         return;
       }
@@ -321,6 +514,7 @@ export function MarketingForms() {
         const cleanOpts = (f.options ?? []).map((o) => o.trim()).filter(Boolean);
         if (cleanOpts.length === 0) {
           toast("error", `Dropdown "${f.label}" needs at least one option.`);
+          setRightTab("fields");
           setExpandedKey(f.key);
           return;
         }
@@ -328,10 +522,10 @@ export function MarketingForms() {
     }
 
     const payload: FormConfig = {
-      formId: editingForm.id,
-      recipientEmails: draft.recipientEmails,
-      submitLabel: draft.submitLabel?.trim() || undefined,
-      fields: draft.fields.map((f) => ({
+      formId: activeForm.id,
+      recipientEmails: activeConfig.recipientEmails,
+      submitLabel: activeConfig.submitLabel?.trim() || undefined,
+      fields: activeConfig.fields.map((f) => ({
         ...f,
         label: f.label.trim(),
         placeholder: f.placeholder?.trim() || undefined,
@@ -346,12 +540,11 @@ export function MarketingForms() {
 
     setSaving(true);
     try {
-      await api(`/admin/marketing/forms/${encodeURIComponent(editingForm.id)}`, {
+      await api(`/admin/marketing/forms/${encodeURIComponent(activeForm.id)}`, {
         method: "PUT",
         body: payload,
       });
-      toast("success", `Saved changes to "${editingForm.formName}".`);
-      setEditingForm(null);
+      toast("success", `Saved changes to "${activeForm.formName}".`);
       setDraft(null);
       void reload();
     } catch (err) {
@@ -362,10 +555,10 @@ export function MarketingForms() {
   }
 
   async function resetFormToDefault() {
-    if (!editingForm) return;
+    if (!activeForm) return;
     if (
       !(await confirmDialog({
-        title: `Reset "${editingForm.formName}" to defaults?`,
+        title: `Reset "${activeForm.formName}" to defaults?`,
         message:
           "Any custom fields, dropdown edits, and per-form notification email overrides will be cleared. Past submissions remain intact.",
         confirmLabel: "Reset to Default",
@@ -377,12 +570,12 @@ export function MarketingForms() {
 
     setResetting(true);
     try {
-      await api(`/admin/marketing/forms/${encodeURIComponent(editingForm.id)}/reset`, {
+      await api(`/admin/marketing/forms/${encodeURIComponent(activeForm.id)}/reset`, {
         method: "POST",
       });
-      toast("success", `Reset "${editingForm.formName}" to defaults.`);
-      setEditingForm(null);
+      toast("success", `Reset "${activeForm.formName}" to defaults.`);
       setDraft(null);
+      setExpandedKey(null);
       void reload();
     } catch (err) {
       toast("error", errorMessage(err));
@@ -391,493 +584,466 @@ export function MarketingForms() {
     }
   }
 
-  const envFallbackRecipients = editingForm
-    ? editingForm.inbox === "careers"
-      ? (data?.mailStatus.careersRecipients ?? [])
-      : (data?.mailStatus.defaultRecipients ?? [])
-    : [];
+  if (error) {
+    return (
+      <div className="adm-fstudio__fallback">
+        <Notice tone="error">{error}</Notice>
+      </div>
+    );
+  }
+
+  if (!data || !activeForm || !activeConfig) {
+    return (
+      <div className="adm-fstudio__fallback">
+        <Loading shape="editor" />
+      </div>
+    );
+  }
+
+  const envFallbackRecipients =
+    activeForm.inbox === "careers"
+      ? data.mailStatus.careersRecipients
+      : data.mailStatus.defaultRecipients;
+
+  const effectiveRecipients =
+    activeConfig.recipientEmails.length > 0 ? activeConfig.recipientEmails : envFallbackRecipients;
+
+  const inboxHref =
+    activeForm.inbox === "careers"
+      ? "/admin/careers"
+      : `/admin/leads?formCategory=${encodeURIComponent(activeForm.formCategory)}`;
 
   return (
-    <>
-      <PageHeader
-        title="Website Forms"
-        description="Inspect, customize fields & dropdowns, and configure notification email routing for all 17 website form placements."
-        actions={
-          <Link href="/admin/leads" className="adm-btn adm-btn--secondary">
-            Open Enquiries Inbox →
-          </Link>
-        }
-      />
-
-      {error && <Notice tone="error">{error}</Notice>}
-
-      {!data ? (
-        <Loading shape="stats" />
-      ) : (
-        <>
-          <div className="adm-forms-cats" role="region" aria-label="Form categories summary">
-            {data.categories.map((cat) => {
-              const active = selectedCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  className={cx("adm-stat", "adm-stat--btn", active && "is-selected")}
-                  onClick={() => setSelectedCategory(active ? "all" : cat.id)}
-                >
-                  <div className="adm-forms-cat__top">
-                    <Badge tone={categoryBadgeTone(cat.id)}>{cat.shortLabel}</Badge>
-                    <span className="adm-forms-cat__places">
-                      {cat.placementCount} {cat.placementCount === 1 ? "form" : "forms"}
-                    </span>
-                  </div>
-                  <strong>{cat.submissions}</strong>
-                  <span>{cat.label}</span>
-                </button>
-              );
-            })}
+    <div className="adm-studio adm-fstudio">
+      {/* Top Studio Header Bar */}
+      <header className="adm-studio__bar">
+        <div className="adm-tb__cluster">
+          <div className="adm-fstudio__bartitle">
+            <strong>Website Forms</strong>
+            <span className="adm-fstudio__barsep">/</span>
+            <span className="adm-fstudio__barname">{activeForm.formName}</span>
           </div>
-
-          <div className="adm-forms-mailbar">
-            <div className="adm-forms-mailbar__left">
-              <Badge tone={data.mailStatus.configured ? "green" : "amber"}>
-                {data.mailStatus.configured ? "SMTP Email Active" : "SMTP Not Configured"}
-              </Badge>
-              <span className="adm-forms-mailbar__text">
-                <strong>Default Enquiries Email:</strong>{" "}
-                {data.mailStatus.defaultRecipients.length > 0 ? (
-                  <code>{data.mailStatus.defaultRecipients.join(", ")}</code>
-                ) : (
-                  <span className="adm-muted">Not set (MAIL_TO)</span>
-                )}
-                {" · "}
-                <strong>Careers Email:</strong>{" "}
-                {data.mailStatus.careersRecipients.length > 0 ? (
-                  <code>{data.mailStatus.careersRecipients.join(", ")}</code>
-                ) : (
-                  <span className="adm-muted">Not set (MAIL_TO_CAREERS)</span>
-                )}
-              </span>
-            </div>
-            {!data.mailStatus.configured && data.mailStatus.missing.length > 0 && (
-              <span className="adm-forms-mailbar__hint">
-                Missing in server <code>.env</code>: {data.mailStatus.missing.join(", ")}
-              </span>
-            )}
-          </div>
-
-          {data.totals.legacySubmissions > 0 && (
-            <Notice tone="info">
-              <strong>{data.totals.legacySubmissions}</strong> older submission
-              {data.totals.legacySubmissions === 1 ? "" : "s"} were received before form-source
-              tracking was enabled and appear as <em>Legacy / Unspecified</em> in the inbox.
-            </Notice>
+          <Badge tone={categoryBadgeTone(activeForm.formCategory)}>
+            {getFormCategoryLabel(activeForm.formCategory)}
+          </Badge>
+          {dirty ? (
+            <Badge tone="amber">Unsaved changes</Badge>
+          ) : activeForm.customized ? (
+            <Badge tone="green">Customized</Badge>
+          ) : (
+            <Badge tone="neutral">Default</Badge>
           )}
+        </div>
 
-          <div className="adm-mkt-toolbar">
-            <div className="adm-mkt-pills" role="tablist" aria-label="Filter by form category">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={selectedCategory === "all"}
-                className={cx("adm-mkt-pill", selectedCategory === "all" && "is-active")}
-                onClick={() => setSelectedCategory("all")}
-              >
-                All ({data.forms.length})
-              </button>
-              {data.categories.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selectedCategory === cat.id}
-                  className={cx("adm-mkt-pill", selectedCategory === cat.id && "is-active")}
-                  onClick={() => setSelectedCategory(cat.id)}
-                >
-                  {cat.shortLabel} ({cat.placementCount})
-                </button>
-              ))}
+        <div className="adm-tb__cluster adm-tb__cluster--right">
+          <Link href={inboxHref} className="adm-btn adm-btn--secondary adm-btn--sm">
+            {activeForm.inbox === "careers" ? "Job applications" : "Enquiries"} (
+            {activeForm.submissions}) →
+          </Link>
+          {activeForm.customized && (
+            <Button
+              variant="danger"
+              size="sm"
+              busy={resetting}
+              disabled={saving}
+              onClick={resetFormToDefault}
+            >
+              Reset
+            </Button>
+          )}
+          {dirty && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={saving || resetting}
+              onClick={() => {
+                setDraft(null);
+                setEmailError(null);
+                setNewEmailInput("");
+              }}
+            >
+              Discard
+            </Button>
+          )}
+          <Button
+            variant="primary"
+            size="sm"
+            busy={saving}
+            disabled={!dirty || resetting}
+            onClick={saveForm}
+          >
+            Save Form
+          </Button>
+        </div>
+      </header>
+
+      {/* 3-Pane Studio Workspace: Left Forms List | Center Live Form Preview | Right Properties */}
+      <div className="adm-fstudio__body">
+        {/* LEFT PANEL: All 17 Website Forms */}
+        <aside className="adm-fstudio__left" aria-label="Website forms list">
+          <div className="adm-fstudio__lefthead">
+            <div className="adm-fstudio__lefttitle">
+              <strong>Forms</strong>
+              <span className="adm-lp__pill">{data.forms.length}</span>
             </div>
+            <span className="adm-fstudio__subcount">
+              {data.totals.totalSubmissions} total enquiries
+            </span>
+          </div>
+
+          <div className="adm-fstudio__leftsearch">
             <input
               type="search"
-              className="adm-input adm-mkt-search"
-              placeholder="Search form name, page, or email…"
+              className="adm-lp__search-input"
+              placeholder="Search forms or pages…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              aria-label="Filter forms"
+              aria-label="Search forms"
             />
           </div>
 
-          {filteredForms.length === 0 ? (
-            <Empty>No form placements match that filter.</Empty>
-          ) : (
-            <div className="adm-card adm-card--flush adm-mkt-tablewrap">
-              <table className="adm-table adm-table--rows adm-table--click">
-                <thead>
-                  <tr>
-                    <th>Form Name</th>
-                    <th>Category</th>
-                    <th>Location / Page</th>
-                    <th>Fields</th>
-                    <th>Notification Email(s)</th>
-                    <th className="adm-num">Submissions</th>
-                    <th className="adm-num">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredForms.map((item) => {
-                    const inboxHref =
-                      item.inbox === "careers"
-                        ? "/admin/careers"
-                        : `/admin/leads?formCategory=${encodeURIComponent(item.formCategory)}`;
-                    const dropdownCount = item.config.fields.filter(
-                      (f) => f.type === "select",
-                    ).length;
-                    const customCount = item.config.fields.filter((f) => !f.builtIn).length;
-                    const hasCustomRecipients = item.config.recipientEmails.length > 0;
-                    return (
-                      <tr key={item.id} onClick={() => openEditor(item)}>
-                        <td>
-                          <div className="adm-forms-namecell">
-                            <strong>{item.formName}</strong>
-                            {item.customized && <Badge tone="green">Customized</Badge>}
-                          </div>
-                        </td>
-                        <td>
-                          <Badge tone={categoryBadgeTone(item.formCategory)}>
-                            {getFormCategoryLabel(item.formCategory)}
-                          </Badge>
-                        </td>
-                        <td>
-                          <div className="adm-forms-loc">
-                            <span>{item.locationLabel}</span>
-                            {item.defaultPath && (
-                              <code className="adm-attr-code">{item.defaultPath}</code>
-                            )}
-                          </div>
-                        </td>
-                        <td>
-                          <div className="adm-forms-fieldsum">
-                            <span>
-                              {item.config.fields.length}{" "}
-                              {item.config.fields.length === 1 ? "field" : "fields"}
-                            </span>
-                            {(dropdownCount > 0 || customCount > 0) && (
-                              <span className="adm-forms-fieldsum__meta">
-                                {[
-                                  dropdownCount > 0
-                                    ? `${dropdownCount} dropdown${dropdownCount === 1 ? "" : "s"}`
-                                    : null,
-                                  customCount > 0 ? `+${customCount} custom` : null,
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td>
-                          {item.effectiveRecipients.length > 0 ? (
-                            <div className="adm-forms-recip">
-                              <span
-                                className="adm-forms-recip__addr"
-                                title={item.effectiveRecipients.join(", ")}
-                              >
-                                {item.effectiveRecipients[0]}
-                                {item.effectiveRecipients.length > 1
-                                  ? ` +${item.effectiveRecipients.length - 1}`
-                                  : ""}
-                              </span>
-                              <span className="adm-forms-recip__tag">
-                                {hasCustomRecipients ? "Custom" : "Default"}
-                              </span>
-                            </div>
-                          ) : (
-                            <span className="adm-muted">Not set (Inbox only)</span>
-                          )}
-                        </td>
-                        <td className="adm-num" onClick={(e) => e.stopPropagation()}>
-                          {item.submissions > 0 ? (
-                            <Link href={inboxHref} className="adm-mkt-enqlink">
-                              <Badge tone="green">{item.submissions}</Badge>
-                            </Link>
-                          ) : (
-                            <span className="adm-muted">0</span>
-                          )}
-                        </td>
-                        <td className="adm-num" onClick={(e) => e.stopPropagation()}>
-                          <Button size="sm" onClick={() => openEditor(item)}>
-                            View / Edit
-                          </Button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
-      )}
+          <div className="adm-fstudio__catpills" role="tablist" aria-label="Filter by category">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={selectedCategory === "all"}
+              className={cx("adm-fstudio__catpill", selectedCategory === "all" && "is-active")}
+              onClick={() => setSelectedCategory("all")}
+            >
+              All ({data.forms.length})
+            </button>
+            {data.categories.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                role="tab"
+                aria-selected={selectedCategory === cat.id}
+                className={cx("adm-fstudio__catpill", selectedCategory === cat.id && "is-active")}
+                onClick={() => setSelectedCategory(cat.id)}
+              >
+                {cat.shortLabel} ({cat.placementCount})
+              </button>
+            ))}
+          </div>
 
-      <Modal
-        open={editingForm !== null && draft !== null}
-        onClose={closeEditor}
-        title={editingForm ? editingForm.formName : "Form Settings"}
-        wide
-        footer={
-          editingForm &&
-          draft && (
-            <div className="adm-fedit__footer">
-              <div>
-                {editingForm.customized && (
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    busy={resetting}
-                    disabled={saving}
-                    onClick={resetFormToDefault}
+          <div className="adm-fstudio__list">
+            {filteredForms.length === 0 ? (
+              <Empty>No forms match that filter.</Empty>
+            ) : (
+              filteredForms.map((item) => {
+                const isSelected = item.id === activeForm.id;
+                const fieldCount = isSelected
+                  ? activeConfig.fields.length
+                  : item.config.fields.length;
+                const recips = isSelected ? effectiveRecipients : item.effectiveRecipients;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={cx("adm-fstudio__formcard", isSelected && "is-active")}
+                    onClick={() => void selectForm(item)}
                   >
-                    Reset to Default
-                  </Button>
-                )}
-              </div>
-              <div className="adm-actions">
-                <Button variant="secondary" onClick={closeEditor} disabled={saving || resetting}>
-                  Cancel
-                </Button>
-                <Button variant="primary" busy={saving} disabled={resetting} onClick={saveForm}>
-                  Save Form Changes
-                </Button>
-              </div>
-            </div>
-          )
-        }
-      >
-        {editingForm && draft && (
-          <div className="adm-fedit">
-            {/* Overview strip */}
-            <div className="adm-fedit__meta">
-              <div className="adm-fedit__metaitem">
-                <span className="adm-fedit__metalabel">Category</span>
-                <Badge tone={categoryBadgeTone(editingForm.formCategory)}>
-                  {getFormCategoryLabel(editingForm.formCategory)}
-                </Badge>
-              </div>
-              <div className="adm-fedit__metaitem">
-                <span className="adm-fedit__metalabel">Placement</span>
-                <span>{editingForm.locationLabel}</span>
-              </div>
-              <div className="adm-fedit__metaitem">
-                <span className="adm-fedit__metalabel">Inbox</span>
-                <Link
-                  href={
-                    editingForm.inbox === "careers"
-                      ? "/admin/careers"
-                      : `/admin/leads?formCategory=${encodeURIComponent(editingForm.formCategory)}`
-                  }
-                  className="adm-rowlink"
-                >
-                  {editingForm.inbox === "careers" ? "Job applications" : "Enquiries"} (
-                  {editingForm.submissions})
-                </Link>
-              </div>
-            </div>
-
-            {/* Email routing & Submit Label */}
-            <section className="adm-fedit__sec">
-              <div className="adm-fedit__sechead">
-                <div>
-                  <h3>Email Routing &amp; Button</h3>
-                  <p>
-                    Control which email address(es) receive notifications when visitors submit this
-                    form.
-                  </p>
-                </div>
-              </div>
-
-              <div className="adm-fedit__routing">
-                <label className="adm-fedit__label" htmlFor="fedit-email-input">
-                  Send enquiries to (Email IDs)
-                </label>
-
-                {draft.recipientEmails.length > 0 ? (
-                  <div className="adm-fedit__chips">
-                    {draft.recipientEmails.map((addr) => (
-                      <span key={addr} className="adm-fedit__chip">
-                        <span>{addr}</span>
-                        <button
-                          type="button"
-                          aria-label={`Remove ${addr}`}
-                          onClick={() => removeRecipientEmail(addr)}
-                        >
-                          ×
-                        </button>
+                    <div className="adm-fstudio__formcard-top">
+                      <span className="adm-fstudio__formcard-name">{item.formName}</span>
+                      {item.customized && (
+                        <span className="adm-fstudio__dot" title="Customized form" />
+                      )}
+                    </div>
+                    <div className="adm-fstudio__formcard-loc">
+                      <span>{item.locationLabel}</span>
+                    </div>
+                    <div className="adm-fstudio__formcard-meta">
+                      <span>
+                        {fieldCount} {fieldCount === 1 ? "field" : "fields"}
                       </span>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="adm-fedit__fallback">
-                    {envFallbackRecipients.length > 0 ? (
-                      <>
-                        Using default server recipient:{" "}
-                        <code>{envFallbackRecipients.join(", ")}</code>
-                      </>
-                    ) : (
-                      <>
-                        No default recipient set in server <code>.env</code> yet. Submissions are
-                        always saved to the Admin Inbox; add an email below to route alerts once
-                        SMTP is configured.
-                      </>
-                    )}
-                  </div>
+                      <span className="adm-fstudio__formcard-sep">·</span>
+                      <span title={recips.join(", ") || "Inbox only"}>
+                        {recips.length > 0 ? recips[0] : "Inbox only"}
+                      </span>
+                      {item.submissions > 0 && (
+                        <span className="adm-fstudio__formcard-count">{item.submissions}</span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </aside>
+
+        {/* CENTER PANEL: Live Actual Form Preview */}
+        <section className="adm-fstudio__center" aria-label="Live form preview">
+          <div className="adm-livepv__bar adm-livepv__bar--clean adm-navstudio__vpbar">
+            <div className="adm-livepv__group" role="group" aria-label="Preview device">
+              {DEVICE_ORDER.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  className={cx("adm-livepv__device", device === d && "is-active")}
+                  aria-pressed={device === d}
+                  title={DEVICE_LABELS[d]}
+                  onClick={() => {
+                    setDevice(d);
+                    setMenuOpen(false);
+                  }}
+                >
+                  <DeviceIcon device={d} />
+                </button>
+              ))}
+            </div>
+
+            <div className="adm-livepv__presetwrap" ref={presetMenuRef}>
+              <button
+                type="button"
+                className="adm-livepv__preset"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((o) => !o)}
+              >
+                <span>{activePreset.label}</span>
+                <span className="adm-livepv__dims">
+                  {viewportWidth}×{viewportHeight}
+                </span>
+              </button>
+              {menuOpen && (
+                <div className="adm-livepv__menu" role="menu">
+                  {DEVICE_PRESETS[device].map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={p.id === activePreset.id}
+                      className={cx(
+                        "adm-livepv__menuitem",
+                        p.id === activePreset.id && "is-active",
+                      )}
+                      onClick={() => {
+                        setPresetIds((prev) => ({ ...prev, [device]: p.id }));
+                        setMenuOpen(false);
+                      }}
+                    >
+                      <span>{p.label}</span>
+                      <span className="adm-livepv__menuitem-dims">
+                        {p.width}×{p.height}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className={cx("adm-livepv__rotate", isRotated && "is-active")}
+              disabled={device === "desktop"}
+              title={
+                device === "desktop"
+                  ? "Rotate is available on Tablet and Mobile"
+                  : isRotated
+                    ? "Switch to Portrait"
+                    : "Rotate to Landscape"
+              }
+              aria-label="Rotate viewport"
+              onClick={() => {
+                if (device === "desktop") return;
+                setRotatedByDevice((prev) => ({ ...prev, [device]: !prev[device] }));
+              }}
+            >
+              ↻
+            </button>
+
+            <select
+              className="adm-livepv__zoom-select"
+              aria-label="Preview zoom"
+              value={zoomMode === "auto" ? "auto" : String(manualZoom)}
+              onChange={(e) => {
+                if (e.target.value === "auto") {
+                  setZoomMode("auto");
+                } else {
+                  setZoomMode("manual");
+                  setManualZoom(Number(e.target.value));
+                }
+              }}
+            >
+              <option value="auto">Fit ({Math.round(autoScale * 100)}%)</option>
+              {ZOOM_PRESETS.map((z) => (
+                <option key={z} value={String(z)}>
+                  {Math.round(z * 100)}%
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              className="adm-fstudio__mailpill"
+              title="Click to edit notification email routing"
+              onClick={() => setRightTab("delivery")}
+            >
+              <span
+                className={cx(
+                  "adm-fstudio__maildot",
+                  data.mailStatus.configured ? "is-ok" : "is-warn",
                 )}
+              />
+              <span>
+                {effectiveRecipients.length > 0
+                  ? `To: ${effectiveRecipients[0]}${effectiveRecipients.length > 1 ? ` +${effectiveRecipients.length - 1}` : ""}`
+                  : data.mailStatus.configured
+                    ? "No recipient set"
+                    : "SMTP not configured"}
+              </span>
+            </button>
+          </div>
 
-                <div className="adm-fedit__emailrow">
-                  <input
-                    id="fedit-email-input"
-                    type="email"
-                    className="adm-input"
-                    placeholder="Add email address (e.g. sales@jamipartners.com)…"
-                    value={newEmailInput}
-                    onChange={(e) => {
-                      setNewEmailInput(e.target.value);
-                      if (emailError) setEmailError(null);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        addRecipientEmail();
-                      }
-                    }}
-                  />
-                  <Button size="sm" onClick={addRecipientEmail}>
-                    + Add Email
-                  </Button>
+          <div className="adm-navstudio__stage" ref={stageRef}>
+            <div
+              className="adm-navstudio__framewrap"
+              style={{
+                width: Math.round(viewportWidth * scale),
+                height: Math.round(frameHeight * scale),
+              }}
+            >
+              <iframe
+                ref={iframeRef}
+                src="/admin/live-preview/form"
+                title={`Live preview of ${activeForm.formName}`}
+                className="adm-navstudio__iframe"
+                style={{
+                  width: viewportWidth,
+                  height: frameHeight,
+                  transform: `scale(${scale})`,
+                  transformOrigin: "top left",
+                }}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* RIGHT PANEL: Properties Inspector (Fields | Delivery & Settings) */}
+        <aside className="adm-fstudio__right" aria-label="Form properties inspector">
+          <div className="adm-fstudio__righthead">
+            <div className="adm-fstudio__rtabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rightTab === "fields"}
+                className={cx("adm-fstudio__rtab", rightTab === "fields" && "is-active")}
+                onClick={() => setRightTab("fields")}
+              >
+                Fields ({activeConfig.fields.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rightTab === "delivery"}
+                className={cx("adm-fstudio__rtab", rightTab === "delivery" && "is-active")}
+                onClick={() => setRightTab("delivery")}
+              >
+                Email &amp; Settings
+              </button>
+            </div>
+          </div>
+
+          <div className="adm-fstudio__rightscroll">
+            {rightTab === "fields" ? (
+              <div className="adm-fstudio__rbody">
+                <div className="adm-fstudio__addbox">
+                  <span className="adm-fstudio__rlabel">Add New Field</span>
+                  <div className="adm-fstudio__addgrid">
+                    <Button size="sm" onClick={() => addNewField("text")}>
+                      + Text
+                    </Button>
+                    <Button size="sm" onClick={() => addNewField("textarea")}>
+                      + Paragraph
+                    </Button>
+                    <Button size="sm" onClick={() => addNewField("select-single")}>
+                      + Dropdown (Single)
+                    </Button>
+                    <Button size="sm" onClick={() => addNewField("select-multi")}>
+                      + Dropdown (Multi)
+                    </Button>
+                  </div>
                 </div>
-                {emailError && <small className="adm-error">{emailError}</small>}
-              </div>
 
-              <div className="adm-fedit__submitrow">
-                <label className="adm-fedit__label" htmlFor="fedit-submit-label">
-                  Submit Button Label
-                </label>
-                <input
-                  id="fedit-submit-label"
-                  type="text"
-                  className="adm-input"
-                  maxLength={80}
-                  value={draft.submitLabel ?? ""}
-                  placeholder="Send Request"
-                  onChange={(e) => setDraft({ ...draft, submitLabel: e.target.value })}
-                />
-              </div>
-            </section>
-
-            {/* Fields Builder */}
-            <section className="adm-fedit__sec">
-              <div className="adm-fedit__sechead">
-                <div>
-                  <h3>Form Fields ({draft.fields.length})</h3>
-                  <p>
-                    Click any field to edit its label, placeholder, dropdown options, or single /
-                    multi-select mode.
-                  </p>
+                <div className="adm-fstudio__fieldhint">
+                  Click any field below — or click it directly on the live form — to inspect and
+                  edit its properties.
                 </div>
-                <div className="adm-fedit__addbar">
-                  <Button size="sm" onClick={() => addNewField("text")}>
-                    + Text
-                  </Button>
-                  <Button size="sm" onClick={() => addNewField("textarea")}>
-                    + Paragraph
-                  </Button>
-                  <Button size="sm" onClick={() => addNewField("select-single")}>
-                    + Dropdown (Single)
-                  </Button>
-                  <Button size="sm" onClick={() => addNewField("select-multi")}>
-                    + Dropdown (Multi)
-                  </Button>
-                </div>
-              </div>
 
-              <div className="adm-fedit__fields">
-                {draft.fields.map((field, index) => {
-                  const locked = isCoreLockedField(editingForm, field);
-                  const isOpen = expandedKey === field.key;
-                  const typeSummary =
-                    field.type === "select"
-                      ? field.multiple
-                        ? `Dropdown · Multi (${field.options?.length ?? 0})`
-                        : `Dropdown · Single (${field.options?.length ?? 0})`
-                      : FIELD_TYPE_LABELS[field.type];
+                <div className="adm-fedit__fields">
+                  {activeConfig.fields.map((field, index) => {
+                    const locked = isCoreLockedField(activeForm, field);
+                    const isOpen = expandedKey === field.key;
+                    const typeSummary =
+                      field.type === "select"
+                        ? field.multiple
+                          ? `Multi (${field.options?.length ?? 0})`
+                          : `Single (${field.options?.length ?? 0})`
+                        : FIELD_TYPE_LABELS[field.type];
 
-                  return (
-                    <div key={field.key} className={cx("adm-fedit__field", isOpen && "is-open")}>
-                      <div className="adm-fedit__fieldhead">
-                        <button
-                          type="button"
-                          className="adm-fedit__fieldtoggle"
-                          onClick={() => setExpandedKey(isOpen ? null : field.key)}
-                          aria-expanded={isOpen}
-                        >
-                          <span className="adm-fedit__idx">
-                            {String(index + 1).padStart(2, "0")}
-                          </span>
-                          <span className="adm-fedit__fname">{field.label || "(Untitled)"}</span>
-                          <span className="adm-fedit__badges">
-                            <Badge tone={field.type === "select" ? "blue" : "neutral"}>
-                              {typeSummary}
-                            </Badge>
-                            {field.required && <Badge tone="amber">Required</Badge>}
-                            {locked && <Badge tone="neutral">Core</Badge>}
-                            {!field.builtIn && <Badge tone="green">Custom</Badge>}
-                          </span>
-                          <span className="adm-fedit__chev" aria-hidden="true">
-                            {isOpen ? "▾" : "▸"}
-                          </span>
-                        </button>
-
-                        <div className="adm-fedit__fieldacts">
+                    return (
+                      <div key={field.key} className={cx("adm-fedit__field", isOpen && "is-open")}>
+                        <div className="adm-fedit__fieldhead">
                           <button
                             type="button"
-                            className="adm-navitem__iconbtn"
-                            title="Move up"
-                            aria-label={`Move ${field.label} up`}
-                            disabled={index === 0}
-                            onClick={() => moveField(index, -1)}
+                            className="adm-fedit__fieldtoggle"
+                            onClick={() => setExpandedKey(isOpen ? null : field.key)}
+                            aria-expanded={isOpen}
                           >
-                            ↑
+                            <span className="adm-fedit__idx">
+                              {String(index + 1).padStart(2, "0")}
+                            </span>
+                            <span className="adm-fedit__fname">{field.label || "(Untitled)"}</span>
+                            <span className="adm-fedit__badges">
+                              <Badge tone={field.type === "select" ? "blue" : "neutral"}>
+                                {typeSummary}
+                              </Badge>
+                              {field.required && <Badge tone="amber">Req</Badge>}
+                            </span>
+                            <span className="adm-fedit__chev" aria-hidden="true">
+                              {isOpen ? "▾" : "▸"}
+                            </span>
                           </button>
-                          <button
-                            type="button"
-                            className="adm-navitem__iconbtn"
-                            title="Move down"
-                            aria-label={`Move ${field.label} down`}
-                            disabled={index === draft.fields.length - 1}
-                            onClick={() => moveField(index, 1)}
-                          >
-                            ↓
-                          </button>
-                          <button
-                            type="button"
-                            className="adm-navitem__iconbtn is-danger"
-                            title={
-                              locked
-                                ? "Core field required by inbox records (label & options are editable)"
-                                : "Remove field"
-                            }
-                            aria-label={`Remove ${field.label}`}
-                            disabled={locked}
-                            onClick={() => removeField(index)}
-                          >
-                            ×
-                          </button>
+
+                          <div className="adm-fedit__fieldacts">
+                            <button
+                              type="button"
+                              className="adm-navitem__iconbtn"
+                              title="Move up"
+                              aria-label={`Move ${field.label} up`}
+                              disabled={index === 0}
+                              onClick={() => moveField(index, -1)}
+                            >
+                              ↑
+                            </button>
+                            <button
+                              type="button"
+                              className="adm-navitem__iconbtn"
+                              title="Move down"
+                              aria-label={`Move ${field.label} down`}
+                              disabled={index === activeConfig.fields.length - 1}
+                              onClick={() => moveField(index, 1)}
+                            >
+                              ↓
+                            </button>
+                            <button
+                              type="button"
+                              className="adm-navitem__iconbtn is-danger"
+                              title={
+                                locked
+                                  ? "Core field required by inbox records (label & options are editable)"
+                                  : "Remove field"
+                              }
+                              aria-label={`Remove ${field.label}`}
+                              disabled={locked}
+                              onClick={() => removeField(index)}
+                            >
+                              ×
+                            </button>
+                          </div>
                         </div>
-                      </div>
 
-                      {isOpen && (
-                        <div className="adm-fedit__fieldbody">
-                          <div className="adm-fedit__grid2">
+                        {isOpen && (
+                          <div className="adm-fedit__fieldbody">
                             <label className="adm-navfield">
                               <span>Field Label</span>
                               <input
@@ -921,161 +1087,267 @@ export function MarketingForms() {
                               />
                             </label>
 
-                            <div className="adm-navfield adm-fedit__reqwrap">
-                              <span>Validation</span>
-                              <label className="adm-navcheck">
-                                <input
-                                  type="checkbox"
-                                  checked={field.required}
-                                  disabled={locked}
-                                  onChange={(e) =>
-                                    updateField(index, { required: e.target.checked })
-                                  }
-                                />
-                                <span>
-                                  Required field{locked ? " (always required for core field)" : ""}
-                                </span>
-                              </label>
-                            </div>
-                          </div>
+                            <label className="adm-navcheck">
+                              <input
+                                type="checkbox"
+                                checked={field.required}
+                                disabled={locked}
+                                onChange={(e) => updateField(index, { required: e.target.checked })}
+                              />
+                              <span>Required field{locked ? " (core field)" : ""}</span>
+                            </label>
 
-                          {field.type === "select" && (
-                            <div className="adm-fedit__ddbox">
-                              <div className="adm-fedit__ddtop">
-                                <div>
-                                  <span className="adm-fedit__ddtitle">
-                                    Dropdown Selection Mode
-                                  </span>
+                            {field.type === "select" && (
+                              <div className="adm-fedit__ddbox">
+                                <div className="adm-fstudio__ddmode">
+                                  <span className="adm-fedit__ddtitle">Selection Mode</span>
+                                  <div className="adm-fedit__seg" role="radiogroup">
+                                    <button
+                                      type="button"
+                                      role="radio"
+                                      aria-checked={!field.multiple}
+                                      className={cx(
+                                        "adm-fedit__segbtn",
+                                        !field.multiple && "is-active",
+                                      )}
+                                      onClick={() => updateField(index, { multiple: false })}
+                                    >
+                                      Single Item
+                                    </button>
+                                    <button
+                                      type="button"
+                                      role="radio"
+                                      aria-checked={Boolean(field.multiple)}
+                                      className={cx(
+                                        "adm-fedit__segbtn",
+                                        Boolean(field.multiple) && "is-active",
+                                      )}
+                                      onClick={() => updateField(index, { multiple: true })}
+                                    >
+                                      Multiple Items
+                                    </button>
+                                  </div>
                                   <p className="adm-fedit__ddhint">
                                     {field.multiple
-                                      ? "Visitors can check multiple items from this dropdown."
-                                      : "Visitors can pick a single item from this dropdown."}
+                                      ? "Visitors can check multiple options."
+                                      : "Visitors pick one option from the list."}
                                   </p>
                                 </div>
-                                <div className="adm-fedit__seg" role="radiogroup">
-                                  <button
-                                    type="button"
-                                    role="radio"
-                                    aria-checked={!field.multiple}
-                                    className={cx(
-                                      "adm-fedit__segbtn",
-                                      !field.multiple && "is-active",
-                                    )}
-                                    onClick={() => updateField(index, { multiple: false })}
-                                  >
-                                    Single Item
-                                  </button>
-                                  <button
-                                    type="button"
-                                    role="radio"
-                                    aria-checked={Boolean(field.multiple)}
-                                    className={cx(
-                                      "adm-fedit__segbtn",
-                                      Boolean(field.multiple) && "is-active",
-                                    )}
-                                    onClick={() => updateField(index, { multiple: true })}
-                                  >
-                                    Multiple Items
-                                  </button>
-                                </div>
-                              </div>
 
-                              <div className="adm-fedit__optlist">
-                                <span className="adm-fedit__ddtitle">
-                                  Dropdown List Items ({field.options?.length ?? 0})
-                                </span>
-                                {(field.options ?? []).map((opt, optIdx) => (
-                                  <div
-                                    key={`${field.key}-opt-${optIdx}`}
-                                    className="adm-fedit__optrow"
-                                  >
-                                    <span className="adm-fedit__optnum">{optIdx + 1}</span>
+                                <div className="adm-fedit__optlist">
+                                  <span className="adm-fedit__ddtitle">
+                                    Dropdown List Items ({field.options?.length ?? 0})
+                                  </span>
+                                  {(field.options ?? []).map((opt, optIdx) => (
+                                    <div
+                                      key={`${field.key}-opt-${optIdx}`}
+                                      className="adm-fedit__optrow"
+                                    >
+                                      <span className="adm-fedit__optnum">{optIdx + 1}</span>
+                                      <input
+                                        type="text"
+                                        className="adm-input"
+                                        maxLength={120}
+                                        value={opt}
+                                        onChange={(e) =>
+                                          updateDropdownOption(index, optIdx, e.target.value)
+                                        }
+                                      />
+                                      <button
+                                        type="button"
+                                        className="adm-navitem__iconbtn"
+                                        title="Move up"
+                                        disabled={optIdx === 0}
+                                        onClick={() => moveDropdownOption(index, optIdx, -1)}
+                                      >
+                                        ↑
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="adm-navitem__iconbtn"
+                                        title="Move down"
+                                        disabled={optIdx === (field.options?.length ?? 0) - 1}
+                                        onClick={() => moveDropdownOption(index, optIdx, 1)}
+                                      >
+                                        ↓
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="adm-navitem__iconbtn is-danger"
+                                        title="Remove option"
+                                        disabled={(field.options?.length ?? 0) <= 1}
+                                        onClick={() => removeDropdownOption(index, optIdx)}
+                                      >
+                                        ×
+                                      </button>
+                                    </div>
+                                  ))}
+
+                                  <div className="adm-fedit__optadd">
                                     <input
                                       type="text"
                                       className="adm-input"
                                       maxLength={120}
-                                      value={opt}
+                                      placeholder="New dropdown option…"
+                                      value={optionInputs[field.key] ?? ""}
                                       onChange={(e) =>
-                                        updateDropdownOption(index, optIdx, e.target.value)
+                                        setOptionInputs((prev) => ({
+                                          ...prev,
+                                          [field.key]: e.target.value,
+                                        }))
                                       }
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") {
+                                          e.preventDefault();
+                                          addDropdownOption(index, field.key);
+                                        }
+                                      }}
                                     />
-                                    <button
-                                      type="button"
-                                      className="adm-navitem__iconbtn"
-                                      title="Move option up"
-                                      disabled={optIdx === 0}
-                                      onClick={() => moveDropdownOption(index, optIdx, -1)}
+                                    <Button
+                                      size="sm"
+                                      onClick={() => addDropdownOption(index, field.key)}
                                     >
-                                      ↑
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="adm-navitem__iconbtn"
-                                      title="Move option down"
-                                      disabled={optIdx === (field.options?.length ?? 0) - 1}
-                                      onClick={() => moveDropdownOption(index, optIdx, 1)}
-                                    >
-                                      ↓
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="adm-navitem__iconbtn is-danger"
-                                      title="Remove option"
-                                      disabled={(field.options?.length ?? 0) <= 1}
-                                      onClick={() => removeDropdownOption(index, optIdx)}
-                                    >
-                                      ×
-                                    </button>
+                                      + Add
+                                    </Button>
                                   </div>
-                                ))}
-
-                                <div className="adm-fedit__optadd">
-                                  <input
-                                    type="text"
-                                    className="adm-input"
-                                    maxLength={120}
-                                    placeholder="Add a new dropdown option…"
-                                    value={optionInputs[field.key] ?? ""}
-                                    onChange={(e) =>
-                                      setOptionInputs((prev) => ({
-                                        ...prev,
-                                        [field.key]: e.target.value,
-                                      }))
-                                    }
-                                    onKeyDown={(e) => {
-                                      if (e.key === "Enter") {
-                                        e.preventDefault();
-                                        addDropdownOption(index, field.key);
-                                      }
-                                    }}
-                                  />
-                                  <Button
-                                    size="sm"
-                                    onClick={() => addDropdownOption(index, field.key)}
-                                  >
-                                    + Add Item
-                                  </Button>
                                 </div>
                               </div>
-                            </div>
-                          )}
-                        </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {activeForm.formCategory === "careers" && (
+                  <p className="adm-fedit__note">
+                    <strong>Upload Resume (PDF/DOC/DOCX)</strong> is always included automatically
+                    on career applications.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="adm-fstudio__rbody">
+                {/* Email Routing */}
+                <div className="adm-fstudio__card">
+                  <div className="adm-fstudio__cardhead">
+                    <strong>Notification Email Routing</strong>
+                    <Badge tone={data.mailStatus.configured ? "green" : "amber"}>
+                      {data.mailStatus.configured ? "SMTP Active" : "SMTP Off"}
+                    </Badge>
+                  </div>
+                  <p className="adm-fstudio__carddesc">
+                    Choose which email address(es) receive alerts when this form is submitted.
+                  </p>
+
+                  {activeConfig.recipientEmails.length > 0 ? (
+                    <div className="adm-fedit__chips">
+                      {activeConfig.recipientEmails.map((addr) => (
+                        <span key={addr} className="adm-fedit__chip">
+                          <span>{addr}</span>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${addr}`}
+                            onClick={() => removeRecipientEmail(addr)}
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="adm-fedit__fallback">
+                      {envFallbackRecipients.length > 0 ? (
+                        <>
+                          Default server email: <code>{envFallbackRecipients.join(", ")}</code>
+                        </>
+                      ) : (
+                        <>
+                          No default recipient set in server <code>.env</code> yet (
+                          <code>
+                            {activeForm.inbox === "careers" ? "MAIL_TO_CAREERS" : "MAIL_TO"}
+                          </code>
+                          ). Submissions always save to the Admin Inbox.
+                        </>
                       )}
                     </div>
-                  );
-                })}
-              </div>
+                  )}
 
-              {editingForm.formCategory === "careers" && (
-                <p className="adm-fedit__note">
-                  Note: The <strong>Upload Resume (PDF/DOC/DOCX)</strong> file attachment field is
-                  always included automatically on career applications.
-                </p>
-              )}
-            </section>
+                  <div className="adm-fedit__emailrow">
+                    <input
+                      type="email"
+                      className="adm-input"
+                      placeholder="sales@jamipartners.com"
+                      value={newEmailInput}
+                      onChange={(e) => {
+                        setNewEmailInput(e.target.value);
+                        if (emailError) setEmailError(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addRecipientEmail();
+                        }
+                      }}
+                    />
+                    <Button size="sm" onClick={addRecipientEmail}>
+                      + Add
+                    </Button>
+                  </div>
+                  {emailError && <small className="adm-error">{emailError}</small>}
+
+                  {!data.mailStatus.configured && data.mailStatus.missing.length > 0 && (
+                    <p className="adm-fstudio__smtphint">
+                      Missing in server <code>.env</code>: {data.mailStatus.missing.join(", ")}
+                    </p>
+                  )}
+                </div>
+
+                {/* Submit Button */}
+                <div className="adm-fstudio__card">
+                  <strong>Submit Button</strong>
+                  <label className="adm-navfield">
+                    <span>Button Label</span>
+                    <input
+                      type="text"
+                      className="adm-input"
+                      maxLength={80}
+                      value={activeConfig.submitLabel ?? ""}
+                      placeholder="Send Request"
+                      onChange={(e) =>
+                        mutateDraft((curr) => ({ ...curr, submitLabel: e.target.value }))
+                      }
+                    />
+                  </label>
+                </div>
+
+                {/* Placement Details */}
+                <div className="adm-fstudio__card">
+                  <strong>Form Placement Details</strong>
+                  <dl className="adm-fstudio__dl">
+                    <dt>Form ID</dt>
+                    <dd>
+                      <code>{activeForm.id}</code>
+                    </dd>
+                    <dt>Category</dt>
+                    <dd>{getFormCategoryLabel(activeForm.formCategory)}</dd>
+                    <dt>Page / Location</dt>
+                    <dd>{activeForm.locationLabel}</dd>
+                    <dt>Destination Inbox</dt>
+                    <dd>
+                      <Link href={inboxHref} className="adm-rowlink">
+                        {activeForm.inbox === "careers" ? "Job applications" : "Enquiries"} (
+                        {activeForm.submissions})
+                      </Link>
+                    </dd>
+                  </dl>
+                </div>
+              </div>
+            )}
           </div>
-        )}
-      </Modal>
-    </>
+        </aside>
+      </div>
+    </div>
   );
 }

@@ -6,6 +6,7 @@ import {
   partnerLeadSchema,
   resolveFormIdByName,
   type CustomFieldValues,
+  type PublicFormConfig,
 } from "@jp/schemas";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -18,7 +19,7 @@ const TEXT = "wpcf7-form-control wpcf7-text";
 const REQUIRED_TEXT = `${TEXT} wpcf7-validates-as-required`;
 
 /** "Become a Partner" popup. */
-export function PartnerForm() {
+export function PartnerForm({ overrideConfig }: { overrideConfig?: PublicFormConfig } = {}) {
   const pathname = usePathname() || "/";
   const { formSource } = usePopups();
   const [customValues, setCustomValues] = useState<CustomFieldValues>({});
@@ -30,7 +31,7 @@ export function PartnerForm() {
       ? "Clients & Partners (Become a partner)"
       : "Home Page (Become a partner)");
   const formId = resolveFormIdByName(resolvedFormName, "home-become-partner");
-  const config = useFormConfig(formId);
+  const config = useFormConfig(formId, overrideConfig);
 
   const fieldByKey = new Map(config.fields.map((f) => [f.key, f]));
   const fullNameCfg = fieldByKey.get("fullName");

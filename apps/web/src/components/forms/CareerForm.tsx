@@ -11,6 +11,7 @@ import {
   careerApplicationSchema,
   resolveFormIdByName,
   type CustomFieldValues,
+  type PublicFormConfig,
 } from "@jp/schemas";
 import { useState, type SelectHTMLAttributes } from "react";
 import { usePopups } from "@/components/site/Popups";
@@ -61,14 +62,14 @@ function PlaceholderSelect({ className, ...props }: SelectHTMLAttributes<HTMLSel
 }
 
 /** "Join the Team" popup with resume upload. */
-export function CareerForm() {
+export function CareerForm({ overrideConfig }: { overrideConfig?: PublicFormConfig } = {}) {
   const { formSource } = usePopups();
   const [customValues, setCustomValues] = useState<CustomFieldValues>({});
   const [expertiseMulti, setExpertiseMulti] = useState<string[]>([]);
   const [lastRoleMulti, setLastRoleMulti] = useState<string[]>([]);
 
   const formId = resolveFormIdByName(formSource?.formName, "home-join-team");
-  const config = useFormConfig(formId);
+  const config = useFormConfig(formId, overrideConfig);
 
   const fieldByKey = new Map(config.fields.map((f) => [f.key, f]));
   const fullNameCfg = fieldByKey.get("fullName");

@@ -45,12 +45,13 @@ async function fetchPublicFormConfigs(): Promise<Record<string, PublicFormConfig
  * Fetches the admin-configured fields & dropdown options for a website form placement,
  * starting synchronously with the canonical defaults so SSR/initial render never flickers.
  */
-export function useFormConfig(formId: string): PublicFormConfig {
+export function useFormConfig(formId: string, overrideConfig?: PublicFormConfig): PublicFormConfig {
   const [fetched, setFetched] = useState<Record<string, PublicFormConfig> | null>(
     () => cachedForms,
   );
 
   useEffect(() => {
+    if (overrideConfig) return;
     let active = true;
     void fetchPublicFormConfigs().then((map) => {
       if (active) setFetched(map);
@@ -58,8 +59,9 @@ export function useFormConfig(formId: string): PublicFormConfig {
     return () => {
       active = false;
     };
-  }, [formId]);
+  }, [formId, overrideConfig]);
 
+  if (overrideConfig) return overrideConfig;
   return fetched?.[formId] ?? toPublicDefault(formId);
 }
 
