@@ -105,7 +105,7 @@ export function ContactForm({
   const companyLabel = companyCfg?.label || (isPage ? "Company Name" : "Company Name (Optional)");
   const emailLabel = emailCfg?.label || "Email Address";
   const phoneLabel = phoneCfg?.label || "Phone Number";
-  const messageLabel = messageCfg?.label || "Tell Us About the Project (Optional)";
+  const messageLabel = messageCfg?.label || "Tell Us About The Project (Optional)";
 
   const { errors } = form;
   const inRow = layout !== "popup";

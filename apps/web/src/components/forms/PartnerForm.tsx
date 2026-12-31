@@ -19,7 +19,7 @@ import { CustomFormFields, useFormConfig, validateCustomFields } from "./useForm
 const TEXT = "wpcf7-form-control wpcf7-text";
 const REQUIRED_TEXT = `${TEXT} wpcf7-validates-as-required`;
 
-/** "Become a Partner" popup. */
+/** "Become A Partner" popup. */
 export function PartnerForm({ overrideConfig }: { overrideConfig?: PublicFormConfig } = {}) {
   const pathname = usePathname() || "/";
   const { formSource } = usePopups();
@@ -148,7 +148,7 @@ export function PartnerForm({ overrideConfig }: { overrideConfig?: PublicFormCon
             </div>
           </div>
         )}
-        <SubmitButton label={config.submitLabel || "Become a Partner"} />
+        <SubmitButton label={config.submitLabel || "Become A Partner"} />
       </div>
     </Cf7Form>
   );

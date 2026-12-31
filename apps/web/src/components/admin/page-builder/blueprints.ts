@@ -196,7 +196,7 @@ export function buildBlueprintContent(
           {
             id: makeSectionId("practices"),
             type: "practices",
-            heading: "Some of Our Highlighted Practices",
+            heading: "Some Of Our Highlighted Practices",
             items: [
               {
                 image: asset(
@@ -304,7 +304,7 @@ export function buildBlueprintContent(
             categoryName: customTitle ? customTitle : "Software\nDevelopment",
             eyebrow: "Innovate, Build, and Scale with Custom Technology Solutions",
             heading:
-              "Digital Innovation & Technology Development Services for Scalable\nBusiness Growth",
+              "Digital Innovation & Technology Development Services For Scalable\nBusiness Growth",
             text: "We develop scalable digital solutions, from AI-powered applications to fintech platforms, ensuring seamless integrations and user-centric designs. Our technology expertise helps businesses stay ahead in a fast-evolving digital landscape.",
             items: [
               {
@@ -505,7 +505,7 @@ export function buildBlueprintContent(
             heading: "Let’s Build Technology That Powers Your Business Growth",
             text: "Whether you need a structured development approach or continuous product evolution, we ensure seamless execution that meets your goals. Let’s turn your ideas into reality.",
             emailPlaceholder: "Business email",
-            buttonLabel: "Schedule a Strategy Call",
+            buttonLabel: "Schedule A Strategy Call",
             image: asset("/images/services/software-development/strategy-cta.png", 1380, 920),
           },
           starter("caseStudies"),
@@ -874,7 +874,7 @@ export function buildBlueprintContent(
           {
             ...starter("pageBanner"),
             breadcrumb: { label: title, bold: true },
-            eyebrow: "From Ideas to Execution —",
+            eyebrow: "From Ideas To Execution —",
             title: customTitle || "Engineering the Future Through Technology",
             text: "Comprehensive technology services spanning custom software engineering, platform implementation, and high-performing delivery teams.",
             buttonLabel: "Let's Build Together",

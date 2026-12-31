@@ -8,7 +8,7 @@ import { cx } from "@/lib/cx";
 import { inspectable } from "./componentStyle";
 
 /**
- * "Trusted by Our Prestigious Clients" logo strip (.gientSec). Every logo fits inside the
+ * "Trusted By Our Prestigious Clients" logo strip (.gientSec). Every logo fits inside the
  * same box with the same gap on each side (see .jp-logo-strip in additions.css). Speed and logo
  * height come from the section's "Slider & logo size" settings in the admin.
  */

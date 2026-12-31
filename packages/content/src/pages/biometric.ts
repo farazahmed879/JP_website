@@ -88,15 +88,15 @@ export const biometricPage: Page = {
       heading: "Our solution, offers organizations 3 Powerful AI Based Modules ",
       cards: [
         {
-          title: "NADRA Four Finger Verification System\n in Your Mobile App",
+          title: "NADRA Four Finger Verification System\n In Your Mobile App",
           text: "Verification and registration process for your valued customers while they are relaxing in their homes or working at offices.",
         },
         {
-          title: "CNIC Data Extraction (OCR)\n in Your Mobile App",
+          title: "CNIC Data Extraction (OCR)\n In Your Mobile App",
           text: "It eases users by extracting relevant information from their smart ID cards through our AI based solution.",
         },
         {
-          title: "Facial Verification & Liveness Checking\n  in Your Mobile App",
+          title: "Facial Verification & Liveness Checking\n  In Your Mobile App",
           text: "Institutions can verify users by checking their facial features & checking their dynamic liveness.",
         },
       ],
@@ -144,7 +144,7 @@ export const biometricPage: Page = {
             item("finger-print-icon1.png", "Easy SDK"),
             item("finger-print-icon2.png", "Customer\n Support"),
             item("finger-print-icon3.png", "Fast & Reliable\n Capture"),
-            item("finger-print-icon4.png", "Integration with\n iOS & Android"),
+            item("finger-print-icon4.png", "Integration With\n iOS & Android"),
             item("finger-print-icon5.png", "Effective Price"),
             item("finger-print-icon6.png", "Nadra Based\n Verification"),
           ],
@@ -171,7 +171,7 @@ export const biometricPage: Page = {
       items: [
         item("face-icon01.png", "AI-Powered\n Facial Recognition"),
         item("face-icon04.png", "Fast & Reliable\n Capture"),
-        item("face-icon02.png", "Integration with\n iOS & Android"),
+        item("face-icon02.png", "Integration With\n iOS & Android"),
         item("face-icon05.png", "Pre-Processing\n Techniques"),
         item("face-icon03.png", "Dynamic Liveness\n Checking"),
       ],
@@ -180,7 +180,7 @@ export const biometricPage: Page = {
       id: "flow",
       type: "imageBlock",
       className: "verificationSec",
-      eyebrow: "Flow of Biometric Verification",
+      eyebrow: "Flow Of Biometric Verification",
       image: t("steps.png"),
     },
     {
@@ -222,10 +222,10 @@ export const biometricPage: Page = {
       stats: [
         { value: "500%", label: "Onboarding\nTime Reduction" },
         { value: "3x", label: "Faster Identity\nVerification" },
-        { value: "100%", label: "Decrease in\nManual Touchpoints" },
+        { value: "100%", label: "Decrease In\nManual Touchpoints" },
         { value: "43%", label: "Operational\nCost Reduction" },
         { value: "+87%", label: "Nadra Success\nVerification" },
-        { value: "99%", label: "Uptime and\nAccuracy" },
+        { value: "99%", label: "Uptime And\nAccuracy" },
       ],
     },
     contactBlock,

@@ -407,7 +407,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
     create: (id) => ({
       id,
       type: "clientLogos",
-      eyebrow: "Trusted by Our Prestigious Clients",
+      eyebrow: "Trusted By Our Prestigious Clients",
       heading: "Serving businesses across the globe",
     }),
   },
@@ -469,7 +469,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
     create: (id) => ({
       id,
       type: "practices",
-      heading: "Some of Our Highlighted Practices",
+      heading: "Some Of Our Highlighted Practices",
       items: [
         {
           image: asset("/assets/images/featured-services/highlighted-practices-img1.jpg", 596, 330),
@@ -561,7 +561,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
       id,
       type: "coreBenefits",
       anchor: "core",
-      eyebrow: "Core Capabilities and Operational Benefits",
+      eyebrow: "Core Capabilities And Operational Benefits",
       heading: "Bringing **Structure, Automation,** and **Governance** across the full lifecycle",
       text: "Controlled operations, automated calculations, and transparent oversight in a single governed platform.",
       boxes: [
@@ -793,7 +793,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
         {
           icon: asset("/assets/images/bor-tab-icon1.png", 24, 24),
           title: "Technology Development",
-          summary: "Building Future-Ready Solutions Through Innovation and Engineering.",
+          summary: "Building Future-Ready Solutions Through Innovation And Engineering.",
           points: [
             "Application Development",
             "AI Applications",
@@ -1000,9 +1000,9 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
       id,
       type: "partnersNetwork",
       eyebrow: "A Global Network",
-      heading: "Partnerships Strengthening Our Offerings",
+      heading: "Partnerships strengthening our offerings",
       text: "Our partner ecosystem expands our depth across enterprise platforms, cloud infrastructure, and specialized industry verticals.",
-      partnerButtonLabel: "Become a Partner",
+      partnerButtonLabel: "Become A Partner",
       learnMore: { label: "Learn More", href: "/clients-and-partners" },
       image: asset("/assets/images/partners.png", 534, 350),
     }),
@@ -1015,11 +1015,11 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
     create: (id) => ({
       id,
       type: "joinTeam",
-      eyebrow: "Join Our Team — Shape the Future with Us",
+      eyebrow: "Join Our Team — Shape The Future With Us",
       heading:
         "We are a growing team of professionals building technology for our clients with passion, focus, and collaboration",
       text: "We take pride in a culture driven by ownership, craftsmanship, and global collaboration.",
-      buttonLabel: "Join the Team",
+      buttonLabel: "Join The Team",
     }),
   },
   {
@@ -1251,7 +1251,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
       categoryIcon: asset("/images/services/software-development/category-icon.svg", 46, 46),
       categoryName: "Software\nDevelopment",
       eyebrow: "Innovate, Build, and Scale with Custom Technology Solutions",
-      heading: "Digital Innovation & Technology Development Services for Scalable\nBusiness Growth",
+      heading: "Digital Innovation & Technology Development Services For Scalable\nBusiness Growth",
       text: "We develop scalable digital solutions, from AI-powered applications to fintech platforms, ensuring seamless integrations and user-centric designs.",
       items: [
         {
@@ -1394,7 +1394,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
       heading: "Let’s Build Technology That Powers Your Business Growth",
       text: "Whether you need a structured development approach or continuous product evolution, we ensure seamless execution that meets your goals.",
       emailPlaceholder: "Business email",
-      buttonLabel: "Schedule a Strategy Call",
+      buttonLabel: "Schedule A Strategy Call",
       image: asset("/images/services/software-development/strategy-cta.png", 1380, 920),
     }),
   },
@@ -1422,7 +1422,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
       background: "/uploads/2026/09/focused-img-client-partners.jpg",
       heading: "Let’s define the right execution strategy together",
       text: "Not sure which delivery model fits your roadmap?\nLet’s align on scope, architecture, and milestones.",
-      button: { label: "Schedule a Strategy Call", popup: "general" },
+      button: { label: "Schedule A Strategy Call", popup: "general" },
     }),
   },
   {
@@ -1434,7 +1434,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
     create: (id) => ({
       id,
       type: "contactBlock",
-      heading: "Partner with Us for \nYour Next Big Move",
+      heading: "Partner With Us For \nYour Next Big Move",
       text: "We believe in turning ideas into reality and we're ready to join your journey. Reach out to us and let's start discussing your project.",
       image: asset("/assets/images/form-logo.png", 105, 107),
       submitLabel: "Send Request",
@@ -1448,7 +1448,7 @@ export const BLOCK_CATALOG: readonly BlockCatalogEntry[] = [
     create: (id) => ({
       id,
       type: "contactPageForm",
-      heading: "Have a Project in Mind or Looking for the Right Technology Partner?",
+      heading: "Have A Project In Mind Or Looking For The Right Technology Partner?",
       text: "Tell us about your goals or digital transformation initiatives. Complete the form and our team will respond promptly.",
       locationTitle: "Headquarters Location",
       address: "DTEC - Dubai Digital Park, Dubai Silicon Oasis, \nDubai, ",
