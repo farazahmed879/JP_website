@@ -296,6 +296,7 @@ function classifyField(key: string): InspectorGroup {
 function ComponentStylePanel({
   tag,
   value,
+  computed,
   pageColors,
   disabled,
   onChange,
@@ -303,6 +304,7 @@ function ComponentStylePanel({
 }: {
   tag: LayerTag;
   value: ComponentStyleOverride;
+  computed?: ComputedMetrics | null;
   pageColors: readonly string[];
   disabled: boolean;
   onChange: (next: ComponentStyleOverride, coalesce?: boolean) => void;
@@ -422,25 +424,35 @@ function ComponentStylePanel({
         <div className="adm-ri__ctrl">
           <div className="adm-ri__ctrlhead">
             <span className="adm-ri__ctrllabel">Typography</span>
-            {value.typography && (
-              <button
-                type="button"
-                className="adm-ri__clearbtn"
-                onClick={() => patch({ typography: undefined })}
-              >
-                Clear
-              </button>
-            )}
+            <span className="adm-ri__ctrlmeta">
+              <span className="adm-ri__hex">
+                {value.typography
+                  ? value.typography
+                  : computed?.typography
+                    ? `${computed.typography} · ${computed.fontSize ?? 0}px`
+                    : "0"}
+              </span>
+              {value.typography && (
+                <button
+                  type="button"
+                  className="adm-ri__clearbtn"
+                  onClick={() => patch({ typography: undefined })}
+                >
+                  Clear
+                </button>
+              )}
+            </span>
           </div>
           <div className="adm-ri__segrow adm-ri__segrow--4">
             {TYPOGRAPHY_HEADINGS.map((opt) => {
               const active = value.typography === opt.value;
+              const isLive = !value.typography && computed?.typography === opt.value;
               return (
                 <button
                   key={opt.value}
                   type="button"
-                  aria-pressed={active}
-                  className={cx("adm-ri__segbtn", active && "is-active")}
+                  aria-pressed={active || isLive}
+                  className={cx("adm-ri__segbtn", active && "is-active", isLive && "is-computed")}
                   onClick={() => patch({ typography: active ? undefined : opt.value })}
                 >
                   {opt.label}
@@ -451,12 +463,13 @@ function ComponentStylePanel({
           <div className="adm-ri__segrow adm-ri__segrow--3">
             {TYPOGRAPHY_BODY.map((opt) => {
               const active = value.typography === opt.value;
+              const isLive = !value.typography && computed?.typography === opt.value;
               return (
                 <button
                   key={opt.value}
                   type="button"
-                  aria-pressed={active}
-                  className={cx("adm-ri__segbtn", active && "is-active")}
+                  aria-pressed={active || isLive}
+                  className={cx("adm-ri__segbtn", active && "is-active", isLive && "is-computed")}
                   onClick={() => patch({ typography: active ? undefined : opt.value })}
                 >
                   {opt.label}
@@ -470,26 +483,36 @@ function ComponentStylePanel({
         <div className="adm-ri__ctrl">
           <div className="adm-ri__ctrlhead">
             <span className="adm-ri__ctrllabel">Font Weight</span>
-            {value.fontWeight && (
-              <button
-                type="button"
-                className="adm-ri__clearbtn"
-                onClick={() => patch({ fontWeight: undefined })}
-              >
-                Clear
-              </button>
-            )}
+            <span className="adm-ri__ctrlmeta">
+              <span className="adm-ri__hex">
+                {value.fontWeight
+                  ? value.fontWeight
+                  : computed?.fontWeight
+                    ? String(computed.fontWeight)
+                    : "0"}
+              </span>
+              {value.fontWeight && (
+                <button
+                  type="button"
+                  className="adm-ri__clearbtn"
+                  onClick={() => patch({ fontWeight: undefined })}
+                >
+                  Clear
+                </button>
+              )}
+            </span>
           </div>
           <div className="adm-ri__segrow adm-ri__segrow--4">
             {WEIGHT_OPTIONS.map((opt) => {
               const active = value.fontWeight === opt.value;
+              const isLive = !value.fontWeight && computed?.fontWeightPreset === opt.value;
               return (
                 <button
                   key={opt.value}
                   type="button"
                   title={opt.title}
-                  aria-pressed={active}
-                  className={cx("adm-ri__segbtn", active && "is-active")}
+                  aria-pressed={active || isLive}
+                  className={cx("adm-ri__segbtn", active && "is-active", isLive && "is-computed")}
                   onClick={() => patch({ fontWeight: active ? undefined : opt.value })}
                 >
                   {opt.label}
@@ -503,19 +526,23 @@ function ComponentStylePanel({
         <div className="adm-ri__ctrl">
           <div className="adm-ri__ctrlhead">
             <span className="adm-ri__ctrllabel">Alignment</span>
-            {value.align && (
-              <button
-                type="button"
-                className="adm-ri__clearbtn"
-                onClick={() => patch({ align: undefined })}
-              >
-                Clear
-              </button>
-            )}
+            <span className="adm-ri__ctrlmeta">
+              <span className="adm-ri__hex">{value.align ?? computed?.align ?? "0"}</span>
+              {value.align && (
+                <button
+                  type="button"
+                  className="adm-ri__clearbtn"
+                  onClick={() => patch({ align: undefined })}
+                >
+                  Clear
+                </button>
+              )}
+            </span>
           </div>
           <div className="adm-ri__segrow adm-ri__segrow--3">
             {ALIGN_OPTIONS.map((opt) => {
               const active = value.align === opt.value;
+              const isLive = !value.align && computed?.align === opt.value;
               const iconKind =
                 opt.value === "Left"
                   ? "alignLeft"
@@ -526,8 +553,8 @@ function ComponentStylePanel({
                 <button
                   key={opt.value}
                   type="button"
-                  aria-pressed={active}
-                  className={cx("adm-ri__segbtn", active && "is-active")}
+                  aria-pressed={active || isLive}
+                  className={cx("adm-ri__segbtn", active && "is-active", isLive && "is-computed")}
                   onClick={() => patch({ align: active ? undefined : opt.value })}
                 >
                   <InspectorGlyph kind={iconKind} />
@@ -542,6 +569,7 @@ function ComponentStylePanel({
         <FigmaColorControl
           label="Text Color"
           value={value.textColor ?? ""}
+          computedColor={computed?.textColor}
           pageColors={pageColors}
           disabled={disabled}
           onChange={(textColor, coalesce) => patch({ textColor }, coalesce)}
@@ -549,6 +577,7 @@ function ComponentStylePanel({
         <FigmaColorControl
           label="Highlight Color"
           value={value.highlightColor ?? ""}
+          computedColor={computed?.highlightColor}
           pageColors={pageColors}
           disabled={disabled}
           onChange={(highlightColor, coalesce) => patch({ highlightColor }, coalesce)}
@@ -556,6 +585,7 @@ function ComponentStylePanel({
         <FigmaColorControl
           label="Background Color"
           value={value.bgColor ?? ""}
+          computedColor={computed?.bgColor}
           allowTransparent
           pageColors={pageColors}
           disabled={disabled}
@@ -564,6 +594,7 @@ function ComponentStylePanel({
         <FigmaColorControl
           label="Border Color"
           value={value.borderColor ?? ""}
+          computedColor={computed?.borderColor}
           allowTransparent
           pageColors={pageColors}
           disabled={disabled}
@@ -1080,6 +1111,7 @@ function SizePositionPanel({
           <div className="adm-ri__segrow adm-ri__segrow--3">
             {ALIGN_OPTIONS.map((opt) => {
               const active = layout.align === opt.value;
+              const isLive = !layout.align && computed?.align === opt.value;
               const iconKind =
                 opt.value === "Left"
                   ? "alignLeft"
@@ -1090,8 +1122,8 @@ function SizePositionPanel({
                 <button
                   key={opt.value}
                   type="button"
-                  aria-pressed={active}
-                  className={cx("adm-ri__segbtn", active && "is-active")}
+                  aria-pressed={active || isLive}
+                  className={cx("adm-ri__segbtn", active && "is-active", isLive && "is-computed")}
                   onClick={() =>
                     patch(
                       { align: active ? undefined : opt.value },
@@ -3125,6 +3157,7 @@ export function RightInspector({
                   <ComponentStylePanel
                     tag={focusedLayer.tag}
                     value={getComponentStyle(section, focusedLayer.objectId)}
+                    computed={computedMetrics}
                     pageColors={pageColors}
                     disabled={locked}
                     onChange={(nextStyle, coalesce) =>

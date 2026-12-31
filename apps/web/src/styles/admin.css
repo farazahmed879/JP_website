@@ -3358,6 +3358,12 @@ textarea.adm-input {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
 }
 
+.adm-ri__segbtn.is-computed {
+  background: rgb(255 255 255 / 0.85);
+  color: var(--adm-text);
+  box-shadow: inset 0 0 0 1px var(--adm-line-strong);
+}
+
 .adm-ri__swatches {
   display: flex;
   flex-wrap: wrap;

@@ -1,6 +1,11 @@
 "use client";
 
-import type { ComponentStyleOverride } from "@jp/schemas";
+import type {
+  ComponentAlign,
+  ComponentFontWeight,
+  ComponentStyleOverride,
+  ComponentTypography,
+} from "@jp/schemas";
 import { type CSSProperties, useEffect, useRef } from "react";
 import { resolveComponentStyle } from "@/components/sections/componentStyle";
 import {
@@ -27,6 +32,15 @@ export type ComputedMetrics = {
   width?: number;
   height?: number;
   fontSize?: number;
+  fontWeight?: number;
+  fontWeightPreset?: ComponentFontWeight;
+  typography?: ComponentTypography;
+  align?: ComponentAlign;
+  textColor?: string;
+  highlightColor?: string;
+  bgColor?: string;
+  borderColor?: string;
+  borderWidth?: number;
   marginTop?: number;
   marginBottom?: number;
   paddingX?: number;
@@ -334,14 +348,106 @@ function measureElement(marker: Element, objectId: string | null): ComputedMetri
     if (Number.isFinite(pct) && basis > 0) borderRadius = Math.round((pct / 100) * basis);
   }
 
+  const toHex = (raw: string | undefined): string | undefined => {
+    if (!raw) return undefined;
+    const m =
+      /^rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)(?:\s*,\s*(\d+(?:\.\d+)?))?\s*\)$/.exec(
+        raw.trim(),
+      );
+    if (!m) return undefined;
+    const r = Math.min(255, Math.max(0, Math.round(Number(m[1]))));
+    const g = Math.min(255, Math.max(0, Math.round(Number(m[2]))));
+    const b = Math.min(255, Math.max(0, Math.round(Number(m[3]))));
+    const a = m[4] !== undefined ? Number(m[4]) : 1;
+    if (!Number.isFinite(a) || a <= 0.005) return undefined;
+    if (a >= 0.995) {
+      return `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+    }
+    const cleanA = a.toFixed(2).replace(/0$/, "");
+    return `rgba(${r}, ${g}, ${b}, ${cleanA})`;
+  };
+
+  const fontSize = px(cs.fontSize) ?? 0;
+  const rawWeight = Number.parseInt(cs.fontWeight, 10);
+  const fontWeight = Number.isFinite(rawWeight) ? rawWeight : 0;
+  const fontWeightPreset: ComponentFontWeight | undefined =
+    fontWeight <= 0
+      ? undefined
+      : fontWeight <= 450
+        ? "Normal"
+        : fontWeight <= 550
+          ? "Medium"
+          : fontWeight <= 650
+            ? "Semibold"
+            : "Bold";
+
+  const tagUpper = el.tagName.toUpperCase();
+  const hasText = Boolean(el.textContent?.trim()) && tagUpper !== "IMG";
+  const typography: ComponentTypography | undefined = !hasText
+    ? undefined
+    : fontSize >= 50
+      ? "Display"
+      : tagUpper === "H1" || fontSize >= 34
+        ? "H1"
+        : tagUpper === "H2" || fontSize >= 26
+          ? "H2"
+          : tagUpper === "H3" || tagUpper === "H4" || fontSize >= 20
+            ? "H3"
+            : fontSize >= 15
+              ? "B1"
+              : fontSize >= 13
+                ? "B2"
+                : "Caption";
+
+  const rawAlign = cs.textAlign.toLowerCase();
+  const align: ComponentAlign =
+    rawAlign === "center"
+      ? "Center"
+      : rawAlign === "right" || rawAlign === "end"
+        ? "Right"
+        : "Left";
+
+  const textColor = hasText ? toHex(cs.color) : undefined;
+  let highlightColor: string | undefined;
+  if (hasText) {
+    const hlEl = el.querySelector(":scope > span, :scope > b, :scope > strong");
+    if (hlEl instanceof HTMLElement) {
+      const hlHex = toHex(window.getComputedStyle(hlEl).color);
+      if (hlHex && hlHex !== textColor) highlightColor = hlHex;
+    }
+  }
+  const bgColor = toHex(cs.backgroundColor);
+  const bw = Math.max(
+    px(cs.borderTopWidth) ?? 0,
+    px(cs.borderRightWidth) ?? 0,
+    px(cs.borderBottomWidth) ?? 0,
+    px(cs.borderLeftWidth) ?? 0,
+  );
+  const hasBorder =
+    bw > 0 &&
+    (cs.borderTopStyle !== "none" ||
+      cs.borderRightStyle !== "none" ||
+      cs.borderBottomStyle !== "none" ||
+      cs.borderLeftStyle !== "none");
+  const borderColor = hasBorder ? toHex(cs.borderTopColor) : undefined;
+
   return {
-    width: rect.width > 0 ? Math.round(rect.width) : undefined,
-    height: rect.height > 0 ? Math.round(rect.height) : undefined,
-    fontSize: px(cs.fontSize),
-    marginTop: px(cs.marginTop),
-    marginBottom: px(cs.marginBottom),
-    paddingX: pl !== undefined && pr !== undefined ? Math.round((pl + pr) / 2) : (pl ?? pr),
-    paddingY: pt !== undefined && pb !== undefined ? Math.round((pt + pb) / 2) : (pt ?? pb),
+    width: rect.width > 0 ? Math.round(rect.width) : 0,
+    height: rect.height > 0 ? Math.round(rect.height) : 0,
+    fontSize: hasText ? fontSize : 0,
+    fontWeight: hasText ? fontWeight : 0,
+    fontWeightPreset: hasText ? fontWeightPreset : undefined,
+    typography,
+    align,
+    textColor,
+    highlightColor,
+    bgColor,
+    borderColor,
+    borderWidth: hasBorder ? bw : 0,
+    marginTop: px(cs.marginTop) ?? 0,
+    marginBottom: px(cs.marginBottom) ?? 0,
+    paddingX: pl !== undefined && pr !== undefined ? Math.round((pl + pr) / 2) : (pl ?? pr ?? 0),
+    paddingY: pt !== undefined && pb !== undefined ? Math.round((pt + pb) / 2) : (pt ?? pb ?? 0),
     gap: gapVal ?? 0,
     borderRadius: borderRadius ?? 0,
   };
