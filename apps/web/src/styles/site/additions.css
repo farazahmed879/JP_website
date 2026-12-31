@@ -3724,7 +3724,7 @@ h2 * {
  * Contact forms at the bottom of pages: text above, form below at full width. Side by side, the fields
  * had room for about 15 characters.
  */
-@media (min-width: 743.02px) and (max-width: 1024px) {
+@media (min-width: 743.02px) and (max-width: 991.98px) {
   .buildTogetherSec .jp-contact-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 32px;
@@ -4267,5 +4267,133 @@ h2 * {
 @media (min-width: 1480.02px) and (max-width: 1599.98px) {
   .expLeftList #tabs-nav li a {
     font-size: 19px;
+  }
+}
+
+/* Services tab headings: two lines on laptops ("... Development Services / for Scalable Business
+   Growth"); at the theme's 35px "Services" dropped to a line of its own. */
+@media (min-width: 1200.02px) and (max-width: 1365.98px) {
+  .expDtl h2 {
+    font-size: 2.5vw; /* 32px at 1280px, as on wide screens */
+  }
+}
+@media (min-width: 1024.02px) and (max-width: 1200.01px) {
+  .expDtl h2 {
+    font-size: 22px;
+  }
+}
+
+/* Contact form heading: two lines on laptops ("Ready to Solve Your Biggest / Business
+   Challenges?"); at 32px the first line was wider than its column. */
+@media (min-width: 1024.02px) and (max-width: 1365.98px) {
+  .buildTogetherSec .buildTogetherInfo h3 {
+    font-size: 2.2vw; /* 28px at 1280px */
+    line-height: 1.2;
+  }
+}
+@media (min-width: 1024.02px) and (max-width: 1199.98px) {
+  .buildTogetherSec .buildTogetherInfo h3 {
+    font-size: 22px;
+  }
+}
+
+/* "Why Work with Jami Partners" on laptops: at 32px the first line was wider than its column and
+   left "Our" alone on a line before the line break. */
+@media (min-width: 1024.02px) and (max-width: 1365.98px) {
+  .whyWorkSec .whyWorkInfo h2 {
+    font-size: 2.3vw; /* 29px at 1280px */
+  }
+}
+@media (min-width: 1024.02px) and (max-width: 1199.98px) {
+  .whyWorkSec .whyWorkInfo h2 {
+    font-size: 23px;
+  }
+}
+
+/* Home intro on tablets: the block was only 75% wide and left one word alone on the last line of
+   the heading and of the text. Wider, with lines of about the same length. */
+@media (min-width: 767.02px) and (max-width: 1024.01px) {
+  .banBotSec .jp-intro-head {
+    max-width: 88%;
+  }
+  .banBotSec .jp-intro-title,
+  .banBotSec .jp-intro-copy {
+    text-wrap: balance;
+  }
+}
+/* Same on laptops, for the heading only: it may be a little wider than the text below it. */
+@media (min-width: 1024.02px) and (max-width: 1365.98px) {
+  .banBotSec .jp-intro-title {
+    margin-inline: -70px;
+    text-wrap: balance;
+  }
+}
+
+/* Practice cards at 1024px: all seven are stacked at full width there, so the last three are as tall
+   as the first four (the theme kept their 209px from the side column). */
+@media (min-width: 1000.02px) and (max-width: 1024.01px) {
+  .blackSec .col-sm-4 .featuredServImg > img {
+    height: 330px;
+  }
+  /* The LSEG logo is near the top of its picture: keep it inside the card. */
+  .blackSec .col-sm-4 .featuredServImg:first-child > img {
+    object-position: center 25%;
+  }
+}
+/* The contact block has the desktop layout from 992px (logo below the text, form beside it): same
+   heading as on small laptops, with its line break. */
+@media (min-width: 991.99px) and (max-width: 1024.01px) {
+  .buildTogetherSec .buildTogetherInfo h3 {
+    font-size: 22px;
+    line-height: 1.2;
+  }
+  .buildTogetherSec .buildTogetherInfo h3 br {
+    display: inline;
+  }
+}
+
+/* "What are your technology challenges" banner on tablets: as wide as the cards above it, text on the
+   left and button on the right with the same space to the edges, as on desktop. */
+@media (min-width: 743.02px) and (max-width: 1024.01px) {
+  .ctaSec .align-items-center {
+    margin-inline: 0;
+    padding-inline: 32px;
+  }
+  .ctaSec .align-items-center h4 {
+    text-align: left;
+  }
+}
+
+/* Pictures in a centred column (Biometric Suite, faces and phone): the wrapper for the overlay filled
+   the whole column, which left the picture at its left edge. */
+.text-center > .jp-img-ovwrap--inline {
+  width: fit-content;
+  margin-inline: auto;
+}
+
+/* Biometric Suite challenges on tablets: the first card starts 100px lower than the one beside it, so
+   the heading moves down into that space, with about the same room above and below. */
+@media (min-width: 767.02px) and (max-width: 1024.01px) {
+  .challangeSec h2 {
+    position: relative;
+    top: 40px;
+  }
+}
+
+/* Biometric Suite case studies: heading in two lines (its first line was 5px wider than the column at
+   1024px), and on tablets the logos sit in the middle of the text beside them, not at its top. */
+@media (min-width: 991.99px) and (max-width: 1199.98px) {
+  .csSec h2 {
+    font-size: 23px;
+  }
+}
+@media (min-width: 767.02px) and (max-width: 991.98px) {
+  .csSec h2 br {
+    display: none;
+  }
+}
+@media (min-width: 767.02px) and (max-width: 1024.01px) {
+  .csSec .col-sm-6.text-center {
+    align-self: center;
   }
 }
