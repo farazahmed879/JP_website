@@ -1103,12 +1103,16 @@ export function MarketingForms() {
                             <span className="adm-fedit__idx">
                               {String(index + 1).padStart(2, "0")}
                             </span>
-                            <span className="adm-fedit__fname">{field.label || "(Untitled)"}</span>
-                            <span className="adm-fedit__badges">
-                              <Badge tone={field.type === "select" ? "blue" : "neutral"}>
-                                {typeSummary}
-                              </Badge>
-                              {field.required && <Badge tone="amber">Req</Badge>}
+                            <span className="adm-fedit__fmeta">
+                              <span className="adm-fedit__fname">
+                                {field.label || "(Untitled)"}
+                              </span>
+                              <span className="adm-fedit__badges">
+                                <Badge tone={field.type === "select" ? "blue" : "neutral"}>
+                                  {typeSummary}
+                                </Badge>
+                                {field.required && <Badge tone="amber">Req</Badge>}
+                              </span>
                             </span>
                             <span className="adm-fedit__chev" aria-hidden="true">
                               {isOpen ? "▾" : "▸"}
