@@ -6,7 +6,6 @@ import type {
   ComponentJustify,
   ComponentLayout,
   ComponentLayoutMode,
-  ComponentRadius,
   ComponentSizingMode,
   ComponentStyleOverride,
   ComponentTypography,
@@ -105,13 +104,6 @@ const ALIGN_OPTIONS: readonly { value: ComponentAlign; label: string }[] = [
   { value: "Left", label: "Left" },
   { value: "Center", label: "Center" },
   { value: "Right", label: "Right" },
-];
-
-const RADIUS_OPTIONS: readonly { value: ComponentRadius; label: string }[] = [
-  { value: "None", label: "None" },
-  { value: "MD", label: "MD" },
-  { value: "XL", label: "XL" },
-  { value: "Full", label: "Full" },
 ];
 
 const GROUPS: readonly { id: InspectorGroup; label: string }[] = [
@@ -578,38 +570,6 @@ function ComponentStylePanel({
           onChange={(borderColor, coalesce) => patch({ borderColor }, coalesce)}
         />
 
-        {/* Corner Radius (None | MD | XL | Full) */}
-        <div className="adm-ri__ctrl">
-          <div className="adm-ri__ctrlhead">
-            <span className="adm-ri__ctrllabel">Corner Radius</span>
-            {value.radius && (
-              <button
-                type="button"
-                className="adm-ri__clearbtn"
-                onClick={() => patch({ radius: undefined })}
-              >
-                Clear
-              </button>
-            )}
-          </div>
-          <div className="adm-ri__segrow adm-ri__segrow--4">
-            {RADIUS_OPTIONS.map((opt) => {
-              const active = value.radius === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  aria-pressed={active}
-                  className={cx("adm-ri__segbtn", active && "is-active")}
-                  onClick={() => patch({ radius: active ? undefined : opt.value })}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
         {hasAnyOverride && (
           <button type="button" className="adm-ri__resetfull" onClick={onReset}>
             <InspectorGlyph kind="reset" />
@@ -875,6 +835,7 @@ function SizePositionPanel({
     layout.paddingX !== undefined ||
     layout.paddingY !== undefined ||
     layout.gap !== undefined ||
+    layout.borderRadius !== undefined ||
     layout.hidden,
   );
   const effectiveWidthMode: "auto" | ComponentSizingMode =
@@ -1294,6 +1255,25 @@ function SizePositionPanel({
             min={0}
             max={200}
             onChange={(gap) => patch({ gap })}
+          />
+          <NumberRow
+            label="Corner radius"
+            value={layout.borderRadius}
+            computed={computed?.borderRadius}
+            min={0}
+            max={999}
+            onChange={(borderRadius) => {
+              const nextLayout: ComponentLayout = { ...layout, borderRadius };
+              onChange(
+                {
+                  ...value,
+                  ...(borderRadius !== undefined ? { radius: undefined } : {}),
+                  [key]: nextLayout,
+                },
+                true,
+              );
+              flash(`Updated ${BREAKPOINT_LABELS[device]}`);
+            }}
           />
         </div>
 

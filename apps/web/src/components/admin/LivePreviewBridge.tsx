@@ -32,6 +32,7 @@ export type ComputedMetrics = {
   paddingX?: number;
   paddingY?: number;
   gap?: number;
+  borderRadius?: number;
 };
 
 export type PreviewMessage =
@@ -325,6 +326,13 @@ function measureElement(marker: Element, objectId: string | null): ComputedMetri
   const pb = px(cs.paddingBottom);
   const rowGap = px(cs.rowGap);
   const gapVal = rowGap && rowGap > 0 ? rowGap : px(cs.gap);
+  const rawRadius = cs.borderTopLeftRadius;
+  let borderRadius = px(rawRadius);
+  if (rawRadius.endsWith("%")) {
+    const pct = Number.parseFloat(rawRadius);
+    const basis = Math.min(rect.width, rect.height);
+    if (Number.isFinite(pct) && basis > 0) borderRadius = Math.round((pct / 100) * basis);
+  }
 
   return {
     width: rect.width > 0 ? Math.round(rect.width) : undefined,
@@ -335,6 +343,7 @@ function measureElement(marker: Element, objectId: string | null): ComputedMetri
     paddingX: pl !== undefined && pr !== undefined ? Math.round((pl + pr) / 2) : (pl ?? pr),
     paddingY: pt !== undefined && pb !== undefined ? Math.round((pt + pb) / 2) : (pt ?? pb),
     gap: gapVal ?? 0,
+    borderRadius: borderRadius ?? 0,
   };
 }
 

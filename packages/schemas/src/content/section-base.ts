@@ -75,6 +75,8 @@ export const componentLayoutSchema = z.object({
   paddingY: z.number().min(0).max(400).optional(),
   /** Vertical/flex gap between child components inside a section or group (px). */
   gap: z.number().min(0).max(200).optional(),
+  /** Per-screen corner radius (border-radius) in pixels. */
+  borderRadius: z.number().min(0).max(999).optional(),
   /** Per-screen image fit & focal zoom/pan overrides. */
   imageFit: customImageFitSchema.optional(),
   imageScale: z.number().int().min(50).max(250).optional(),
