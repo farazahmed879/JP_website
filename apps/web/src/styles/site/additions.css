@@ -3991,6 +3991,7 @@ h2 * {
 }
 
 .jp-ms {
+  display: block;
   position: relative;
   width: 100%;
 }
@@ -4068,6 +4069,7 @@ h2 * {
 }
 
 .jp-ms-menu {
+  display: block;
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
@@ -4147,6 +4149,7 @@ h2 * {
 }
 
 .jp-ms-empty {
+  display: block;
   padding: 12px;
   text-align: center;
   font-size: 13px;

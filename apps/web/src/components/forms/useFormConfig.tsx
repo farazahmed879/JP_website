@@ -162,7 +162,7 @@ export function MultiSelectDropdown({
   emitHiddenInput = false,
 }: MultiSelectDropdownProps) {
   const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLSpanElement>(null);
   const listId = useId();
 
   useEffect(() => {
@@ -194,7 +194,7 @@ export function MultiSelectDropdown({
         : `${value.slice(0, 2).join(", ")} +${value.length - 2} more`;
 
   return (
-    <div ref={rootRef} className={open ? "jp-ms is-open" : "jp-ms"}>
+    <span ref={rootRef} className={open ? "jp-ms is-open" : "jp-ms"}>
       {emitHiddenInput && <input type="hidden" name={name} value={value.join(", ")} />}
       <button
         type="button"
@@ -215,7 +215,7 @@ export function MultiSelectDropdown({
       </button>
 
       {value.length > 0 && (
-        <div className="jp-ms-pills" aria-label={`Selected ${label}`}>
+        <span className="jp-ms-pills" aria-label={`Selected ${label}`}>
           {value.map((item) => (
             <span key={item} className="jp-ms-pill">
               <span>{item}</span>
@@ -229,22 +229,22 @@ export function MultiSelectDropdown({
               </button>
             </span>
           ))}
-        </div>
+        </span>
       )}
 
       {open && (
-        <div id={listId} className="jp-ms-menu" role="listbox" aria-multiselectable="true">
-          <div className="jp-ms-menu__head">
+        <span id={listId} className="jp-ms-menu" role="listbox" aria-multiselectable="true">
+          <span className="jp-ms-menu__head">
             <span>{value.length === 0 ? "Select one or more" : `${value.length} selected`}</span>
             {value.length > 0 && (
               <button type="button" className="jp-ms-clear" onClick={() => onChange([])}>
                 Clear
               </button>
             )}
-          </div>
-          <div className="jp-ms-menu__list">
+          </span>
+          <span className="jp-ms-menu__list">
             {options.length === 0 ? (
-              <div className="jp-ms-empty">No options configured</div>
+              <span className="jp-ms-empty">No options configured</span>
             ) : (
               options.map((opt) => {
                 const checked = value.includes(opt);
@@ -256,10 +256,10 @@ export function MultiSelectDropdown({
                 );
               })
             )}
-          </div>
-        </div>
+          </span>
+        </span>
       )}
-    </div>
+    </span>
   );
 }
 
