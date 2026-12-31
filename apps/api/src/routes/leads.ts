@@ -1,4 +1,5 @@
 import {
+  FORM_UPLOAD_MAX_BYTES,
   HONEYPOT_FIELD,
   REQUIRED_MESSAGE,
   RESUME_MAX_BYTES,
@@ -14,10 +15,10 @@ import {
   type FormSourceMeta,
   type LeadAttribution,
 } from "@jp/schemas";
-import { Router, type Request } from "express";
+import { Router, type NextFunction, type Request, type Response } from "express";
 import multer from "multer";
 import { env } from "../env";
-import { detectDocument } from "../lib/files";
+import { detectDocument, detectImage } from "../lib/files";
 import { notifyTeam } from "../lib/mail";
 import { PRIVATE_DIR, removeFile, saveFile } from "../lib/storage";
 import { logger } from "../logger";
@@ -61,28 +62,63 @@ const buildFormSource = (raw: FormSourceMeta) => {
   };
 };
 
-const BUILT_IN_KEYS = new Set([
-  "fullName",
-  "companyName",
-  "email",
-  "phone",
-  "message",
-  "location",
-  "expertise",
-  "lastRole",
-  "experience",
-]);
+// Attachments are held in memory (max 5 MB each), magic-byte verified, then written privately.
+const uploadAny = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: Math.max(RESUME_MAX_BYTES, FORM_UPLOAD_MAX_BYTES),
+    files: 6,
+    fields: 50,
+    fieldSize: 20_000,
+  },
+});
+
+/** Only parses multipart/form-data when a form includes uploaded files; JSON passes through untouched. */
+function maybeMultipart(req: Request, res: Response, next: NextFunction) {
+  if (req.is("multipart/form-data")) {
+    uploadAny.any()(req, res, next);
+    return;
+  }
+  next();
+}
+
+const BUILT_IN_DEFAULT_TYPES: Record<string, string> = {
+  fullName: "text",
+  companyName: "text",
+  email: "email",
+  phone: "tel",
+  message: "textarea",
+  location: "text",
+  expertise: "select",
+  lastRole: "select",
+  experience: "text",
+};
+
+type SavedAttachment = {
+  fieldKey: string;
+  label: string;
+  file: string;
+  originalName: string;
+  mime: string;
+  size: number;
+};
+
+async function cleanupAttachments(attachments: SavedAttachment[]) {
+  await Promise.all(attachments.map((a) => removeFile(PRIVATE_DIR, a.file).catch(() => {})));
+}
 
 async function resolveFormDelivery(
   formName: string | undefined,
   fallbackId: string,
   submittedCustom: CustomFieldValues | undefined,
+  uploadedFiles: Express.Multer.File[] = [],
 ) {
   const formId = resolveFormIdByName(formName, fallbackId);
   const saved = await FormConfigModel.findOne({ formId }).lean();
   const errors: Record<string, string> = {};
   const cleanedCustom: CustomFieldValues = {};
   const emailExtraFields: [label: string, value: string | undefined][] = [];
+  const savedAttachments: SavedAttachment[] = [];
 
   if (submittedCustom) {
     for (const [k, v] of Object.entries(submittedCustom)) {
@@ -95,13 +131,68 @@ async function resolveFormDelivery(
     }
   }
 
+  const fileByFieldKey = new Map<string, Express.Multer.File>();
+  for (const f of uploadedFiles) {
+    if (f.fieldname.startsWith("customFile:")) {
+      fileByFieldKey.set(f.fieldname.slice("customFile:".length), f);
+    }
+  }
+
+  const pendingSaves: Array<{
+    fieldKey: string;
+    label: string;
+    file: Express.Multer.File;
+    ext: string;
+    mime: string;
+  }> = [];
+
   if (saved?.fields) {
     for (const field of saved.fields) {
-      if (BUILT_IN_KEYS.has(field.key)) continue;
+      const defaultType = BUILT_IN_DEFAULT_TYPES[field.key];
+      const isStandardBuiltIn = Boolean(defaultType && field.type === defaultType);
+      if (isStandardBuiltIn) continue;
+
+      const errKey = `custom:${field.key}`;
+      if (field.type === "file") {
+        const up = fileByFieldKey.get(field.key);
+        if (!up) {
+          if (field.required) errors[errKey] = REQUIRED_MESSAGE;
+          continue;
+        }
+        if (up.size === 0) {
+          errors[errKey] = "This file is empty. Please choose another one.";
+          continue;
+        }
+        const detected = detectDocument(up.buffer) ?? detectImage(up.buffer);
+        if (!detected) {
+          errors[errKey] = "Please upload a valid PDF, DOC, DOCX, PNG, JPG or WebP file.";
+          continue;
+        }
+        pendingSaves.push({
+          fieldKey: field.key,
+          label: field.label,
+          file: up,
+          ext: detected.ext,
+          mime: detected.mime,
+        });
+        continue;
+      }
+
       const val = cleanedCustom[field.key];
       const hasVal = Array.isArray(val) ? val.length > 0 : Boolean(val);
       if (field.required && !hasVal) {
-        errors[`custom:${field.key}`] = REQUIRED_MESSAGE;
+        errors[errKey] = REQUIRED_MESSAGE;
+        continue;
+      }
+      if (typeof val === "string" && val) {
+        if (field.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+          errors[errKey] = "Please enter a valid email address.";
+          continue;
+        }
+        if (field.type === "url" && !/^(https?:\/\/)?[\w-]+(\.[\w-]+)+([/?#].*)?$/i.test(val)) {
+          errors[errKey] = "Please enter a valid website URL.";
+          continue;
+        }
       }
       if (hasVal) {
         emailExtraFields.push([field.label, Array.isArray(val) ? val.join(", ") : val]);
@@ -117,6 +208,21 @@ async function resolveFormDelivery(
     throw new HttpError(400, "Invalid data", errors);
   }
 
+  // Persist magic-byte-verified attachments only after all validation passes
+  for (const item of pendingSaves) {
+    const storedName = await saveFile(PRIVATE_DIR, item.ext, item.file.buffer);
+    const originalName = item.file.originalname.slice(0, 200);
+    savedAttachments.push({
+      fieldKey: item.fieldKey,
+      label: item.label,
+      file: storedName,
+      originalName,
+      mime: item.mime,
+      size: item.file.size,
+    });
+    emailExtraFields.push([item.label, `${originalName} (stored privately in Admin Inbox)`]);
+  }
+
   const recipientOverride =
     saved && Array.isArray(saved.recipientEmails) && saved.recipientEmails.length > 0
       ? saved.recipientEmails
@@ -124,35 +230,44 @@ async function resolveFormDelivery(
 
   return {
     customFields: Object.keys(cleanedCustom).length > 0 ? cleanedCustom : undefined,
+    attachments: savedAttachments,
     emailExtraFields,
     recipientOverride,
   };
 }
 
-leadsRouter.post("/leads/contact", formLimiter, async (req, res) => {
+leadsRouter.post("/leads/contact", formLimiter, maybeMultipart, async (req, res) => {
   if (isBot(req.body)) return void res.status(201).json({ ok: true });
   // The Contact Us page's form has its own rules (?form=page).
   const isPage = req.query.form === "page";
   const schema = isPage ? contactPageLeadSchema : contactLeadSchema;
   const data = parseOr400(schema, req.body);
   const attribution = buildAttribution(data.attribution);
+  const files = Array.isArray(req.files) ? req.files : [];
   const delivery = await resolveFormDelivery(
     data.formName,
     isPage ? "contact-main-cta" : "header-get-in-touch",
     data.customFields,
+    files,
   );
-  await Lead.create({
-    kind: "contact",
-    fullName: data.fullName,
-    companyName: empty(data.companyName),
-    email: data.email,
-    phone: data.phone,
-    message: empty(data.message),
-    meta: meta(req),
-    ...buildFormSource(data),
-    ...(delivery.customFields ? { customFields: delivery.customFields } : {}),
-    ...(attribution ? { attribution } : {}),
-  });
+  try {
+    await Lead.create({
+      kind: "contact",
+      fullName: data.fullName,
+      companyName: empty(data.companyName),
+      email: data.email,
+      phone: data.phone,
+      message: empty(data.message),
+      meta: meta(req),
+      ...buildFormSource(data),
+      ...(delivery.customFields ? { customFields: delivery.customFields } : {}),
+      ...(delivery.attachments.length > 0 ? { attachments: delivery.attachments } : {}),
+      ...(attribution ? { attribution } : {}),
+    });
+  } catch (err) {
+    await cleanupAttachments(delivery.attachments);
+    throw err;
+  }
   notifyTeam({
     subject: `New enquiry from ${data.fullName}`,
     fields: [
@@ -171,26 +286,34 @@ leadsRouter.post("/leads/contact", formLimiter, async (req, res) => {
   res.status(201).json({ ok: true });
 });
 
-leadsRouter.post("/leads/partner", formLimiter, async (req, res) => {
+leadsRouter.post("/leads/partner", formLimiter, maybeMultipart, async (req, res) => {
   if (isBot(req.body)) return void res.status(201).json({ ok: true });
   const data = parseOr400(partnerLeadSchema, req.body);
   const attribution = buildAttribution(data.attribution);
+  const files = Array.isArray(req.files) ? req.files : [];
   const delivery = await resolveFormDelivery(
     data.formName,
     "home-become-partner",
     data.customFields,
+    files,
   );
-  await Lead.create({
-    kind: "partner",
-    fullName: data.fullName,
-    companyName: empty(data.companyName),
-    email: data.email,
-    phone: data.phone,
-    meta: meta(req),
-    ...buildFormSource(data),
-    ...(delivery.customFields ? { customFields: delivery.customFields } : {}),
-    ...(attribution ? { attribution } : {}),
-  });
+  try {
+    await Lead.create({
+      kind: "partner",
+      fullName: data.fullName,
+      companyName: empty(data.companyName),
+      email: data.email,
+      phone: data.phone,
+      meta: meta(req),
+      ...buildFormSource(data),
+      ...(delivery.customFields ? { customFields: delivery.customFields } : {}),
+      ...(delivery.attachments.length > 0 ? { attachments: delivery.attachments } : {}),
+      ...(attribution ? { attribution } : {}),
+    });
+  } catch (err) {
+    await cleanupAttachments(delivery.attachments);
+    throw err;
+  }
   notifyTeam({
     subject: `New partner request from ${data.fullName}`,
     fields: [
@@ -208,23 +331,23 @@ leadsRouter.post("/leads/partner", formLimiter, async (req, res) => {
   res.status(201).json({ ok: true });
 });
 
-// The CV is held in memory (max 5 MB), its real type checked, then written to private storage.
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: RESUME_MAX_BYTES, files: 1, fields: 40, fieldSize: 20_000 },
-});
-
-leadsRouter.post("/careers/apply", formLimiter, upload.single("resume"), async (req, res) => {
+leadsRouter.post("/careers/apply", formLimiter, uploadAny.any(), async (req, res) => {
   if (isBot(req.body)) return void res.status(201).json({ ok: true });
   const data = parseOr400(careerApplicationSchema, req.body);
-  const file = req.file;
+  const allFiles = Array.isArray(req.files) ? req.files : [];
+  const file = allFiles.find((f) => f.fieldname === "resume");
   if (!file) throw new HttpError(400, "Invalid data", { resume: "Please fill out this field." });
   const type = detectDocument(file.buffer);
   if (!type) {
     const message = "Please upload a PDF, DOC or DOCX file.";
     throw new HttpError(400, "Invalid data", { resume: message });
   }
-  const delivery = await resolveFormDelivery(data.formName, "home-join-team", data.customFields);
+  const delivery = await resolveFormDelivery(
+    data.formName,
+    "home-join-team",
+    data.customFields,
+    allFiles,
+  );
   const {
     [HONEYPOT_FIELD]: _honeypot,
     formCategory,
@@ -239,6 +362,7 @@ leadsRouter.post("/careers/apply", formLimiter, upload.single("resume"), async (
       ...fields,
       ...buildFormSource({ formCategory, formName, sourcePage }),
       ...(delivery.customFields ? { customFields: delivery.customFields } : {}),
+      ...(delivery.attachments.length > 0 ? { attachments: delivery.attachments } : {}),
       resume: {
         file: name,
         originalName: file.originalname.slice(0, 200),
@@ -250,6 +374,7 @@ leadsRouter.post("/careers/apply", formLimiter, upload.single("resume"), async (
   } catch (err) {
     logger.error({ err }, "career application save failed");
     await removeFile(PRIVATE_DIR, name); // no orphaned CVs
+    await cleanupAttachments(delivery.attachments);
     throw err;
   }
   notifyTeam({

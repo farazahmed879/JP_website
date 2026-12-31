@@ -4003,6 +4003,56 @@ h2 * {
   resize: vertical;
 }
 
+.jp-radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 6px 0 2px;
+}
+
+.jp-radio-opt,
+.jp-check-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 !important;
+  font-family: var(--font-plex), sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: #1e1e1e;
+  cursor: pointer;
+}
+
+.jp-radio-opt input[type="radio"],
+.jp-check-opt input[type="checkbox"] {
+  width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
+  accent-color: #0ca539;
+  flex: none;
+}
+
+.field input[type="number"],
+.field input[type="url"],
+.field input[type="date"],
+.field input[type="tel"] {
+  border: 0;
+  width: 100%;
+  background: transparent;
+  font-family: var(--font-plex);
+  font-size: 18px;
+  color: #1e1e1e;
+}
+
+.field input[type="number"]::placeholder,
+.field input[type="url"]::placeholder,
+.field input[type="tel"]::placeholder {
+  color: #1e1e1e66;
+  font-size: 18px;
+  font-weight: 400;
+}
+
 /* Isolated Form Studio Live Preview canvas (/admin/live-preview/form) */
 .jp-fpv-root {
   min-height: 100vh;

@@ -285,9 +285,24 @@ export type FormSourceMeta = {
   sourcePage?: string;
 };
 
-export const FORM_FIELD_TYPES = ["text", "email", "tel", "textarea", "select"] as const;
+export const FORM_FIELD_TYPES = [
+  "text",
+  "email",
+  "tel",
+  "textarea",
+  "select",
+  "radio",
+  "checkbox",
+  "number",
+  "url",
+  "date",
+  "file",
+] as const;
 export const formFieldTypeSchema = z.enum(FORM_FIELD_TYPES);
 export type FormFieldType = z.infer<typeof formFieldTypeSchema>;
+
+export const FORM_UPLOAD_ACCEPT_DEFAULT = ".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp";
+export const FORM_UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 
 export const formFieldConfigSchema = z.object({
   key: z
@@ -301,10 +316,12 @@ export const formFieldConfigSchema = z.object({
   placeholder: z.string().trim().max(200).optional(),
   required: z.boolean().default(false),
   builtIn: z.boolean().optional(),
-  /** Dropdown options when `type === "select"`. */
+  /** Options list when `type === "select"` or `type === "radio"`. */
   options: z.array(z.string().trim().min(1).max(120)).max(100).optional(),
   /** When `type === "select"`: false = single selection, true = multiple selections. */
   multiple: z.boolean().optional(),
+  /** Accepted file extensions when `type === "file"` (e.g. `.pdf,.doc,.docx,.png,.jpg`). */
+  accept: z.string().trim().max(120).optional(),
 });
 
 export type FormFieldConfig = z.infer<typeof formFieldConfigSchema>;

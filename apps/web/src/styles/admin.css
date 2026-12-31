@@ -10819,6 +10819,39 @@ fieldset.adm-lock:disabled {
   color: var(--adm-muted);
 }
 
+.adm-fstudio__addrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.adm-fstudio__addrow > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.adm-fstudio__coretype {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border: 1px dashed var(--adm-line-strong);
+  border-radius: 6px;
+  background: #f8f9f7;
+  font-size: 11.5px;
+}
+
+.adm-fstudio__coretype-k {
+  font-weight: 600;
+  color: var(--adm-muted);
+}
+
+.adm-fstudio__coretype-v {
+  font-weight: 600;
+  color: var(--adm-text);
+}
+
 .adm-fstudio__addgrid {
   display: grid;
   grid-template-columns: 1fr 1fr;

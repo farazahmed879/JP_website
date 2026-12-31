@@ -57,6 +57,7 @@ publicMarketingRouter.get("/forms", async (_req, res) => {
           ...(f.builtIn ? { builtIn: true } : {}),
           ...(Array.isArray(f.options) && f.options.length > 0 ? { options: f.options } : {}),
           ...(f.multiple ? { multiple: true } : {}),
+          ...(f.accept ? { accept: f.accept } : {}),
         })) as FormFieldConfig[],
       };
     }

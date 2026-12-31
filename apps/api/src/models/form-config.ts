@@ -11,6 +11,7 @@ const formFieldSchema = new Schema(
     builtIn: Boolean,
     options: [String],
     multiple: Boolean,
+    accept: String,
   },
   { _id: false },
 );

@@ -439,6 +439,7 @@ marketingAdminRouter.get("/forms", async (_req, res) => {
             ...(f.builtIn ? { builtIn: true } : {}),
             ...(Array.isArray(f.options) && f.options.length > 0 ? { options: f.options } : {}),
             ...(f.multiple ? { multiple: true } : {}),
+            ...(f.accept ? { accept: f.accept } : {}),
           })) as FormFieldConfig[],
         }
       : fallback;
@@ -508,8 +509,21 @@ marketingAdminRouter.put("/forms/:id", async (req, res) => {
         ? {
             options: (field.options ?? []).map((o) => o.trim()).filter(Boolean),
             multiple: Boolean(field.multiple),
+            accept: undefined,
           }
-        : { options: undefined, multiple: undefined }),
+        : field.type === "radio"
+          ? {
+              options: (field.options ?? []).map((o) => o.trim()).filter(Boolean),
+              multiple: undefined,
+              accept: undefined,
+            }
+          : field.type === "file"
+            ? {
+                options: undefined,
+                multiple: undefined,
+                accept: field.accept?.trim() || undefined,
+              }
+            : { options: undefined, multiple: undefined, accept: undefined }),
     });
   }
   if (uniqueFields.length === 0) {

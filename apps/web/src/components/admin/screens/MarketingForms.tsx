@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  FORM_UPLOAD_ACCEPT_DEFAULT,
   getFormCategoryLabel,
   type FormCategory,
   type FormConfig,
@@ -42,12 +43,46 @@ const DEVICE_ORDER: readonly DeviceClass[] = ["desktop", "tablet", "mobile"];
 const ZOOM_PRESETS = [0.25, 0.5, 0.75, 0.9, 1, 1.25] as const;
 
 const FIELD_TYPE_OPTIONS: SelectOption<FormFieldType>[] = [
-  { value: "text", label: "Text" },
-  { value: "email", label: "Email" },
-  { value: "tel", label: "Phone" },
-  { value: "textarea", label: "Paragraph / Textarea" },
-  { value: "select", label: "Dropdown Menu" },
+  { value: "text", label: "Text input field" },
+  { value: "email", label: "Email field" },
+  { value: "tel", label: "Phone number field" },
+  { value: "textarea", label: "Text box field" },
+  { value: "select", label: "Drop down field" },
+  { value: "radio", label: "Radio buttons (Single choice)" },
+  { value: "checkbox", label: "Checkbox (Yes / No)" },
+  { value: "number", label: "Number field" },
+  { value: "url", label: "Website / URL field" },
+  { value: "date", label: "Date picker field" },
+  { value: "file", label: "Upload field (File)" },
 ];
+
+type NewFieldPreset = FormFieldType | "select-multi";
+
+const NEW_FIELD_PRESET_OPTIONS: SelectOption<NewFieldPreset>[] = [
+  { value: "text", label: "Text input field" },
+  { value: "email", label: "Email field" },
+  { value: "tel", label: "Phone number field" },
+  { value: "textarea", label: "Text box field" },
+  { value: "select", label: "Drop down field (Single)" },
+  { value: "select-multi", label: "Drop down field (Multi-select)" },
+  { value: "radio", label: "Radio buttons (Single choice)" },
+  { value: "checkbox", label: "Checkbox (Yes / No)" },
+  { value: "number", label: "Number field" },
+  { value: "url", label: "Website / URL field" },
+  { value: "date", label: "Date picker field" },
+  { value: "file", label: "Upload field (File)" },
+];
+
+const FILE_ACCEPT_OPTIONS: SelectOption<string>[] = [
+  {
+    value: ".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp",
+    label: "Documents & Images (PDF, DOC, PNG, JPG)",
+  },
+  { value: ".pdf,.doc,.docx", label: "Documents only (PDF, DOC, DOCX)" },
+  { value: ".png,.jpg,.jpeg,.webp", label: "Images only (PNG, JPG, WebP)" },
+];
+
+const FIELD_TYPE_LABEL_MAP = new Map(FIELD_TYPE_OPTIONS.map((o) => [o.value, o.label]));
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -192,6 +227,7 @@ export function MarketingForms() {
   const [newEmailInput, setNewEmailInput] = useState("");
   const [emailError, setEmailError] = useState<string | null>(null);
   const [optionInputs, setOptionInputs] = useState<Record<string, string>>({});
+  const [newFieldPreset, setNewFieldPreset] = useState<NewFieldPreset>("text");
   const [insigniaPickerOpen, setInsigniaPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -412,9 +448,21 @@ export function MarketingForms() {
             merged.options = ["Option 1", "Option 2"];
           }
           if (typeof merged.multiple !== "boolean") merged.multiple = false;
+          delete merged.accept;
+        } else if (merged.type === "radio") {
+          if (!merged.options || merged.options.length === 0) {
+            merged.options = ["Option 1", "Option 2"];
+          }
+          delete merged.multiple;
+          delete merged.accept;
+        } else if (merged.type === "file") {
+          if (!merged.accept) merged.accept = FORM_UPLOAD_ACCEPT_DEFAULT;
+          delete merged.options;
+          delete merged.multiple;
         } else {
           delete merged.options;
           delete merged.multiple;
+          delete merged.accept;
         }
         return merged;
       }),
@@ -444,23 +492,31 @@ export function MarketingForms() {
     if (expandedKey === field.key) setExpandedKey(null);
   }
 
-  function addNewField(preset: "text" | "textarea" | "select-single" | "select-multi") {
+  function addNewField(preset: NewFieldPreset) {
     if (!activeConfig) return;
-    const labelMap = {
-      text: "New Text Field",
-      textarea: "Additional Details",
-      "select-single": "Select Option",
-      "select-multi": "Services Interested In",
-    } as const;
-    const label = labelMap[preset];
-    const key = makeFieldKey(label, activeConfig.fields);
+    const defaults: Record<NewFieldPreset, { label: string; placeholder?: string }> = {
+      text: { label: "New Text Field", placeholder: "Enter value…" },
+      email: { label: "Secondary Email", placeholder: "name@company.com" },
+      tel: { label: "Alternate Phone", placeholder: "+1 555 000 0000" },
+      textarea: { label: "Additional Details", placeholder: "Enter details…" },
+      select: { label: "Select Option", placeholder: "Choose an option" },
+      "select-multi": { label: "Services Interested In", placeholder: "Select one or more" },
+      radio: { label: "Preferred Option" },
+      checkbox: { label: "Agreement / Opt-in", placeholder: "Yes, I agree" },
+      number: { label: "Estimated Budget / Size", placeholder: "Enter a number" },
+      url: { label: "Website / Portfolio URL", placeholder: "https://example.com" },
+      date: { label: "Preferred Date" },
+      file: { label: "Attach Document" },
+    };
+    const meta = defaults[preset];
+    const key = makeFieldKey(meta.label, activeConfig.fields);
     const newField: FormFieldConfig =
-      preset === "select-single"
+      preset === "select"
         ? {
             key,
-            label,
+            label: meta.label,
             type: "select",
-            placeholder: "Choose an option",
+            placeholder: meta.placeholder,
             required: false,
             builtIn: false,
             options: ["Option 1", "Option 2", "Option 3"],
@@ -469,22 +525,40 @@ export function MarketingForms() {
         : preset === "select-multi"
           ? {
               key,
-              label,
+              label: meta.label,
               type: "select",
-              placeholder: "Select one or more",
+              placeholder: meta.placeholder,
               required: false,
               builtIn: false,
               options: ["Option 1", "Option 2", "Option 3"],
               multiple: true,
             }
-          : {
-              key,
-              label,
-              type: preset,
-              placeholder: preset === "textarea" ? "Enter details…" : "Enter value…",
-              required: false,
-              builtIn: false,
-            };
+          : preset === "radio"
+            ? {
+                key,
+                label: meta.label,
+                type: "radio",
+                required: false,
+                builtIn: false,
+                options: ["Option 1", "Option 2", "Option 3"],
+              }
+            : preset === "file"
+              ? {
+                  key,
+                  label: meta.label,
+                  type: "file",
+                  required: false,
+                  builtIn: false,
+                  accept: FORM_UPLOAD_ACCEPT_DEFAULT,
+                }
+              : {
+                  key,
+                  label: meta.label,
+                  type: preset,
+                  placeholder: meta.placeholder,
+                  required: false,
+                  builtIn: false,
+                };
 
     mutateDraft((curr) => ({ ...curr, fields: [...curr.fields, newField] }));
     setOpenSection("fields");
@@ -550,10 +624,10 @@ export function MarketingForms() {
         setExpandedKey(f.key);
         return;
       }
-      if (f.type === "select") {
+      if (f.type === "select" || f.type === "radio") {
         const cleanOpts = (f.options ?? []).map((o) => o.trim()).filter(Boolean);
         if (cleanOpts.length === 0) {
-          toast("error", `Dropdown "${f.label}" needs at least one option.`);
+          toast("error", `"${f.label}" needs at least one option.`);
           setOpenSection("fields");
           setExpandedKey(f.key);
           return;
@@ -580,8 +654,21 @@ export function MarketingForms() {
           ? {
               options: (f.options ?? []).map((o) => o.trim()).filter(Boolean),
               multiple: Boolean(f.multiple),
+              accept: undefined,
             }
-          : { options: undefined, multiple: undefined }),
+          : f.type === "radio"
+            ? {
+                options: (f.options ?? []).map((o) => o.trim()).filter(Boolean),
+                multiple: undefined,
+                accept: undefined,
+              }
+            : f.type === "file"
+              ? {
+                  options: undefined,
+                  multiple: undefined,
+                  accept: f.accept?.trim() || FORM_UPLOAD_ACCEPT_DEFAULT,
+                }
+              : { options: undefined, multiple: undefined, accept: undefined }),
       })),
     };
 
@@ -1109,18 +1196,20 @@ export function MarketingForms() {
 
                       <div className="adm-fstudio__addbox">
                         <span className="adm-fstudio__rlabel">Add New Field</span>
-                        <div className="adm-fstudio__addgrid">
-                          <Button size="sm" onClick={() => addNewField("text")}>
-                            + Text
-                          </Button>
-                          <Button size="sm" onClick={() => addNewField("textarea")}>
-                            + Paragraph
-                          </Button>
-                          <Button size="sm" onClick={() => addNewField("select-single")}>
-                            + Dropdown (Single)
-                          </Button>
-                          <Button size="sm" onClick={() => addNewField("select-multi")}>
-                            + Dropdown (Multi)
+                        <div className="adm-fstudio__addrow">
+                          <Select
+                            className="adm-input"
+                            aria-label="New field type"
+                            value={newFieldPreset}
+                            options={NEW_FIELD_PRESET_OPTIONS}
+                            onChange={setNewFieldPreset}
+                          />
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => addNewField(newFieldPreset)}
+                          >
+                            + Add
                           </Button>
                         </div>
                       </div>
@@ -1213,31 +1302,67 @@ export function MarketingForms() {
                                     />
                                   </label>
 
-                                  <label className="adm-navfield">
-                                    <span>Field Type</span>
-                                    <Select
-                                      className="adm-input"
-                                      aria-label="Field Type"
-                                      value={field.type}
-                                      options={FIELD_TYPE_OPTIONS}
-                                      disabled={Boolean(field.builtIn)}
-                                      onChange={(type) => updateField(index, { type })}
-                                    />
-                                  </label>
+                                  {locked ? (
+                                    <div className="adm-fstudio__coretype">
+                                      <span className="adm-fstudio__coretype-k">Field Type</span>
+                                      <span
+                                        className="adm-fstudio__coretype-v"
+                                        title="Core field type is locked to keep Inbox records and email replies valid"
+                                      >
+                                        {FIELD_TYPE_LABEL_MAP.get(field.type) ?? field.type} (Core)
+                                      </span>
+                                    </div>
+                                  ) : (
+                                    <label className="adm-navfield">
+                                      <span>Field Type</span>
+                                      <Select
+                                        className="adm-input"
+                                        aria-label="Field Type"
+                                        value={field.type}
+                                        options={FIELD_TYPE_OPTIONS}
+                                        onChange={(type) => updateField(index, { type })}
+                                      />
+                                    </label>
+                                  )}
 
-                                  <label className="adm-navfield">
-                                    <span>Placeholder</span>
-                                    <input
-                                      type="text"
-                                      className="adm-input"
-                                      maxLength={200}
-                                      value={field.placeholder ?? ""}
-                                      placeholder="Helper text shown inside input…"
-                                      onChange={(e) =>
-                                        updateField(index, { placeholder: e.target.value })
-                                      }
-                                    />
-                                  </label>
+                                  {field.type !== "radio" &&
+                                    field.type !== "date" &&
+                                    field.type !== "file" && (
+                                      <label className="adm-navfield">
+                                        <span>
+                                          {field.type === "checkbox"
+                                            ? "Checkbox Label"
+                                            : "Placeholder"}
+                                        </span>
+                                        <input
+                                          type="text"
+                                          className="adm-input"
+                                          maxLength={200}
+                                          value={field.placeholder ?? ""}
+                                          placeholder={
+                                            field.type === "checkbox"
+                                              ? "e.g. Yes, I agree"
+                                              : "Helper text shown inside input…"
+                                          }
+                                          onChange={(e) =>
+                                            updateField(index, { placeholder: e.target.value })
+                                          }
+                                        />
+                                      </label>
+                                    )}
+
+                                  {field.type === "file" && (
+                                    <label className="adm-navfield">
+                                      <span>Accepted File Types (max 5 MB)</span>
+                                      <Select
+                                        className="adm-input"
+                                        aria-label="Accepted File Types"
+                                        value={field.accept || FORM_UPLOAD_ACCEPT_DEFAULT}
+                                        options={FILE_ACCEPT_OPTIONS}
+                                        onChange={(accept) => updateField(index, { accept })}
+                                      />
+                                    </label>
+                                  )}
 
                                   <label className="adm-navcheck">
                                     <input
@@ -1251,46 +1376,53 @@ export function MarketingForms() {
                                     <span>Required field{locked ? " (core field)" : ""}</span>
                                   </label>
 
-                                  {field.type === "select" && (
+                                  {(field.type === "select" || field.type === "radio") && (
                                     <div className="adm-fedit__ddbox">
-                                      <div className="adm-fstudio__ddmode">
-                                        <span className="adm-fedit__ddtitle">Selection Mode</span>
-                                        <div className="adm-fedit__seg" role="radiogroup">
-                                          <button
-                                            type="button"
-                                            role="radio"
-                                            aria-checked={!field.multiple}
-                                            className={cx(
-                                              "adm-fedit__segbtn",
-                                              !field.multiple && "is-active",
-                                            )}
-                                            onClick={() => updateField(index, { multiple: false })}
-                                          >
-                                            Single Item
-                                          </button>
-                                          <button
-                                            type="button"
-                                            role="radio"
-                                            aria-checked={Boolean(field.multiple)}
-                                            className={cx(
-                                              "adm-fedit__segbtn",
-                                              Boolean(field.multiple) && "is-active",
-                                            )}
-                                            onClick={() => updateField(index, { multiple: true })}
-                                          >
-                                            Multiple Items
-                                          </button>
+                                      {field.type === "select" && (
+                                        <div className="adm-fstudio__ddmode">
+                                          <span className="adm-fedit__ddtitle">Selection Mode</span>
+                                          <div className="adm-fedit__seg" role="radiogroup">
+                                            <button
+                                              type="button"
+                                              role="radio"
+                                              aria-checked={!field.multiple}
+                                              className={cx(
+                                                "adm-fedit__segbtn",
+                                                !field.multiple && "is-active",
+                                              )}
+                                              onClick={() =>
+                                                updateField(index, { multiple: false })
+                                              }
+                                            >
+                                              Single Item
+                                            </button>
+                                            <button
+                                              type="button"
+                                              role="radio"
+                                              aria-checked={Boolean(field.multiple)}
+                                              className={cx(
+                                                "adm-fedit__segbtn",
+                                                Boolean(field.multiple) && "is-active",
+                                              )}
+                                              onClick={() => updateField(index, { multiple: true })}
+                                            >
+                                              Multiple Items
+                                            </button>
+                                          </div>
+                                          <p className="adm-fedit__ddhint">
+                                            {field.multiple
+                                              ? "Visitors can check multiple options."
+                                              : "Visitors pick one option from the list."}
+                                          </p>
                                         </div>
-                                        <p className="adm-fedit__ddhint">
-                                          {field.multiple
-                                            ? "Visitors can check multiple options."
-                                            : "Visitors pick one option from the list."}
-                                        </p>
-                                      </div>
+                                      )}
 
                                       <div className="adm-fedit__optlist">
                                         <span className="adm-fedit__ddtitle">
-                                          Dropdown List Items ({field.options?.length ?? 0})
+                                          {field.type === "radio"
+                                            ? "Radio Options"
+                                            : "Dropdown List Items"}{" "}
+                                          ({field.options?.length ?? 0})
                                         </span>
                                         {(field.options ?? []).map((opt, optIdx) => (
                                           <div

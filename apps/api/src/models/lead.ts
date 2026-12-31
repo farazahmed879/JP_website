@@ -20,6 +20,18 @@ const attribution = {
   sourceLabel: { type: String, index: true },
 };
 
+const attachmentSchema = new Schema(
+  {
+    fieldKey: { type: String, required: true },
+    label: String,
+    file: { type: String, required: true },
+    originalName: String,
+    mime: String,
+    size: Number,
+  },
+  { _id: false },
+);
+
 /** Contact form and "Become a partner" enquiries. */
 const leadSchema = new Schema(
   {
@@ -34,6 +46,7 @@ const leadSchema = new Schema(
     meta,
     ...formSource,
     customFields: Schema.Types.Mixed,
+    attachments: { type: [attachmentSchema], default: undefined },
     attribution: { type: attribution, required: false },
   },
   { timestamps: true },
@@ -62,6 +75,7 @@ const careerSchema = new Schema(
     meta,
     ...formSource,
     customFields: Schema.Types.Mixed,
+    attachments: { type: [attachmentSchema], default: undefined },
   },
   { timestamps: true },
 );

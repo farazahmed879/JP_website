@@ -76,7 +76,7 @@ export function CareerForm({ overrideConfig }: { overrideConfig?: PublicFormConf
     multipart: true,
     extraValidate: (el) => ({
       ...checkResume(el),
-      ...validateCustomFields(config.fields, customValues),
+      ...validateCustomFields(config.fields, customValues, el),
     }),
     getCustomFields: () => customValues,
     onReset: () => {

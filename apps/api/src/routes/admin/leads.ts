@@ -122,9 +122,36 @@ leadsAdminRouter.patch("/:id", async (req, res) => {
   res.json({ item: lead });
 });
 
+/** Download a privately stored attachment from an enquiry. */
+leadsAdminRouter.get("/:id/attachments/:file", async (req, res) => {
+  const id = parseOr400(objectId, req.params.id);
+  const stored = req.params.file;
+  if (!stored || !isStoredName(stored)) throw new HttpError(404, "Not found");
+  const lead = await Lead.findById(id).lean();
+  const att = lead?.attachments?.find((a) => a.file === stored);
+  if (!att) throw new HttpError(404, "Not found");
+  const path = join(PRIVATE_DIR, att.file);
+  const info = await stat(path).catch(() => null);
+  if (!info) throw new HttpError(404, "File missing");
+  const safeName =
+    (att.originalName ?? att.file).replace(/[^\w.-]+/g, "_").slice(0, 80) || att.file;
+  res.set({
+    "Content-Type": att.mime ?? "application/octet-stream",
+    "Content-Length": String(info.size),
+    "Content-Disposition": `attachment; filename="${safeName}"`,
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+  });
+  createReadStream(path).pipe(res);
+});
+
 leadsAdminRouter.delete("/:id", async (req, res) => {
   const id = parseOr400(objectId, req.params.id);
-  if (!(await Lead.findByIdAndDelete(id))) throw new HttpError(404, "Not found");
+  const deleted = await Lead.findByIdAndDelete(id);
+  if (!deleted) throw new HttpError(404, "Not found");
+  for (const att of deleted.attachments ?? []) {
+    if (att.file) await removeFile(PRIVATE_DIR, att.file).catch(() => {});
+  }
   await audit(req, "lead.delete", `lead:${id}`);
   res.status(204).end();
 });
@@ -180,11 +207,37 @@ careersAdminRouter.patch("/:id", async (req, res) => {
   res.json({ item });
 });
 
+/** Download a privately stored extra attachment from a career application. */
+careersAdminRouter.get("/:id/attachments/:file", async (req, res) => {
+  const id = parseOr400(objectId, req.params.id);
+  const stored = req.params.file;
+  if (!stored || !isStoredName(stored)) throw new HttpError(404, "Not found");
+  const item = await CareerApplication.findById(id).lean();
+  const att = item?.attachments?.find((a) => a.file === stored);
+  if (!att) throw new HttpError(404, "Not found");
+  const path = join(PRIVATE_DIR, att.file);
+  const info = await stat(path).catch(() => null);
+  if (!info) throw new HttpError(404, "File missing");
+  const safeName =
+    (att.originalName ?? att.file).replace(/[^\w.-]+/g, "_").slice(0, 80) || att.file;
+  res.set({
+    "Content-Type": att.mime ?? "application/octet-stream",
+    "Content-Length": String(info.size),
+    "Content-Disposition": `attachment; filename="${safeName}"`,
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+  });
+  createReadStream(path).pipe(res);
+});
+
 careersAdminRouter.delete("/:id", async (req, res) => {
   const id = parseOr400(objectId, req.params.id);
   const item = await CareerApplication.findByIdAndDelete(id);
   if (!item) throw new HttpError(404, "Not found");
   if (item.resume?.file) await removeFile(PRIVATE_DIR, item.resume.file);
+  for (const att of item.attachments ?? []) {
+    if (att.file) await removeFile(PRIVATE_DIR, att.file).catch(() => {});
+  }
   await audit(req, "career.delete", `career:${id}`);
   res.status(204).end();
 });
