@@ -4562,3 +4562,68 @@ h2 * {
     font-size: 14px;
   }
 }
+
+/* Pool Management, "Multiple Investment Pools": the picture holds only the left half of a laptop, drawn
+   for the wide desktop card. Phones and tablets show the whole laptop. Only for that picture: one
+   chosen in the admin is shown as it is. */
+@media (max-width: 1024.01px) {
+  .pmsBoxMain .pmsBox-5 .boxImg:has(img[src*="pms-img5.png"]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: auto;
+    padding: 24px 20px 4px;
+  }
+  .pmsBoxMain .pmsBox-5 .boxImg img[src*="pms-img5.png"] {
+    content: url("/assets/images/pms/pms-img5-full.png");
+    width: 100%;
+    max-width: 330px;
+    height: auto;
+    object-fit: contain;
+    border-radius: 0;
+  }
+}
+@media (max-width: 600px) {
+  .pmsBoxMain .pmsBox-5 .boxImg:has(img[src*="pms-img5.png"]) {
+    width: 100%;
+  }
+}
+@media (min-width: 600.02px) and (max-width: 767.02px) {
+  .pmsBoxMain .pmsBox-5 .boxImg:has(img[src*="pms-img5.png"]) {
+    flex: 0 0 46%;
+    padding: 20px 0 20px 20px;
+  }
+}
+
+/* Success stories, two beside each other on landscape phones: titles wrap where they need to, without
+   their own line break (it left one word alone on a line). */
+@media (min-width: 559.98px) and (max-width: 767.98px) {
+  .servBloSlider .postInfo h4 br {
+    display: none;
+  }
+}
+
+/* "What are your technology challenges" banner: the text on one line. On tablets it was 24px wider
+   than its space; just below that the block is narrower, so the button goes under the text. */
+@media (min-width: 743.02px) and (max-width: 991.98px) {
+  .ctaSec .align-items-center h4 {
+    font-size: 18px;
+  }
+}
+@media (min-width: 743.02px) and (max-width: 767.98px) {
+  .ctaSec .jp-cta-content {
+    flex-direction: column;
+    gap: 18px;
+  }
+  .ctaSec .align-items-center h4 {
+    text-align: center;
+  }
+}
+
+/* "Join Our Team" label on tablets and landscape phones: on one line, "Us" dropped to a second one. */
+@media (min-width: 767.99px) and (max-width: 991.98px) {
+  .halfSec .leftContectArea h2 > span {
+    font-size: 14px;
+    letter-spacing: -0.1px;
+  }
+}
