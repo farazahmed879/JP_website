@@ -4397,3 +4397,40 @@ h2 * {
     align-self: center;
   }
 }
+
+/* PMS "Purpose-Built for Pool Management": space between heading and text. The theme sets it to 0 for
+   headings on tablets and phones. */
+@media (max-width: 1024.01px) {
+  .purposeSec .purposeInfo h2 {
+    margin-bottom: 20px;
+  }
+}
+
+/* PMS capability cards on tablets: the three cards with a small table picture (287px wide) are full
+   width with the picture on the left at its own size, as on desktop. Stretched over the whole card it
+   was blurred and showed only its top. */
+@media (min-width: 767.02px) and (max-width: 1024.01px) {
+  .pmsBoxMain > [class*="col-"]:has(> .pmsBox-9, > .pmsBox-10, > .pmsBox-14) {
+    grid-column: 1 / -1;
+  }
+  .pmsBoxMain > [class*="col-"] > :is(.pmsBox-9, .pmsBox-10, .pmsBox-14) {
+    flex-direction: row;
+    align-items: center;
+  }
+  .pmsBoxMain :is(.pmsBox-9, .pmsBox-10, .pmsBox-14) .boxImg {
+    align-self: stretch;
+    width: 287px;
+    height: auto;
+    min-height: 202px;
+  }
+  .pmsBoxMain :is(.pmsBox-9, .pmsBox-10, .pmsBox-14) .boxImg img {
+    position: absolute;
+    inset: 0;
+    object-position: left top;
+  }
+  .pmsBoxMain :is(.pmsBox-9, .pmsBox-10, .pmsBox-14) .boxInfo {
+    flex: 1;
+    min-width: 0;
+    padding: 20px 30px;
+  }
+}
