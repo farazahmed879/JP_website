@@ -6032,12 +6032,17 @@ fieldset.adm-lock:disabled {
 
 /* Tablet & Mobile vertical height dimension ruler next to the artboard */
 .adm-livepv__artwrap {
-  display: inline-flex;
+  position: relative;
+  display: flex;
   align-items: flex-start;
-  gap: 8px;
+  width: fit-content;
+  margin: 0 auto;
 }
 
 .adm-livepv__hruler {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 8px);
   display: flex;
   flex-direction: column;
   align-items: center;
