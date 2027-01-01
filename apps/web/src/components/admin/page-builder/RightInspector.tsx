@@ -322,6 +322,7 @@ function ComponentStylePanel({
     value.bgColor ||
     value.borderColor ||
     value.radius ||
+    value.borderRadius !== undefined ||
     value.align ||
     value.imageWidthMode ||
     value.imageHeightMode ||
@@ -332,6 +333,8 @@ function ComponentStylePanel({
     (value.shadow && value.shadow !== "none") ||
     (value.opacity !== undefined && value.opacity < 100) ||
     layoutHasValues(value.layout) ||
+    layoutHasValues(value.medium) ||
+    layoutHasValues(value.macbook) ||
     layoutHasValues(value.laptop) ||
     layoutHasValues(value.tabletLandscape) ||
     layoutHasValues(value.tablet) ||
@@ -342,6 +345,24 @@ function ComponentStylePanel({
 
   const patch = (partial: Partial<ComponentStyleOverride>, coalesce = false) => {
     onChange({ ...value, ...partial }, coalesce);
+  };
+
+  /** Set global corner radius (all screens) and clear any legacy per-screen borderRadius overrides. */
+  const setGlobalBorderRadius = (borderRadius: number | undefined) => {
+    const next: ComponentStyleOverride = {
+      ...value,
+      borderRadius,
+      ...(borderRadius !== undefined ? { radius: undefined } : {}),
+    };
+    for (const k of ALL_LAYOUT_KEYS) {
+      const bucket = next[k];
+      if (bucket && bucket.borderRadius !== undefined) {
+        const rest: ComponentLayout = { ...bucket };
+        delete rest.borderRadius;
+        next[k] = layoutHasValues(rest) ? rest : undefined;
+      }
+    }
+    onChange(next, true);
   };
 
   const showVariant = tag === "BTN" || tag === "PILL" || tag === "CARD" || tag === "FORM";
@@ -355,17 +376,25 @@ function ComponentStylePanel({
           </span>
           Component Style &amp; Colors
         </span>
-        {hasAnyOverride && (
-          <button
-            type="button"
-            className="adm-ri__resetbtn"
-            onClick={onReset}
-            title="Reset all component styles and visibility to defaults"
+        <span className="adm-ri__cardhead-right">
+          <span
+            className="adm-ri__devbadge adm-ri__devbadge--global"
+            title="Colors, typography, alignment & corner radius apply across all screen sizes and devices"
           >
-            <InspectorGlyph kind="reset" />
-            <span>Reset</span>
-          </button>
-        )}
+            All screens
+          </span>
+          {hasAnyOverride && (
+            <button
+              type="button"
+              className="adm-ri__resetbtn"
+              onClick={onReset}
+              title="Reset all component styles and visibility to defaults"
+            >
+              <InspectorGlyph kind="reset" />
+              <span>Reset</span>
+            </button>
+          )}
+        </span>
       </div>
 
       <div className="adm-ri__cardbody">
@@ -567,6 +596,16 @@ function ComponentStylePanel({
           </div>
         </div>
 
+        {/* Global Corner Radius (applies across all screens & devices) */}
+        <NumberRow
+          label="Corner radius"
+          value={value.borderRadius}
+          computed={computed?.borderRadius}
+          min={0}
+          max={999}
+          onChange={setGlobalBorderRadius}
+        />
+
         {/* Colors: Text, Highlight, Background, Border (Figma-style Libraries + Custom popover) */}
         <FigmaColorControl
           label="Text Color"
@@ -614,11 +653,21 @@ function ComponentStylePanel({
   );
 }
 
-const LAYOUT_KEY: Record<
-  ResponsiveBreakpoint,
-  "layout" | "laptop" | "tabletLandscape" | "tablet" | "mobileLandscape" | "mobile" | "mobileSm"
-> = {
+type LayoutBucketKey =
+  | "layout"
+  | "medium"
+  | "macbook"
+  | "laptop"
+  | "tabletLandscape"
+  | "tablet"
+  | "mobileLandscape"
+  | "mobile"
+  | "mobileSm";
+
+const LAYOUT_KEY: Record<ResponsiveBreakpoint, LayoutBucketKey> = {
   desktop: "layout",
+  medium: "medium",
+  macbook: "macbook",
   laptop: "laptop",
   tabletLandscape: "tabletLandscape",
   tablet: "tablet",
@@ -626,6 +675,18 @@ const LAYOUT_KEY: Record<
   mobile: "mobile",
   mobileSm: "mobileSm",
 };
+
+const ALL_LAYOUT_KEYS: readonly LayoutBucketKey[] = [
+  "layout",
+  "medium",
+  "macbook",
+  "laptop",
+  "tabletLandscape",
+  "tablet",
+  "mobileLandscape",
+  "mobile",
+  "mobileSm",
+];
 
 function layoutHasValues(l: ComponentLayout | undefined): boolean {
   return !!l && Object.values(l).some((v) => v !== undefined && v !== false);
@@ -865,7 +926,6 @@ function SizePositionPanel({
     layout.paddingX !== undefined ||
     layout.paddingY !== undefined ||
     layout.gap !== undefined ||
-    layout.borderRadius !== undefined ||
     layout.hidden,
   );
   const effectiveWidthMode: "auto" | ComponentSizingMode =
@@ -1286,25 +1346,6 @@ function SizePositionPanel({
             min={0}
             max={200}
             onChange={(gap) => patch({ gap })}
-          />
-          <NumberRow
-            label="Corner radius"
-            value={layout.borderRadius}
-            computed={computed?.borderRadius}
-            min={0}
-            max={999}
-            onChange={(borderRadius) => {
-              const nextLayout: ComponentLayout = { ...layout, borderRadius };
-              onChange(
-                {
-                  ...value,
-                  ...(borderRadius !== undefined ? { radius: undefined } : {}),
-                  [key]: nextLayout,
-                },
-                true,
-              );
-              flash(`Updated ${BREAKPOINT_LABELS[device]}`);
-            }}
           />
         </div>
 

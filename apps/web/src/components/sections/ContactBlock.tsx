@@ -1,10 +1,9 @@
 import type { SectionOf } from "@jp/schemas";
 import { ContactForm } from "@/components/forms/ContactForm";
-import { LiveFormCopy } from "@/components/forms/useFormConfig";
+import { LiveFormCopy, LiveFormInsignia } from "@/components/forms/useFormConfig";
 import { Lines } from "@/components/ui/Lines";
 import { inspectable } from "./componentStyle";
 import { ImageOverlay } from "./ImageOverlay";
-import { InspectableImg } from "./InspectableImg";
 
 /**
  * "Partner With Us For Your Next Big Move" + contact form (.buildTogetherSec).
@@ -50,12 +49,9 @@ export function ContactBlock({
             </div>
             <div className="jp-contact-insignia">
               <span className="jp-img-ovwrap jp-img-ovwrap--inline">
-                <InspectableImg
-                  image={section.image}
-                  alt=""
+                <LiveFormInsignia
+                  fallbackImage={section.image}
                   componentStyles={section.componentStyles}
-                  objectId="image"
-                  label="Insignia"
                   preview={preview}
                 />
                 <ImageOverlay

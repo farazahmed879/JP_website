@@ -472,9 +472,9 @@ export function PageEditor({
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [stylePatch, setStylePatch] = useState<LiveStylePatch | null>(null);
-  // Responsive breakpoint synced with the canvas viewport preset (5-tier cascade).
+  // Responsive breakpoint synced with the canvas viewport preset (9 isolated screen buckets).
   const [, setDevice] = useState<DeviceClass>("desktop");
-  const [breakpoint, setBreakpoint] = useState<ResponsiveBreakpoint>("desktop");
+  const [breakpoint, setBreakpoint] = useState<ResponsiveBreakpoint>("macbook");
 
   // 3-pane studio drawer state
   // On narrower screens the side panels open over the canvas, so there they start closed.

@@ -13,8 +13,10 @@ import type { ComponentLayout, ComponentStyleOverride, ComponentStylesMap } from
 
 // Upper limits end in .98: with display scaling a window can be 1366.4px wide, and would fall
 // between "up to 1366px" and "from 1367px", losing the page's settings.
-export const MEDIA_DESKTOP =
-  "(min-width: 1441px), (min-width: 1367px) and (min-aspect-ratio: 156/100)";
+export const MEDIA_DESKTOP = "(min-width: 1681px)";
+export const MEDIA_MEDIUM = "(min-width: 1481px) and (max-width: 1680.98px)";
+export const MEDIA_MACBOOK =
+  "(min-width: 1441px) and (max-width: 1480.98px), (min-width: 1367px) and (max-width: 1440.98px) and (min-aspect-ratio: 156/100)";
 export const MEDIA_LAPTOP =
   "(min-width: 1025px) and (max-width: 1366.98px) and (min-aspect-ratio: 156/100)";
 export const MEDIA_TABLET_LANDSCAPE =
@@ -28,10 +30,20 @@ export const MEDIA_MOBILE =
 export const MEDIA_MOBILE_SM = "(max-width: 380.98px) and (orientation: portrait)";
 
 type LayoutBucketKey =
-  "layout" | "laptop" | "tabletLandscape" | "tablet" | "mobileLandscape" | "mobile" | "mobileSm";
+  | "layout"
+  | "medium"
+  | "macbook"
+  | "laptop"
+  | "tabletLandscape"
+  | "tablet"
+  | "mobileLandscape"
+  | "mobile"
+  | "mobileSm";
 
 const BREAKPOINT_BUCKETS: readonly { key: LayoutBucketKey; media: string }[] = [
   { key: "layout", media: MEDIA_DESKTOP },
+  { key: "medium", media: MEDIA_MEDIUM },
+  { key: "macbook", media: MEDIA_MACBOOK },
   { key: "laptop", media: MEDIA_LAPTOP },
   { key: "tabletLandscape", media: MEDIA_TABLET_LANDSCAPE },
   { key: "tablet", media: MEDIA_TABLET },
@@ -95,7 +107,9 @@ export function isGroupObjectId(objectId: string | null | undefined): boolean {
 
 function hasVisualGroupStyle(o: ComponentStyleOverride | undefined): boolean {
   if (!o) return false;
-  return Boolean(o.hidden || o.bgColor || o.borderColor || o.radius || o.align);
+  return Boolean(
+    o.hidden || o.bgColor || o.borderColor || o.radius || finite(o.borderRadius) || o.align,
+  );
 }
 
 /**
@@ -132,7 +146,9 @@ export function groupStyleCss(
   if (o.borderColor && SAFE_COLOR.test(o.borderColor)) {
     visual.push(`border:1px solid ${o.borderColor}!important`);
   }
-  if (o.radius && RADIUS_MAP[o.radius]) {
+  if (finite(o.borderRadius)) {
+    visual.push(`border-radius:${clamp(o.borderRadius, 0, 999)}px!important`);
+  } else if (o.radius && RADIUS_MAP[o.radius]) {
     visual.push(`border-radius:${RADIUS_MAP[o.radius]}!important`);
   }
   if (o.hidden) {
@@ -387,6 +403,14 @@ function frameRules(selector: string, l: ComponentLayout | undefined): string {
     );
   }
 
+  if (finite(l.borderRadius)) {
+    // Let cards with child .boxImg / .boxImg img clip cleanly to the card's custom corner radius
+    // (including 0px square corners overriding legacy 10px top-corner radii).
+    out.push(
+      `${scoped(selector, " > .boxImg")},${scoped(selector, " > .boxImg img")}{border-radius:0!important}`,
+    );
+  }
+
   return out.join("");
 }
 
@@ -472,8 +496,8 @@ function breakpointBlock(
 }
 
 /**
- * Isolated CSS across all 7 mutually exclusive breakpoints for one component,
- * or "" when nothing is set. Zero cascading between screens.
+ * Global visual rules + isolated CSS across all 9 mutually exclusive breakpoints for one component,
+ * or "" when nothing is set. Zero cascading between screens for layout/size/position.
  */
 export function layoutCss(
   selector: string,
@@ -482,6 +506,13 @@ export function layoutCss(
 ): string {
   if (!o) return "";
   const parts: string[] = [];
+  if (finite(o.borderRadius)) {
+    const r = clamp(o.borderRadius, 0, 999);
+    parts.push(
+      `${selector}{border-radius:${r}px!important}`,
+      `${scoped(selector, " > .boxImg")},${scoped(selector, " > .boxImg img")}{border-radius:0!important}`,
+    );
+  }
   for (const { key, media } of BREAKPOINT_BUCKETS) {
     const block = breakpointBlock(selector, o[key], preview, media);
     if (block) parts.push(block);
@@ -554,6 +585,7 @@ export function sectionStyleCss(
 function hasBackgroundFraming(o: ComponentStyleOverride | undefined): boolean {
   if (!o) return false;
   return (
+    finite(o.borderRadius) ||
     o.imagePosX !== undefined ||
     o.imagePosY !== undefined ||
     (o.imageScale !== undefined && o.imageScale !== 100)

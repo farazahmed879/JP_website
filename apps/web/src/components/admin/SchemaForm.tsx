@@ -261,6 +261,9 @@ export function SchemaField(props: FieldProps) {
   }
   if (schema.const !== undefined) return null;
   if (isImageSchema(schema)) return <ImageField {...props} />;
+  if (props.name === "paragraphs" && typeOf(schema) === "array") {
+    return <ParagraphsField key={props.path} {...props} />;
+  }
   switch (typeOf(schema)) {
     case "object":
       return <ObjectField {...props} />;
@@ -491,6 +494,64 @@ function ArrayField({ schema, value, onChange, path, name, label }: FieldProps) 
   );
 }
 
+function normalizeParagraphs(raw: string): string[] {
+  return raw
+    .split(/\r?\n\s*\r?\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Renders a card's `paragraphs: string[]` field as one clean full-width Body textarea (matching
+ * standard Heading + Body cards). Blank lines separate paragraphs; `**word**` highlights text.
+ */
+function ParagraphsField({ value, onChange, path, label }: FieldProps) {
+  const { errors } = useContext(Ctx);
+  const id = useId();
+  const [draft, setDraft] = useState<string | null>(null);
+  const serverList = Array.isArray(value)
+    ? value.filter((v): v is string => typeof v === "string")
+    : [];
+  const serverText = serverList.join("\n\n");
+  const display =
+    draft !== null && normalizeParagraphs(draft).join("\n\n") === serverText ? draft : serverText;
+  const error = errors[path] ?? Object.entries(errors).find(([k]) => k.startsWith(`${path}.`))?.[1];
+  const rows = Math.min(
+    10,
+    Math.max(4, display.split("\n").length + Math.floor(display.length / 72)),
+  );
+
+  return (
+    <div className={cx("adm-field", error && "adm-field--error")}>
+      <label htmlFor={id}>{label ?? "Body"}</label>
+      <textarea
+        id={id}
+        className="adm-input"
+        value={display}
+        rows={rows}
+        placeholder="Enter card body text…"
+        onChange={(e) => {
+          const next = e.target.value;
+          setDraft(next);
+          onChange(normalizeParagraphs(next));
+        }}
+        onBlur={() => setDraft(null)}
+        aria-invalid={error ? true : undefined}
+      />
+      {!error && (
+        <small className="adm-hint">
+          Leave a blank line between paragraphs. Text between ** ** is highlighted.
+        </small>
+      )}
+      {error && (
+        <small className="adm-error" role="alert">
+          {error}
+        </small>
+      )}
+    </div>
+  );
+}
+
 function swapIn(set: Set<number>, i: number, j: number) {
   const n = new Set<number>();
   for (const k of set) n.add(k === i ? j : k === j ? i : k);
@@ -528,10 +589,16 @@ function StringField({ schema, value, onChange, path, name, label, optional }: F
     .filter(Boolean)
     .join(" ");
 
+  const resolvedLabel =
+    label ??
+    (name === "title" && /\.(boxes|halfBoxes)\.\d+\.title$/.test(path)
+      ? "Heading"
+      : humanize(name));
+
   return (
     <div className={cx("adm-field", error && "adm-field--error")}>
       <label htmlFor={id}>
-        {label ?? humanize(name)}
+        {resolvedLabel}
         {optional && <span className="adm-optional"> (optional)</span>}
       </label>
       <div className={cx(isImagePath && "adm-inline")}>

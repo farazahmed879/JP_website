@@ -42,6 +42,9 @@ publicMarketingRouter.get("/forms", async (_req, res) => {
         ...(saved.subheading && saved.subheading !== defaults.subheading
           ? { subheading: saved.subheading }
           : {}),
+        ...(saved.insigniaUrl && saved.insigniaUrl !== defaults.insigniaUrl
+          ? { insigniaUrl: saved.insigniaUrl }
+          : {}),
         ...(saved.submitLabel && saved.submitLabel !== defaults.submitLabel
           ? { submitLabel: saved.submitLabel }
           : {}),
@@ -54,6 +57,7 @@ publicMarketingRouter.get("/forms", async (_req, res) => {
           ...(f.builtIn ? { builtIn: true } : {}),
           ...(Array.isArray(f.options) && f.options.length > 0 ? { options: f.options } : {}),
           ...(f.multiple ? { multiple: true } : {}),
+          ...(f.accept ? { accept: f.accept } : {}),
         })) as FormFieldConfig[],
       };
     }

@@ -104,6 +104,8 @@ export const componentStyleOverrideSchema = z.object({
   bgColor: safeColor.optional(),
   borderColor: safeColor.optional(),
   radius: componentRadiusSchema.optional(),
+  /** Global corner radius (px) applied across all screen sizes & devices. */
+  borderRadius: z.number().min(0).max(999).optional(),
   align: componentAlignSchema.optional(),
   /** Legacy / base image box sizing, fit, framing & visual effects. */
   imageWidthMode: customImageWidthModeSchema.optional(),
@@ -115,8 +117,12 @@ export const componentStyleOverrideSchema = z.object({
   imagePosY: z.number().int().min(0).max(100).optional(),
   shadow: customShadowSchema.optional(),
   opacity: z.number().int().min(0).max(100).optional(),
-  /** Isolated Desktop screen overrides (width >= 1367px). */
+  /** Isolated Large / 4K Desktop screen overrides (width >= 1681px). */
   layout: componentLayoutSchema.optional(),
+  /** Isolated Medium Desktop screen overrides (1481px..1680px, e.g. 1536×864). */
+  medium: componentLayoutSchema.optional(),
+  /** Isolated MacBook screen overrides (1367px..1480px widescreen, e.g. 1440×900). */
+  macbook: componentLayoutSchema.optional(),
   /** Isolated Small Laptop screen overrides (1025px..1366px wide, widescreen). */
   laptop: componentLayoutSchema.optional(),
   /** Isolated Tablet Landscape overrides (744px..1366px landscape, height >= 501px, aspect <= 16:10). */

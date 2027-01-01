@@ -285,9 +285,24 @@ export type FormSourceMeta = {
   sourcePage?: string;
 };
 
-export const FORM_FIELD_TYPES = ["text", "email", "tel", "textarea", "select"] as const;
+export const FORM_FIELD_TYPES = [
+  "text",
+  "email",
+  "tel",
+  "textarea",
+  "select",
+  "radio",
+  "checkbox",
+  "number",
+  "url",
+  "date",
+  "file",
+] as const;
 export const formFieldTypeSchema = z.enum(FORM_FIELD_TYPES);
 export type FormFieldType = z.infer<typeof formFieldTypeSchema>;
+
+export const FORM_UPLOAD_ACCEPT_DEFAULT = ".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp";
+export const FORM_UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 
 export const formFieldConfigSchema = z.object({
   key: z
@@ -301,10 +316,12 @@ export const formFieldConfigSchema = z.object({
   placeholder: z.string().trim().max(200).optional(),
   required: z.boolean().default(false),
   builtIn: z.boolean().optional(),
-  /** Dropdown options when `type === "select"`. */
+  /** Options list when `type === "select"` or `type === "radio"`. */
   options: z.array(z.string().trim().min(1).max(120)).max(100).optional(),
   /** When `type === "select"`: false = single selection, true = multiple selections. */
   multiple: z.boolean().optional(),
+  /** Accepted file extensions when `type === "file"` (e.g. `.pdf,.doc,.docx,.png,.jpg`). */
+  accept: z.string().trim().max(120).optional(),
 });
 
 export type FormFieldConfig = z.infer<typeof formFieldConfigSchema>;
@@ -314,6 +331,7 @@ export const formConfigSchema = z.object({
   recipientEmails: z.array(z.email("Enter valid email addresses")).max(20).default([]),
   heading: z.string().trim().max(240).optional(),
   subheading: z.string().trim().max(500).optional(),
+  insigniaUrl: z.string().trim().max(500).optional(),
   submitLabel: z.string().trim().min(1).max(80).optional(),
   fields: z.array(formFieldConfigSchema).min(1, "A form must have at least one field").max(40),
 });
@@ -534,6 +552,7 @@ export function getDefaultFormConfig(formId: string): FormConfig {
         ? {
             subheading:
               "We believe in turning ideas into reality and we're ready to join your journey. Reach out to us and let's start discussing your project.",
+            insigniaUrl: "/assets/images/form-logo.png",
           }
         : {}),
     submitLabel: isContactPage ? "Send Message" : isMainCta ? "Send Request" : "Let's collaborate",

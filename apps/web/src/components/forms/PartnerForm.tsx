@@ -14,7 +14,14 @@ import { usePopups } from "@/components/site/Popups";
 import { Lines } from "@/components/ui/Lines";
 import { SubmitButton } from "./SubmitButton";
 import { Cf7Form, Field, controlProps, useCf7Form } from "./useCf7Form";
-import { CustomFormFields, useFormConfig, validateCustomFields } from "./useFormConfig";
+import {
+  CustomFormFields,
+  DynamicFieldItem,
+  hasDynamicFileField,
+  isDynamicFormField,
+  useFormConfig,
+  validateCustomFields,
+} from "./useFormConfig";
 
 const TEXT = "wpcf7-form-control wpcf7-text";
 const REQUIRED_TEXT = `${TEXT} wpcf7-validates-as-required`;
@@ -40,10 +47,12 @@ export function PartnerForm({ overrideConfig }: { overrideConfig?: PublicFormCon
   const emailCfg = fieldByKey.get("email");
   const phoneCfg = fieldByKey.get("phone");
   const customFieldsList = config.fields.filter((f) => !f.builtIn);
+  const multipart = hasDynamicFileField(config.fields);
 
   const form = useCf7Form(partnerLeadSchema, {
     endpoint: "/api/leads/partner",
-    extraValidate: () => validateCustomFields(config.fields, customValues),
+    multipart,
+    extraValidate: (el) => validateCustomFields(config.fields, customValues, el),
     getCustomFields: () => customValues,
     onReset: () => setCustomValues({}),
     getFormSource: () => {
@@ -76,7 +85,7 @@ export function PartnerForm({ overrideConfig }: { overrideConfig?: PublicFormCon
   const phoneLabel = phoneCfg?.label || "Phone Number";
 
   return (
-    <Cf7Form form={form}>
+    <Cf7Form form={form} multipart={multipart}>
       <div className="row">
         <div className="col-sm-8" data-fpv-part="heading">
           <h4>
@@ -94,18 +103,26 @@ export function PartnerForm({ overrideConfig }: { overrideConfig?: PublicFormCon
               type="text"
             />
           </Field>
-          {companyCfg && (
-            <Field label={companyLabel} name="companyName" error={errors.companyName}>
-              <input
-                {...controlProps("companyName", companyLabel, errors, TEXT)}
-                size={40}
-                maxLength={FORM_LIMITS.companyName}
-                autoComplete="organization"
-                placeholder={companyCfg.placeholder || "Enter your company name"}
-                type="text"
+          {companyCfg &&
+            (isDynamicFormField(companyCfg) ? (
+              <DynamicFieldItem
+                field={companyCfg}
+                values={customValues}
+                onChange={handleCustomChange}
+                errors={errors}
               />
-            </Field>
-          )}
+            ) : (
+              <Field label={companyLabel} name="companyName" error={errors.companyName}>
+                <input
+                  {...controlProps("companyName", companyLabel, errors, TEXT)}
+                  size={40}
+                  maxLength={FORM_LIMITS.companyName}
+                  autoComplete="organization"
+                  placeholder={companyCfg.placeholder || "Enter your company name"}
+                  type="text"
+                />
+              </Field>
+            ))}
         </div>
         <div className="col-sm-6">
           <Field label={emailLabel} name="email" error={errors.email}>

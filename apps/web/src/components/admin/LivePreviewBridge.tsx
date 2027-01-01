@@ -732,7 +732,7 @@ export function LivePreviewBridge() {
       }
       const metrics = measureElement(marker, sel.objectId);
       if (!metrics) return;
-      const sig = `${sel.index}|${sel.objectId ?? ""}|${metrics.width}|${metrics.height}|${metrics.fontSize}|${metrics.marginTop}|${metrics.marginBottom}|${metrics.paddingX}|${metrics.paddingY}|${metrics.gap}`;
+      const sig = `${sel.index}|${sel.objectId ?? ""}|${metrics.width}|${metrics.height}|${metrics.fontSize}|${metrics.marginTop}|${metrics.marginBottom}|${metrics.paddingX}|${metrics.paddingY}|${metrics.gap}|${metrics.borderRadius}`;
       if (sig === lastComputedSig) return;
       lastComputedSig = sig;
       send({

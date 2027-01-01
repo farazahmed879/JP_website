@@ -11,6 +11,7 @@ const formFieldSchema = new Schema(
     builtIn: Boolean,
     options: [String],
     multiple: Boolean,
+    accept: String,
   },
   { _id: false },
 );
@@ -25,6 +26,7 @@ const formConfigModelSchema = new Schema(
     recipientEmails: { type: [String], default: [] },
     heading: String,
     subheading: String,
+    insigniaUrl: String,
     submitLabel: String,
     fields: { type: [formFieldSchema], required: true },
     updatedBy: { type: Schema.Types.ObjectId, ref: "User" },

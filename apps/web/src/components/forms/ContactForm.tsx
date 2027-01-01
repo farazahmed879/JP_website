@@ -17,7 +17,14 @@ import { Icon } from "@/components/ui/Icon";
 import { usePopups } from "@/components/site/Popups";
 import { SubmitButton } from "./SubmitButton";
 import { Cf7Form, Field, controlProps, useCf7Form } from "./useCf7Form";
-import { CustomFormFields, useFormConfig, validateCustomFields } from "./useFormConfig";
+import {
+  CustomFormFields,
+  DynamicFieldItem,
+  hasDynamicFileField,
+  isDynamicFormField,
+  useFormConfig,
+  validateCustomFields,
+} from "./useFormConfig";
 
 type ContactFormProps = {
   submitLabel: string;
@@ -75,10 +82,12 @@ export function ContactForm({
   const showMessage = Boolean(messageCfg);
   const customFieldsList = config.fields.filter((f) => !f.builtIn);
   const effectiveSubmitLabel = config.submitLabel || submitLabel;
+  const multipart = hasDynamicFileField(config.fields);
 
   const form = useCf7Form(isPage ? contactPageLeadSchema : contactLeadSchema, {
     endpoint: isPage ? "/api/leads/contact?form=page" : "/api/leads/contact",
-    extraValidate: () => validateCustomFields(config.fields, customValues),
+    multipart,
+    extraValidate: (el) => validateCustomFields(config.fields, customValues, el),
     getCustomFields: () => customValues,
     onReset: () => setCustomValues({}),
     getFormSource: () => {
@@ -122,7 +131,7 @@ export function ContactForm({
     });
 
     return (
-      <Cf7Form form={form}>
+      <Cf7Form form={form} multipart={multipart}>
         {!fieldsGrid.omit && (
           <div {...fieldsGrid.props}>
             <div className="jp-botform-col jp-botform-col--inputs">
@@ -136,18 +145,26 @@ export function ContactForm({
                   type="text"
                 />
               </Field>
-              {showCompany && (
-                <Field label={companyLabel} name="companyName" error={errors.companyName}>
-                  <input
-                    {...controlProps("companyName", companyLabel, errors, TEXT, false)}
-                    size={40}
-                    maxLength={FORM_LIMITS.companyName}
-                    autoComplete="organization"
-                    placeholder={companyCfg?.placeholder || "Enter your company name"}
-                    type="text"
+              {showCompany &&
+                (companyCfg && isDynamicFormField(companyCfg) ? (
+                  <DynamicFieldItem
+                    field={companyCfg}
+                    values={customValues}
+                    onChange={handleCustomChange}
+                    errors={errors}
                   />
-                </Field>
-              )}
+                ) : (
+                  <Field label={companyLabel} name="companyName" error={errors.companyName}>
+                    <input
+                      {...controlProps("companyName", companyLabel, errors, TEXT, false)}
+                      size={40}
+                      maxLength={FORM_LIMITS.companyName}
+                      autoComplete="organization"
+                      placeholder={companyCfg?.placeholder || "Enter your company name"}
+                      type="text"
+                    />
+                  </Field>
+                ))}
               <Field label={emailLabel} name="email" error={errors.email}>
                 <input
                   {...controlProps("email", emailLabel, errors, emailClasses, true)}
@@ -177,29 +194,37 @@ export function ContactForm({
             </div>
             {(showMessage || customFieldsList.length > 0) && (
               <div className="jp-botform-col jp-botform-col--message">
-                {showMessage && (
-                  <Field
-                    label={messageLabel}
-                    name="message"
-                    error={errors.message}
-                    className="textarea"
-                  >
-                    <textarea
-                      {...controlProps(
-                        "message",
-                        messageLabel,
-                        errors,
-                        "wpcf7-form-control wpcf7-textarea",
-                      )}
-                      cols={40}
-                      rows={10}
-                      maxLength={FORM_LIMITS.message}
-                      placeholder={
-                        messageCfg?.placeholder || "Briefly describe your project with us.."
-                      }
+                {showMessage &&
+                  (messageCfg && isDynamicFormField(messageCfg) ? (
+                    <DynamicFieldItem
+                      field={messageCfg}
+                      values={customValues}
+                      onChange={handleCustomChange}
+                      errors={errors}
                     />
-                  </Field>
-                )}
+                  ) : (
+                    <Field
+                      label={messageLabel}
+                      name="message"
+                      error={errors.message}
+                      className="textarea"
+                    >
+                      <textarea
+                        {...controlProps(
+                          "message",
+                          messageLabel,
+                          errors,
+                          "wpcf7-form-control wpcf7-textarea",
+                        )}
+                        cols={40}
+                        rows={10}
+                        maxLength={FORM_LIMITS.message}
+                        placeholder={
+                          messageCfg?.placeholder || "Briefly describe your project with us.."
+                        }
+                      />
+                    </Field>
+                  ))}
                 {customFieldsList.length > 0 && (
                   <div className="jp-custom-fields-stack">
                     <CustomFormFields
@@ -239,7 +264,7 @@ export function ContactForm({
   const wrapProps = inRow ? { className: "row" } : {};
 
   return (
-    <Cf7Form form={form}>
+    <Cf7Form form={form} multipart={multipart}>
       <Wrap {...wrapProps}>
         <div className="col-sm-6">
           <Field label={fullNameLabel} name="fullName" error={errors.fullName}>
@@ -252,24 +277,32 @@ export function ContactForm({
               type="text"
             />
           </Field>
-          {showCompany && (
-            <Field label={companyLabel} name="companyName" error={errors.companyName}>
-              <input
-                {...controlProps(
-                  "companyName",
-                  companyLabel,
-                  errors,
-                  isPage ? REQUIRED_TEXT : TEXT,
-                  isPage,
-                )}
-                size={40}
-                maxLength={FORM_LIMITS.companyName}
-                autoComplete="organization"
-                placeholder={companyCfg?.placeholder || "Enter your company name"}
-                type="text"
+          {showCompany &&
+            (!isPage && companyCfg && isDynamicFormField(companyCfg) ? (
+              <DynamicFieldItem
+                field={companyCfg}
+                values={customValues}
+                onChange={handleCustomChange}
+                errors={errors}
               />
-            </Field>
-          )}
+            ) : (
+              <Field label={companyLabel} name="companyName" error={errors.companyName}>
+                <input
+                  {...controlProps(
+                    "companyName",
+                    companyLabel,
+                    errors,
+                    isPage ? REQUIRED_TEXT : TEXT,
+                    isPage,
+                  )}
+                  size={40}
+                  maxLength={FORM_LIMITS.companyName}
+                  autoComplete="organization"
+                  placeholder={companyCfg?.placeholder || "Enter your company name"}
+                  type="text"
+                />
+              </Field>
+            ))}
           <Field label={emailLabel} name="email" error={errors.email}>
             <input
               {...controlProps("email", emailLabel, errors, emailClasses, true)}
@@ -299,22 +332,35 @@ export function ContactForm({
           </Field>
         </div>
         <div className={layout === "page" ? "col-sm-6 pl-0" : "col-sm-6"}>
-          {showMessage && (
-            <Field label={messageLabel} name="message" error={errors.message} className="textarea">
-              <textarea
-                {...controlProps(
-                  "message",
-                  messageLabel,
-                  errors,
-                  "wpcf7-form-control wpcf7-textarea",
-                )}
-                cols={40}
-                rows={10}
-                maxLength={FORM_LIMITS.message}
-                placeholder={messageCfg?.placeholder || "Briefly describe your project with us.."}
+          {showMessage &&
+            (messageCfg && isDynamicFormField(messageCfg) ? (
+              <DynamicFieldItem
+                field={messageCfg}
+                values={customValues}
+                onChange={handleCustomChange}
+                errors={errors}
               />
-            </Field>
-          )}
+            ) : (
+              <Field
+                label={messageLabel}
+                name="message"
+                error={errors.message}
+                className="textarea"
+              >
+                <textarea
+                  {...controlProps(
+                    "message",
+                    messageLabel,
+                    errors,
+                    "wpcf7-form-control wpcf7-textarea",
+                  )}
+                  cols={40}
+                  rows={10}
+                  maxLength={FORM_LIMITS.message}
+                  placeholder={messageCfg?.placeholder || "Briefly describe your project with us.."}
+                />
+              </Field>
+            ))}
           {customFieldsList.length > 0 && (
             <div className="jp-custom-fields-stack">
               <CustomFormFields

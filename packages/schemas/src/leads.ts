@@ -291,6 +291,17 @@ export function normalizeLeadAttribution(
   return Object.values(out).some(Boolean) ? out : undefined;
 }
 
+const parseJsonString = (v: unknown) => {
+  if (typeof v !== "string") return v;
+  const trimmed = v.trim();
+  if (!trimmed) return undefined;
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    return undefined;
+  }
+};
+
 /** "Partner With Us For Your Next Big Move" (project enquiry; home block + "Get in Touch" popup). */
 export const contactLeadSchema = z.object({
   fullName,
@@ -298,8 +309,8 @@ export const contactLeadSchema = z.object({
   email,
   phone,
   message,
-  attribution: leadAttributionSchema.optional(),
-  customFields: customFieldsSchema,
+  attribution: z.preprocess(parseJsonString, leadAttributionSchema.optional()),
+  customFields: z.preprocess(parseJsonString, customFieldsSchema),
   ...formSourceFields,
   ...honeypot,
 });
@@ -316,8 +327,8 @@ export const partnerLeadSchema = z.object({
   companyName,
   email,
   phone,
-  attribution: leadAttributionSchema.optional(),
-  customFields: customFieldsSchema,
+  attribution: z.preprocess(parseJsonString, leadAttributionSchema.optional()),
+  customFields: z.preprocess(parseJsonString, customFieldsSchema),
   ...formSourceFields,
   ...honeypot,
 });

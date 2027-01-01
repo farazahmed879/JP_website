@@ -29,6 +29,14 @@ import { type Unread, refreshUnread, subscribeUnread, useUnread } from "../unrea
 
 type Status = "new" | "read" | "archived";
 type StoredAttribution = LeadAttribution & { sourceLabel?: string };
+type Attachment = {
+  fieldKey: string;
+  label?: string;
+  file: string;
+  originalName?: string;
+  mime?: string;
+  size?: number;
+};
 type Base = {
   _id: string;
   fullName: string;
@@ -42,6 +50,7 @@ type Base = {
   formName?: string;
   sourcePage?: string;
   customFields?: Record<string, string | string[]>;
+  attachments?: Attachment[];
 };
 type Lead = Base & {
   kind: "contact" | "partner";
@@ -321,6 +330,21 @@ export function Inbox({ kind }: { kind: "leads" | "careers" }) {
     }
   }
 
+  async function downloadAttachment(entry: Entry, att: Attachment) {
+    try {
+      const res = await apiRaw(`${entryPath(entry)}/attachments/${encodeURIComponent(att.file)}`);
+      if (!res.ok) throw new Error();
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = att.originalName || att.file;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch {
+      toast("error", "The attachment could not be downloaded.");
+    }
+  }
+
   const title = kind === "leads" ? "Enquiries" : "Job applications";
 
   return (
@@ -580,25 +604,39 @@ export function Inbox({ kind }: { kind: "leads" | "careers" }) {
                   <dd className="adm-muted">{open.meta.page}</dd>
                 </>
               )}
-              {open.customFields &&
-                Object.entries(open.customFields).map(([key, val]) => (
-                  <Fragment key={key}>
-                    <dt>{formatCustomFieldKey(key)}</dt>
+              {open.attachments &&
+                open.attachments.map((att) => (
+                  <Fragment key={`${att.fieldKey}-${att.file}`}>
+                    <dt>{att.label || formatCustomFieldKey(att.fieldKey)}</dt>
                     <dd>
-                      {Array.isArray(val) ? (
-                        <div className="adm-attr-badges">
-                          {val.map((item) => (
-                            <Badge key={item} tone="blue">
-                              {item}
-                            </Badge>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="adm-message">{val}</span>
-                      )}
+                      <Button size="sm" onClick={() => downloadAttachment(open, att)}>
+                        Download {att.originalName ?? att.file}
+                        {att.size ? ` (${formatBytes(att.size)})` : ""}
+                      </Button>
                     </dd>
                   </Fragment>
                 ))}
+              {open.customFields &&
+                Object.entries(open.customFields)
+                  .filter(([key]) => !(open.attachments ?? []).some((att) => att.fieldKey === key))
+                  .map(([key, val]) => (
+                    <Fragment key={key}>
+                      <dt>{formatCustomFieldKey(key)}</dt>
+                      <dd>
+                        {Array.isArray(val) ? (
+                          <div className="adm-attr-badges">
+                            {val.map((item) => (
+                              <Badge key={item} tone="blue">
+                                {item}
+                              </Badge>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="adm-message">{val}</span>
+                        )}
+                      </dd>
+                    </Fragment>
+                  ))}
             </dl>
             {"kind" in open && (
               <div className="adm-attr-card">

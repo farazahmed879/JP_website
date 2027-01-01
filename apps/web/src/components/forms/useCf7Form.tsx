@@ -83,7 +83,8 @@ export function useCf7Form(
     }
 
     setStatus("submitting");
-    const attribution = multipart ? undefined : getSubmissionAttribution();
+    const isCareer = endpoint.includes("/careers/");
+    const attribution = isCareer ? undefined : getSubmissionAttribution();
     const rawPath =
       typeof window !== "undefined" && !window.location.pathname.startsWith("/admin")
         ? normalizeSourcePage(window.location.pathname)
@@ -97,11 +98,12 @@ export function useCf7Form(
     const customFields = getCustomFields?.();
     const hasCustomFields = Boolean(customFields && Object.keys(customFields).length > 0);
     if (multipart) {
-      // Remove raw custom:* controls so FormData only sends clean structured customFields JSON
+      // Remove raw custom:* text controls so FormData only sends clean structured customFields JSON + customFile:* files
       for (const k of [...data.keys()]) {
         if (k.startsWith("custom:")) data.delete(k);
       }
       if (hasCustomFields) data.set("customFields", JSON.stringify(customFields));
+      if (attribution) data.set("attribution", JSON.stringify(attribution));
       if (formMeta.formCategory) data.set("formCategory", formMeta.formCategory);
       if (formMeta.formName) data.set("formName", formMeta.formName);
       if (formMeta.sourcePage) data.set("sourcePage", formMeta.sourcePage);
@@ -122,7 +124,7 @@ export function useCf7Form(
             }),
       });
       if (res.ok) {
-        if (!multipart) pushLeadDataLayerEvent(attribution);
+        if (!isCareer) pushLeadDataLayerEvent(attribution);
         form.reset();
         onReset?.();
         attempted.current = false;
