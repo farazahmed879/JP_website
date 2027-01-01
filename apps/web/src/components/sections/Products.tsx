@@ -1,6 +1,7 @@
 import type { ComponentStylesMap, ImageAsset, SectionOf } from "@jp/schemas";
 import { Icon } from "@/components/ui/Icon";
 import { Img } from "@/components/ui/Img";
+import { isLucideSrc, LucideIconView } from "@/components/ui/LucideIcon";
 import { Lines } from "@/components/ui/Lines";
 import { Rich } from "@/components/ui/Rich";
 import { backgroundStyle } from "@/lib/background";
@@ -731,12 +732,39 @@ export function MarketGap({
   section: SectionOf<"marketGap">;
   preview?: boolean;
 }) {
-  const points = inspectable(section.componentStyles, "points", "Gap Points", preview);
+  // Not chosen: centred on desktop, beside the first line on smaller screens (as the theme has it).
+  const iconAlign = section.bulletIconAlign ?? "auto";
+  const points = inspectable(section.componentStyles, "points", "Bullet List", preview, {
+    className: cx("jp-mg-list", `jp-mg-align--${iconAlign}`),
+  });
   const quoteCard = inspectable(section.componentStyles, "quoteCard", "Quote Card", preview, {
     className: "whiteBox",
   });
   const quoteTitle = inspectable(section.componentStyles, "quoteTitle", "Quote Title", preview);
   const quoteText = inspectable(section.componentStyles, "quoteText", "Quote Text", preview);
+  const renderedPoints = section.points.flatMap((p, i) => {
+    const item = inspectable(section.componentStyles, `point-${i}`, `Bullet ${i + 1}`, preview, {
+      className: "jp-mg-item",
+    });
+    if (item.omit) return [];
+    return [
+      <li key={i} {...item.props}>
+        <span className="jp-mg-icon" aria-hidden="true">
+          {isLucideSrc(section.bulletIcon.src) ? (
+            <LucideIconView
+              src={section.bulletIcon.src}
+              size={18}
+              color={section.bulletIcon.iconColor}
+              bgColor={section.bulletIcon.iconBgColor}
+            />
+          ) : (
+            <Img image={section.bulletIcon} alt="" />
+          )}
+        </span>
+        <span className="jp-mg-text">{p}</span>
+      </li>,
+    ];
+  });
   return (
     <section
       id={section.anchor}
@@ -755,14 +783,8 @@ export function MarketGap({
                 {section.heading}
               </Heading>
               {!points.omit && (
-                <ul {...points.props}>
-                  {spaced(
-                    section.points.map((p) => (
-                      <li key={p}>
-                        <Img image={section.bulletIcon} alt="" /> {p}
-                      </li>
-                    )),
-                  )}
+                <ul {...points.props} data-pv-group="points">
+                  {spaced(renderedPoints)}
                 </ul>
               )}
             </div>
@@ -886,6 +908,15 @@ function Box({
 }) {
   const card = inspectable(componentStyles, objectId, label, preview, { className: box.boxClass });
   if (card.omit) return null;
+  const boxContent = inspectable(
+    componentStyles,
+    `${objectId}-content`,
+    `${label} Text Group`,
+    preview,
+    {
+      className: "boxInfo",
+    },
+  );
   const boxTitle = inspectable(componentStyles, `${objectId}-title`, `${label} Heading`, preview);
   const boxText = inspectable(componentStyles, `${objectId}-text`, `${label} Body`, preview);
   const hasTitle = Boolean(box.title?.trim());
@@ -909,8 +940,8 @@ function Box({
             preview={preview}
           />
         </div>
-        {(hasTitle || hasBody) && (
-          <div className="boxInfo">
+        {(hasTitle || hasBody) && !boxContent.omit && (
+          <div {...boxContent.props}>
             {hasTitle && !boxTitle.omit && (
               <h4 {...boxTitle.props}>
                 <Lines text={box.title!} />

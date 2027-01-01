@@ -12,6 +12,8 @@ import type {
   ComponentVAlign,
   ComponentVariant,
   CustomBlockItem,
+  DeviceMarginBucket,
+  DeviceMargins,
   ImageAsset,
 } from "@jp/schemas";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -35,6 +37,7 @@ import { SCHEMA_TYPES } from "./EditorModals";
 import { extractPageColors, FigmaColorControl } from "./FigmaColorControl";
 import { ImageFrameControl } from "./ImageFrameControl";
 import { ImageOverlayPanel } from "./ImageOverlayPanel";
+import { NumericInput } from "./NumericInput";
 import { ServiceIconPicker } from "./ServiceIconPicker";
 import {
   extractSectionStructure,
@@ -693,7 +696,6 @@ function layoutHasValues(l: ComponentLayout | undefined): boolean {
 }
 
 const SIZE_RE = /^(\d{1,4}(?:\.\d{1,2})?)(px|%|vw|vh|rem)$/;
-const clampNum = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
 function NumberRow({
   label,
@@ -726,34 +728,114 @@ function NumberRow({
     >
       <span>{label}</span>
       <span className="adm-ri__numbox">
-        <input
-          type="number"
-          inputMode="numeric"
-          value={value ?? ""}
+        <NumericInput
+          value={value}
+          computed={computed}
           placeholder={computed !== undefined ? String(computed) : "auto"}
           min={min}
           max={max}
-          onKeyDown={(e) => {
-            if (value === undefined && computed !== undefined) {
-              if (e.key === "ArrowUp") {
-                e.preventDefault();
-                onChange(clampNum(computed + 1, min, max));
-              } else if (e.key === "ArrowDown") {
-                e.preventDefault();
-                onChange(clampNum(computed - 1, min, max));
-              }
-            }
-          }}
-          onChange={(e) => {
-            const raw = e.target.value;
-            if (raw === "") return onChange(undefined);
-            const n = Number(raw);
-            if (Number.isFinite(n)) onChange(clampNum(n, min, max));
-          }}
+          onChange={onChange}
         />
         <em>{unit}</em>
       </span>
     </label>
+  );
+}
+
+function LinkGlyph({ linked }: { linked: boolean }) {
+  return linked ? (
+    <svg
+      viewBox="0 0 16 16"
+      width="13"
+      height="13"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6.5 9.5a3 3 0 0 0 4.24 0l2-2a3 3 0 0 0-4.24-4.24l-1.1 1.1" />
+      <path d="M9.5 6.5a3 3 0 0 0-4.24 0l-2 2a3 3 0 0 0 4.24 4.24l1.1-1.1" />
+    </svg>
+  ) : (
+    <svg
+      viewBox="0 0 16 16"
+      width="13"
+      height="13"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9.8 6.2l2.9-2.9a2.8 2.8 0 0 0-4-4L6.9 1.1" transform="translate(0 1.2)" />
+      <path d="M6.2 9.8l-2.9 2.9a2.8 2.8 0 0 0 4 4l1.8-1.8" transform="translate(0 -1.2)" />
+      <path d="M2.5 2.5l11 11" />
+    </svg>
+  );
+}
+
+function LinkedSpacingRow({
+  firstLabel,
+  secondLabel,
+  firstValue,
+  secondValue,
+  firstComputed,
+  secondComputed,
+  min,
+  max,
+  linked,
+  linkTitle,
+  onToggleLink,
+  onChangeFirst,
+  onChangeSecond,
+  onChangeBoth,
+}: {
+  firstLabel: string;
+  secondLabel: string;
+  firstValue: number | undefined;
+  secondValue: number | undefined;
+  firstComputed?: number;
+  secondComputed?: number;
+  min: number;
+  max: number;
+  linked: boolean;
+  linkTitle: string;
+  onToggleLink: () => void;
+  onChangeFirst: (next: number | undefined) => void;
+  onChangeSecond: (next: number | undefined) => void;
+  onChangeBoth: (next: number | undefined) => void;
+}) {
+  return (
+    <div className="adm-ri__linkpair">
+      <NumberRow
+        label={firstLabel}
+        value={firstValue}
+        computed={firstComputed}
+        min={min}
+        max={max}
+        onChange={linked ? onChangeBoth : onChangeFirst}
+      />
+      <button
+        type="button"
+        className={cx("adm-ri__linkbtn", linked && "is-linked")}
+        aria-pressed={linked}
+        title={linkTitle}
+        onClick={onToggleLink}
+      >
+        <LinkGlyph linked={linked} />
+      </button>
+      <NumberRow
+        label={secondLabel}
+        value={secondValue}
+        computed={secondComputed}
+        min={min}
+        max={max}
+        onChange={linked ? onChangeBoth : onChangeSecond}
+      />
+    </div>
   );
 }
 
@@ -789,31 +871,16 @@ function SizeRow({
     >
       <span>{label}</span>
       <span className="adm-ri__numbox">
-        <input
-          type="number"
-          inputMode="decimal"
-          value={amount}
+        <NumericInput
+          value={amount ? Number(amount) : undefined}
+          computed={unit === "px" ? computedPx : undefined}
           placeholder={computedPx !== undefined ? `${computedPx}px` : "auto"}
           min={0}
           max={9999}
           step={unit === "px" ? 1 : 0.5}
-          onKeyDown={(e) => {
-            if (!amount && computedPx !== undefined && unit === "px") {
-              if (e.key === "ArrowUp") {
-                e.preventDefault();
-                onChange(`${clampNum(computedPx + 1, 0, 9999)}px`);
-              } else if (e.key === "ArrowDown") {
-                e.preventDefault();
-                onChange(`${clampNum(computedPx - 1, 0, 9999)}px`);
-              }
-            }
-          }}
-          onChange={(e) => {
-            const raw = e.target.value;
-            if (raw === "") return onChange(undefined);
-            const n = Number(raw);
-            if (Number.isFinite(n) && n >= 0) onChange(`${clampNum(n, 0, 9999)}${unit}`);
-          }}
+          shiftStep={10}
+          allowDecimal={unit !== "px"}
+          onChange={(n) => onChange(n === undefined ? undefined : `${n}${unit}`)}
         />
         <Select
           aria-label={`${label} unit`}
@@ -889,6 +956,39 @@ function SizePositionPanel({
   const layout: ComponentLayout = value[key] ?? {};
   const [pulse, setPulse] = useState<string | null>(null);
   const pulseTimer = useRef<number | null>(null);
+  const [linkOverrides, setLinkOverrides] = useState<{
+    padY?: boolean;
+    padX?: boolean;
+    marY?: boolean;
+    marX?: boolean;
+  }>({});
+
+  const effPadTop = layout.paddingTop ?? layout.paddingY;
+  const effPadBottom = layout.paddingBottom ?? layout.paddingY;
+  const effPadLeft = layout.paddingLeft ?? layout.paddingX;
+  const effPadRight = layout.paddingRight ?? layout.paddingX;
+
+  const defaultPadYLinked =
+    effPadTop !== undefined || effPadBottom !== undefined
+      ? effPadTop === effPadBottom
+      : (computed?.paddingTop ?? computed?.paddingY ?? 0) ===
+        (computed?.paddingBottom ?? computed?.paddingY ?? 0);
+  const defaultPadXLinked =
+    effPadLeft !== undefined || effPadRight !== undefined
+      ? effPadLeft === effPadRight
+      : (computed?.paddingLeft ?? computed?.paddingX ?? 0) ===
+        (computed?.paddingRight ?? computed?.paddingX ?? 0);
+  const defaultMarXLinked =
+    layout.marginLeft !== undefined || layout.marginRight !== undefined
+      ? layout.marginLeft === layout.marginRight
+      : (computed?.marginLeft ?? 0) === (computed?.marginRight ?? 0);
+
+  const padYLinked = linkOverrides.padY ?? defaultPadYLinked;
+  const padXLinked = linkOverrides.padX ?? defaultPadXLinked;
+  // Vertical margin starts unlinked by default since top and bottom margins are usually distinct.
+  const marYLinked = linkOverrides.marY ?? false;
+  // Horizontal margin starts linked by default.
+  const marXLinked = linkOverrides.marX ?? defaultMarXLinked;
 
   useEffect(() => {
     return () => {
@@ -923,8 +1023,14 @@ function SizePositionPanel({
     layout.offsetY !== undefined ||
     layout.marginTop !== undefined ||
     layout.marginBottom !== undefined ||
+    layout.marginLeft !== undefined ||
+    layout.marginRight !== undefined ||
     layout.paddingX !== undefined ||
     layout.paddingY !== undefined ||
+    layout.paddingTop !== undefined ||
+    layout.paddingRight !== undefined ||
+    layout.paddingBottom !== undefined ||
+    layout.paddingLeft !== undefined ||
     layout.gap !== undefined ||
     layout.hidden,
   );
@@ -1307,47 +1413,174 @@ function SizePositionPanel({
             max={1200}
             onChange={(offsetY) => patch({ offsetY })}
           />
-          <NumberRow
-            label="Margin top"
-            value={layout.marginTop}
-            computed={computed?.marginTop}
-            min={-400}
-            max={400}
-            onChange={(marginTop) => patch({ marginTop })}
-          />
-          <NumberRow
-            label="Margin bottom"
-            value={layout.marginBottom}
-            computed={computed?.marginBottom}
-            min={-400}
-            max={400}
-            onChange={(marginBottom) => patch({ marginBottom })}
-          />
-          <NumberRow
-            label="Padding X"
-            value={layout.paddingX}
-            computed={computed?.paddingX}
-            min={0}
-            max={400}
-            onChange={(paddingX) => patch({ paddingX })}
-          />
-          <NumberRow
-            label="Padding Y"
-            value={layout.paddingY}
-            computed={computed?.paddingY}
-            min={0}
-            max={400}
-            onChange={(paddingY) => patch({ paddingY })}
-          />
-          <NumberRow
-            label="Component gap"
-            value={layout.gap}
-            computed={computed?.gap}
-            min={0}
-            max={200}
-            onChange={(gap) => patch({ gap })}
-          />
         </div>
+
+        {/* 4-Side Margins (Vertical unlinked by default; Horizontal linked by default) */}
+        <div className="adm-ri__ctrl">
+          <div className="adm-ri__ctrlhead">
+            <span className="adm-ri__ctrllabel">Margin</span>
+          </div>
+          <div className="adm-ri__linkstack">
+            <LinkedSpacingRow
+              firstLabel="Top"
+              secondLabel="Bottom"
+              firstValue={layout.marginTop}
+              secondValue={layout.marginBottom}
+              firstComputed={computed?.marginTop}
+              secondComputed={computed?.marginBottom}
+              min={-400}
+              max={400}
+              linked={marYLinked}
+              linkTitle={
+                marYLinked
+                  ? "Vertical margins linked — click to unlink Top & Bottom"
+                  : "Vertical margins unlinked — click to link Top & Bottom"
+              }
+              onToggleLink={() => {
+                const nextLinked = !marYLinked;
+                setLinkOverrides((prev) => ({ ...prev, marY: nextLinked }));
+                if (
+                  nextLinked &&
+                  layout.marginTop !== undefined &&
+                  layout.marginTop !== layout.marginBottom
+                ) {
+                  patch({ marginBottom: layout.marginTop });
+                }
+              }}
+              onChangeFirst={(marginTop) => patch({ marginTop })}
+              onChangeSecond={(marginBottom) => patch({ marginBottom })}
+              onChangeBoth={(v) => patch({ marginTop: v, marginBottom: v })}
+            />
+            <LinkedSpacingRow
+              firstLabel="Left"
+              secondLabel="Right"
+              firstValue={layout.marginLeft}
+              secondValue={layout.marginRight}
+              firstComputed={computed?.marginLeft}
+              secondComputed={computed?.marginRight}
+              min={-400}
+              max={400}
+              linked={marXLinked}
+              linkTitle={
+                marXLinked
+                  ? "Horizontal margins linked — click to unlink Left & Right"
+                  : "Horizontal margins unlinked — click to link Left & Right"
+              }
+              onToggleLink={() => {
+                const nextLinked = !marXLinked;
+                setLinkOverrides((prev) => ({ ...prev, marX: nextLinked }));
+                if (
+                  nextLinked &&
+                  layout.marginLeft !== undefined &&
+                  layout.marginLeft !== layout.marginRight
+                ) {
+                  patch({ marginRight: layout.marginLeft });
+                }
+              }}
+              onChangeFirst={(marginLeft) => patch({ marginLeft })}
+              onChangeSecond={(marginRight) => patch({ marginRight })}
+              onChangeBoth={(v) => patch({ marginLeft: v, marginRight: v })}
+            />
+          </div>
+        </div>
+
+        {/* 4-Side Padding (Vertical & Horizontal independently linkable) */}
+        <div className="adm-ri__ctrl">
+          <div className="adm-ri__ctrlhead">
+            <span className="adm-ri__ctrllabel">Padding</span>
+          </div>
+          <div className="adm-ri__linkstack">
+            <LinkedSpacingRow
+              firstLabel="Top"
+              secondLabel="Bottom"
+              firstValue={effPadTop}
+              secondValue={effPadBottom}
+              firstComputed={computed?.paddingTop ?? computed?.paddingY}
+              secondComputed={computed?.paddingBottom ?? computed?.paddingY}
+              min={0}
+              max={400}
+              linked={padYLinked}
+              linkTitle={
+                padYLinked
+                  ? "Vertical padding linked — click to unlink Top & Bottom"
+                  : "Vertical padding unlinked — click to link Top & Bottom"
+              }
+              onToggleLink={() => {
+                const nextLinked = !padYLinked;
+                setLinkOverrides((prev) => ({ ...prev, padY: nextLinked }));
+                if (nextLinked && effPadTop !== undefined && effPadTop !== effPadBottom) {
+                  patch({ paddingY: effPadTop, paddingTop: undefined, paddingBottom: undefined });
+                }
+              }}
+              onChangeFirst={(paddingTop) =>
+                patch({
+                  paddingTop,
+                  paddingBottom: effPadBottom,
+                  paddingY: undefined,
+                })
+              }
+              onChangeSecond={(paddingBottom) =>
+                patch({
+                  paddingBottom,
+                  paddingTop: effPadTop,
+                  paddingY: undefined,
+                })
+              }
+              onChangeBoth={(paddingY) =>
+                patch({ paddingY, paddingTop: undefined, paddingBottom: undefined })
+              }
+            />
+            <LinkedSpacingRow
+              firstLabel="Left"
+              secondLabel="Right"
+              firstValue={effPadLeft}
+              secondValue={effPadRight}
+              firstComputed={computed?.paddingLeft ?? computed?.paddingX}
+              secondComputed={computed?.paddingRight ?? computed?.paddingX}
+              min={0}
+              max={400}
+              linked={padXLinked}
+              linkTitle={
+                padXLinked
+                  ? "Horizontal padding linked — click to unlink Left & Right"
+                  : "Horizontal padding unlinked — click to link Left & Right"
+              }
+              onToggleLink={() => {
+                const nextLinked = !padXLinked;
+                setLinkOverrides((prev) => ({ ...prev, padX: nextLinked }));
+                if (nextLinked && effPadLeft !== undefined && effPadLeft !== effPadRight) {
+                  patch({ paddingX: effPadLeft, paddingLeft: undefined, paddingRight: undefined });
+                }
+              }}
+              onChangeFirst={(paddingLeft) =>
+                patch({
+                  paddingLeft,
+                  paddingRight: effPadRight,
+                  paddingX: undefined,
+                })
+              }
+              onChangeSecond={(paddingRight) =>
+                patch({
+                  paddingRight,
+                  paddingLeft: effPadLeft,
+                  paddingX: undefined,
+                })
+              }
+              onChangeBoth={(paddingX) =>
+                patch({ paddingX, paddingLeft: undefined, paddingRight: undefined })
+              }
+            />
+          </div>
+        </div>
+
+        <NumberRow
+          label="Component gap"
+          value={layout.gap}
+          computed={computed?.gap}
+          min={0}
+          max={200}
+          onChange={(gap) => patch({ gap })}
+        />
 
         <label className="adm-check adm-ri__hideon">
           <input
@@ -1400,17 +1633,22 @@ export function RightInspector({
   section,
   sectionSchema,
   selectedObjectId,
+  extraSelectedObjectIds = [],
   collection,
   locked,
   device,
   computedMetrics,
   onSelectObject,
+  onToggleMultiObject,
+  onClearMultiSelection,
   onClearObject,
   onOpenSeoModal,
   onChangePageContent,
   onChangeSection,
   onUpdateComponentStyle,
   onResetComponentStyle,
+  onUpdateMultiComponentStyle,
+  onResetMultiComponentStyle,
 }: {
   slug: string;
   pageVersion: number;
@@ -1420,6 +1658,7 @@ export function RightInspector({
   section: SectionRecord | undefined;
   sectionSchema: JsonSchema | undefined;
   selectedObjectId: string | null;
+  extraSelectedObjectIds?: readonly string[];
   collection?: SectionCollection;
   locked: boolean;
   /** Responsive breakpoint currently edited (synced with canvas viewport preset). */
@@ -1427,6 +1666,8 @@ export function RightInspector({
   /** Live computed CSS metrics of the currently selected element/group/section at the active viewport. */
   computedMetrics?: ComputedMetrics | null;
   onSelectObject: (objectId: string) => void;
+  onToggleMultiObject?: (objectId: string) => void;
+  onClearMultiSelection?: () => void;
   onClearObject: () => void;
   onOpenSeoModal: () => void;
   onChangePageContent: (next: Record<string, unknown>, coalesce?: boolean) => void;
@@ -1437,9 +1678,16 @@ export function RightInspector({
     coalesce?: boolean,
   ) => void;
   onResetComponentStyle: (objectId: string) => void;
+  onUpdateMultiComponentStyle?: (
+    objectIds: readonly string[],
+    nextPrimaryStyle: ComponentStyleOverride,
+    coalesce?: boolean,
+  ) => void;
+  onResetMultiComponentStyle?: (objectIds: readonly string[]) => void;
 }) {
   const [activeTab, setActiveTab] = useState<InspectorTab>("all");
   const [pageTab, setPageTab] = useState<InspectorTab>("all");
+  const [pageMarginSplit, setPageMarginSplit] = useState<boolean | null>(null);
   const [ogPickerOpen, setOgPickerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<Record<InspectorGroup, boolean>>({
     content: false,
@@ -1527,6 +1775,19 @@ export function RightInspector({
   const sectionLabel = section ? sectionDisplayName(section.type) : "Page Settings";
   const isPageRoot = sectionIndex === null || !section;
   const isComponentFocused = !isPageRoot && focusedLayer !== null;
+  const multiSelectedIds = useMemo(() => {
+    if (!selectedObjectId || extraSelectedObjectIds.length === 0) return [];
+    const seen = new Set<string>([selectedObjectId]);
+    const list = [selectedObjectId];
+    for (const id of extraSelectedObjectIds) {
+      if (id && !seen.has(id)) {
+        seen.add(id);
+        list.push(id);
+      }
+    }
+    return list;
+  }, [selectedObjectId, extraSelectedObjectIds]);
+  const isMultiFocused = isComponentFocused && multiSelectedIds.length > 1;
 
   const hasGradientStyle =
     section?.type === "serviceCategoryGradient" || section?.type === "serviceCapabilities";
@@ -2282,6 +2543,21 @@ export function RightInspector({
             />,
           );
         }
+      } else if (typeof itemVal === "string" && itemSchema) {
+        nodes.push(
+          <SchemaField
+            key={`${prop}.${index}`}
+            schema={itemSchema}
+            value={itemVal}
+            onChange={(v) => {
+              const nextList = list.map((entry, idx) => (idx === index ? v : entry));
+              onChangeSection({ ...section, [prop]: nextList }, true);
+            }}
+            path={`sections.${sectionIndex}.${prop}.${index}`}
+            name={prop}
+            label={focusedLayer.label}
+          />,
+        );
       }
     }
 
@@ -2543,26 +2819,56 @@ export function RightInspector({
         <div className="adm-ri__head-row2">
           <h2
             className="adm-ri__title"
-            title={isComponentFocused ? focusedLayer.label : sectionLabel}
+            title={
+              isMultiFocused
+                ? `${multiSelectedIds.length} components selected`
+                : isComponentFocused
+                  ? focusedLayer.label
+                  : sectionLabel
+            }
           >
-            {isPageRoot ? "Page Settings" : isComponentFocused ? focusedLayer.label : sectionLabel}
+            {isPageRoot
+              ? "Page Settings"
+              : isMultiFocused
+                ? `${multiSelectedIds.length} Components Selected`
+                : isComponentFocused
+                  ? focusedLayer.label
+                  : sectionLabel}
           </h2>
-          {isComponentFocused && (
-            <span
-              className={cx(
-                "adm-lp__tag",
-                isGroupFocused
-                  ? "adm-lp__tag--pill"
-                  : `adm-lp__tag--${focusedLayer.tag.toLowerCase()}`,
-              )}
-            >
-              {isGroupFocused ? "GROUP" : focusedLayer.tag}
-            </span>
+          {isMultiFocused ? (
+            <span className="adm-lp__tag adm-lp__tag--pill">MULTI</span>
+          ) : (
+            isComponentFocused && (
+              <span
+                className={cx(
+                  "adm-lp__tag",
+                  isGroupFocused
+                    ? "adm-lp__tag--pill"
+                    : `adm-lp__tag--${focusedLayer.tag.toLowerCase()}`,
+                )}
+              >
+                {isGroupFocused ? "GROUP" : focusedLayer.tag}
+              </span>
+            )
           )}
         </div>
 
         {/* Focused Component Breadcrumb OR Page/Section Segmented Tabs */}
-        {isComponentFocused ? (
+        {isMultiFocused ? (
+          <div className="adm-ri__crumb">
+            <span className="adm-ri__crumb-text">
+              Shift+Click to add/remove · Edits apply to all {multiSelectedIds.length}
+            </span>
+            <button
+              type="button"
+              className="adm-ri__crumb-btn"
+              onClick={onClearMultiSelection ?? onClearObject}
+              title="Exit multi-selection"
+            >
+              Done
+            </button>
+          </div>
+        ) : isComponentFocused ? (
           <div className="adm-ri__crumb">
             <span className="adm-ri__crumb-text" title={`${sectionLabel} › ${focusedLayer.label}`}>
               {sectionLabel} › <strong>{focusedLayer.label}</strong>
@@ -2582,7 +2888,7 @@ export function RightInspector({
               [
                 { id: "all", label: "All", disabled: false },
                 { id: "content", label: "Content", disabled: false },
-                { id: "layout", label: "Layout", disabled: true },
+                { id: "layout", label: "Layout", disabled: false },
                 { id: "style", label: "Style", disabled: false },
               ] as const
             ).map((tab) => {
@@ -2647,6 +2953,268 @@ export function RightInspector({
       <fieldset className="adm-studio__right-body adm-ri__body adm-lock" disabled={locked}>
         {isPageRoot ? (
           <div className="adm-ri__stack">
+            {(pageTab === "all" || pageTab === "layout") &&
+              (() => {
+                const rawPageMargins = (
+                  pageContent.margins && typeof pageContent.margins === "object"
+                    ? pageContent.margins
+                    : {}
+                ) as DeviceMargins;
+                const pageBucket: DeviceMarginBucket = rawPageMargins[device] ?? {};
+                const hasAsymmetric =
+                  pageBucket.marginLeft !== undefined || pageBucket.marginRight !== undefined;
+                const isSideSplit = pageMarginSplit ?? hasAsymmetric;
+                const effLeft = pageBucket.marginLeft ?? pageBucket.marginX;
+                const effRight = pageBucket.marginRight ?? pageBucket.marginX;
+                const hasPageHere =
+                  pageBucket.marginX !== undefined ||
+                  pageBucket.marginLeft !== undefined ||
+                  pageBucket.marginRight !== undefined ||
+                  pageBucket.maxWidth !== undefined;
+
+                const cleanMargins = (next: DeviceMargins): DeviceMargins => {
+                  const out: DeviceMargins = {};
+                  for (const [k, b] of Object.entries(next) as [
+                    keyof DeviceMargins,
+                    DeviceMarginBucket | undefined,
+                  ][]) {
+                    if (!b) continue;
+                    const entry: DeviceMarginBucket = {};
+                    if (b.marginX !== undefined) entry.marginX = b.marginX;
+                    if (b.marginLeft !== undefined) entry.marginLeft = b.marginLeft;
+                    if (b.marginRight !== undefined) entry.marginRight = b.marginRight;
+                    if (b.maxWidth !== undefined) entry.maxWidth = b.maxWidth;
+                    if (
+                      entry.marginX !== undefined ||
+                      entry.marginLeft !== undefined ||
+                      entry.marginRight !== undefined ||
+                      entry.maxWidth !== undefined
+                    ) {
+                      out[k] = entry;
+                    }
+                  }
+                  return out;
+                };
+
+                const patchMargins = (partial: Partial<DeviceMarginBucket>) => {
+                  const next = cleanMargins({
+                    ...rawPageMargins,
+                    [device]: { ...pageBucket, ...partial },
+                  });
+                  const nextContent = { ...pageContent };
+                  if (Object.keys(next).length > 0) nextContent.margins = next;
+                  else delete nextContent.margins;
+                  onChangePageContent(nextContent, true);
+                };
+
+                const resetCurrentBucket = () => {
+                  setPageMarginSplit(false);
+                  patchMargins({
+                    marginX: undefined,
+                    marginLeft: undefined,
+                    marginRight: undefined,
+                    maxWidth: undefined,
+                  });
+                };
+
+                const toggleSideLink = () => {
+                  if (isSideSplit) {
+                    const merged = effLeft ?? effRight;
+                    setPageMarginSplit(false);
+                    patchMargins({
+                      marginX: merged,
+                      marginLeft: undefined,
+                      marginRight: undefined,
+                    });
+                  } else {
+                    setPageMarginSplit(true);
+                  }
+                };
+
+                const SIDE_PRESETS = [0, 16, 24, 32, 48, 64] as const;
+
+                return (
+                  <section
+                    className="adm-ri__card"
+                    aria-label="Overall Device Margins and Container Width"
+                  >
+                    <div className="adm-ri__cardhead">
+                      <span className="adm-ri__cardtitle">Overall Device Margins</span>
+                      <span className={cx("adm-ri__devbadge", hasPageHere && "is-dirty")}>
+                        {BREAKPOINT_LABELS[device]}
+                      </span>
+                    </div>
+                    <div className="adm-ri__cardbody">
+                      <div className="adm-ri__infonote" role="note">
+                        <svg
+                          className="adm-ri__infoicon"
+                          viewBox="0 0 16 16"
+                          width="14"
+                          height="14"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          aria-hidden="true"
+                        >
+                          <circle cx="8" cy="8" r="6.5" />
+                          <path d="M8 7.2v3.6" strokeLinecap="round" />
+                          <circle cx="8" cy="4.8" r="0.65" fill="currentColor" stroke="none" />
+                        </svg>
+                        <span>
+                          Applies to this page on <strong>{BREAKPOINT_LABELS[device]}</strong> only.
+                        </span>
+                      </div>
+
+                      {isSideSplit ? (
+                        <>
+                          <LinkedSpacingRow
+                            firstLabel="Left margin"
+                            secondLabel="Right margin"
+                            firstValue={effLeft}
+                            secondValue={effRight}
+                            firstComputed={
+                              computedMetrics?.containerMarginLeft ??
+                              computedMetrics?.containerMarginX
+                            }
+                            secondComputed={
+                              computedMetrics?.containerMarginRight ??
+                              computedMetrics?.containerMarginX
+                            }
+                            min={0}
+                            max={320}
+                            linked={false}
+                            linkTitle="Left & Right unlinked — click to re-link symmetric Side margin"
+                            onToggleLink={toggleSideLink}
+                            onChangeFirst={(marginLeft) =>
+                              patchMargins({
+                                marginLeft,
+                                marginRight: effRight,
+                                marginX: undefined,
+                              })
+                            }
+                            onChangeSecond={(marginRight) =>
+                              patchMargins({
+                                marginRight,
+                                marginLeft: effLeft,
+                                marginX: undefined,
+                              })
+                            }
+                            onChangeBoth={(marginX) =>
+                              patchMargins({
+                                marginX,
+                                marginLeft: undefined,
+                                marginRight: undefined,
+                              })
+                            }
+                          />
+                          <NumberRow
+                            label="Max content width"
+                            value={pageBucket.maxWidth}
+                            computed={computedMetrics?.containerMaxWidth}
+                            min={320}
+                            max={3840}
+                            onChange={(maxWidth) => patchMargins({ maxWidth })}
+                          />
+                        </>
+                      ) : (
+                        <div className="adm-ri__numgrid">
+                          <div className="adm-ri__sidewrap">
+                            <NumberRow
+                              label="Side margin (L / R)"
+                              value={pageBucket.marginX}
+                              computed={computedMetrics?.containerMarginX}
+                              min={0}
+                              max={320}
+                              onChange={(marginX) =>
+                                patchMargins({
+                                  marginX,
+                                  marginLeft: undefined,
+                                  marginRight: undefined,
+                                })
+                              }
+                            />
+                            <button
+                              type="button"
+                              className="adm-ri__sidelink is-linked"
+                              aria-pressed
+                              title="Left & Right linked — click to set Left and Right margins separately"
+                              onClick={toggleSideLink}
+                            >
+                              <LinkGlyph linked />
+                            </button>
+                          </div>
+                          <NumberRow
+                            label="Max content width"
+                            value={pageBucket.maxWidth}
+                            computed={computedMetrics?.containerMaxWidth}
+                            min={320}
+                            max={3840}
+                            onChange={(maxWidth) => patchMargins({ maxWidth })}
+                          />
+                        </div>
+                      )}
+
+                      {/* Quick 1-click side margin presets */}
+                      <div className="adm-ri__ctrl">
+                        <div className="adm-ri__ctrlhead">
+                          <span className="adm-ri__ctrllabel">Quick side margin</span>
+                          {(pageBucket.marginX !== undefined || hasAsymmetric) && (
+                            <button
+                              type="button"
+                              className="adm-ri__clearbtn"
+                              onClick={() => {
+                                setPageMarginSplit(false);
+                                patchMargins({
+                                  marginX: undefined,
+                                  marginLeft: undefined,
+                                  marginRight: undefined,
+                                });
+                              }}
+                            >
+                              Reset
+                            </button>
+                          )}
+                        </div>
+                        <div className="adm-ri__segrow adm-ri__segrow--6">
+                          {SIDE_PRESETS.map((pxVal) => {
+                            const active = !hasAsymmetric && pageBucket.marginX === pxVal;
+                            return (
+                              <button
+                                key={pxVal}
+                                type="button"
+                                aria-pressed={active}
+                                className={cx("adm-ri__segbtn", active && "is-active")}
+                                onClick={() => {
+                                  setPageMarginSplit(false);
+                                  patchMargins({
+                                    marginX: pxVal,
+                                    marginLeft: undefined,
+                                    marginRight: undefined,
+                                  });
+                                }}
+                              >
+                                {pxVal}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {hasPageHere && (
+                        <button
+                          type="button"
+                          className="adm-ri__resetfull"
+                          onClick={resetCurrentBucket}
+                        >
+                          <InspectorGlyph kind="reset" />
+                          <span>Reset {BREAKPOINT_LABELS[device]} margins</span>
+                        </button>
+                      )}
+                    </div>
+                  </section>
+                );
+              })()}
+
             {(pageTab === "all" || pageTab === "content") && (
               <section className="adm-ri__card">
                 <div className="adm-ri__cardhead">
@@ -2846,7 +3414,62 @@ export function RightInspector({
             )}
           </div>
         ) : section && sectionSchema ? (
-          isComponentFocused && focusedLayer ? (
+          isMultiFocused && focusedLayer ? (
+            <div className="adm-ri__stack">
+              <section className="adm-ri__card" aria-label="Selected components">
+                <div className="adm-ri__cardhead">
+                  <span className="adm-ri__cardtitle">Selected Components</span>
+                  <span className="adm-lp__pill">{multiSelectedIds.length}</span>
+                </div>
+                <div className="adm-ri__chips">
+                  {multiSelectedIds.map((id) => {
+                    const node = structure.allNodes.find((n) => n.objectId === id);
+                    const lbl = node?.label ?? humanize(id.replace(/[-_]+/g, " "));
+                    const tag = node?.tag ?? "CARD";
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        className="adm-ri__chip adm-ri__chip--multi"
+                        onClick={() => onToggleMultiObject?.(id)}
+                        title={`Remove ${lbl} from selection`}
+                      >
+                        <span className={cx("adm-lp__tag", `adm-lp__tag--${tag.toLowerCase()}`)}>
+                          {tag}
+                        </span>
+                        <span>{lbl}</span>
+                        <span className="adm-ri__chip-x" aria-hidden="true">
+                          ×
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <SizePositionPanel
+                device={device}
+                value={getComponentStyle(section, focusedLayer.objectId)}
+                computed={computedMetrics}
+                showFrameLayout
+                onChange={(nextStyle, coalesce) =>
+                  onUpdateMultiComponentStyle?.(multiSelectedIds, nextStyle, coalesce)
+                }
+              />
+
+              <ComponentStylePanel
+                tag={focusedLayer.tag}
+                value={getComponentStyle(section, focusedLayer.objectId)}
+                computed={computedMetrics}
+                pageColors={pageColors}
+                disabled={locked}
+                onChange={(nextStyle, coalesce) =>
+                  onUpdateMultiComponentStyle?.(multiSelectedIds, nextStyle, coalesce)
+                }
+                onReset={() => onResetMultiComponentStyle?.(multiSelectedIds)}
+              />
+            </div>
+          ) : isComponentFocused && focusedLayer ? (
             <div className="adm-ri__stack">
               {/* Sub-component drill-down pills when inspecting a composite Slide or Card */}
               {focusedLayer.children && focusedLayer.children.length > 0 && (
@@ -2876,6 +3499,63 @@ export function RightInspector({
               )}
 
               {renderFocusedContent()}
+
+              {section.type === "marketGap" &&
+                (selectedObjectId === "__group__:points" ||
+                  selectedObjectId === "points" ||
+                  /^point-\d+$/.test(selectedObjectId ?? "")) &&
+                (() => {
+                  const iconAlign =
+                    section.bulletIconAlign === "top" ||
+                    section.bulletIconAlign === "middle" ||
+                    section.bulletIconAlign === "bottom"
+                      ? section.bulletIconAlign
+                      : "middle";
+                  const ALIGN_CHOICES = [
+                    { value: "top" as const, label: "Top" },
+                    { value: "middle" as const, label: "Middle" },
+                    { value: "bottom" as const, label: "Bottom" },
+                  ];
+                  return (
+                    <section className="adm-ri__card" aria-label="Bullet icon and list settings">
+                      <div className="adm-ri__cardhead">
+                        <span className="adm-ri__cardtitle">Bullet Icon &amp; Alignment</span>
+                      </div>
+                      <div className="adm-ri__cardbody">
+                        {renderSectionField("bulletIcon")}
+                        <div className="adm-ri__ctrl">
+                          <div className="adm-ri__ctrlhead">
+                            <span className="adm-ri__ctrllabel">Icon Vertical Position</span>
+                          </div>
+                          <div className="adm-ri__segrow adm-ri__segrow--3">
+                            {ALIGN_CHOICES.map((opt) => {
+                              const active = iconAlign === opt.value;
+                              return (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  aria-pressed={active}
+                                  className={cx("adm-ri__segbtn", active && "is-active")}
+                                  onClick={() =>
+                                    onChangeSection(
+                                      { ...section, bulletIconAlign: opt.value },
+                                      true,
+                                    )
+                                  }
+                                >
+                                  {opt.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                        {(selectedObjectId === "__group__:points" ||
+                          selectedObjectId === "points") &&
+                          renderSectionField("points")}
+                      </div>
+                    </section>
+                  );
+                })()}
 
               {isGroupFocused &&
                 selectedObjectId === "__group__:items" &&
@@ -3072,18 +3752,14 @@ export function RightInspector({
                               </div>
                               {st.imageHeightMode === "fixed" && (
                                 <div className="adm-ri__numbox">
-                                  <input
-                                    type="number"
+                                  <NumericInput
                                     min={24}
                                     max={2000}
                                     value={st.imageHeight ?? 260}
-                                    onChange={(e) =>
-                                      patchImg(
-                                        {
-                                          imageHeight: Math.max(24, Number(e.target.value) || 24),
-                                        },
-                                        true,
-                                      )
+                                    fallback={260}
+                                    allowEmpty={false}
+                                    onChange={(n) =>
+                                      n !== undefined && patchImg({ imageHeight: n }, true)
                                     }
                                   />
                                   <em>px</em>
@@ -3140,18 +3816,16 @@ export function RightInspector({
                             <div className="adm-ri__num">
                               <span>Opacity</span>
                               <div className="adm-ri__numbox">
-                                <input
-                                  type="number"
+                                <NumericInput
                                   min={0}
                                   max={100}
                                   value={st.opacity ?? 100}
-                                  onChange={(e) => {
-                                    const val = Math.min(
-                                      100,
-                                      Math.max(0, Number(e.target.value) || 0),
-                                    );
-                                    patchImg({ opacity: val === 100 ? undefined : val }, true);
-                                  }}
+                                  fallback={100}
+                                  allowEmpty={false}
+                                  onChange={(val) =>
+                                    val !== undefined &&
+                                    patchImg({ opacity: val === 100 ? undefined : val }, true)
+                                  }
                                 />
                                 <em>%</em>
                               </div>

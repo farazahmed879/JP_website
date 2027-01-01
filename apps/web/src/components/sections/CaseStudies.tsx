@@ -91,6 +91,13 @@ export async function CaseStudies({
                   `Case Study ${i + 1} Summary`,
                   preview,
                 );
+                const content = inspectable(
+                  section.componentStyles,
+                  `study-${i}-content`,
+                  `Case Study ${i + 1} Text Group`,
+                  preview,
+                  { className: "postInfo" },
+                );
                 const link = inspectable(
                   section.componentStyles,
                   `study-${i}-link`,
@@ -108,19 +115,21 @@ export async function CaseStudies({
                         )}
                         <Img image={study.image} alt="" />
                       </div>
-                      <div className="postInfo">
-                        {!title.omit && (
-                          <h4 {...title.props}>
-                            <Lines text={study.title} />
-                          </h4>
-                        )}
-                        {!summary.omit && <p {...summary.props}>{study.summary}</p>}
-                        {!link.omit && (
-                          <a href={study.pdfUrl} target="_blank" rel="noopener" {...link.props}>
-                            View Case Study <Icon name="chevron-right" />
-                          </a>
-                        )}
-                      </div>
+                      {!content.omit && (
+                        <div {...content.props}>
+                          {!title.omit && (
+                            <h4 {...title.props}>
+                              <Lines text={study.title} />
+                            </h4>
+                          )}
+                          {!summary.omit && <p {...summary.props}>{study.summary}</p>}
+                          {!link.omit && (
+                            <a href={study.pdfUrl} target="_blank" rel="noopener" {...link.props}>
+                              View Case Study <Icon name="chevron-right" />
+                            </a>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 );

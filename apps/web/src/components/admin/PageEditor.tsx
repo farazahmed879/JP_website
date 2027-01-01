@@ -1,6 +1,11 @@
 "use client";
 
-import { type ComponentStyleOverride, pageContentSchema, type Seo } from "@jp/schemas";
+import {
+  type ComponentStyleOverride,
+  type DeviceMargins,
+  pageContentSchema,
+  type Seo,
+} from "@jp/schemas";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -60,7 +65,12 @@ import {
 } from "./ui";
 
 type Section = { id: string; type: string; hidden?: boolean } & Record<string, unknown>;
-type Content = { seo: Record<string, unknown>; wrapperClass?: string; sections: Section[] };
+type Content = {
+  seo: Record<string, unknown>;
+  wrapperClass?: string;
+  margins?: DeviceMargins;
+  sections: Section[];
+};
 type PageDoc = {
   slug: string;
   title: string;
@@ -470,6 +480,7 @@ export function PageEditor({
   // Selection state: sectionIndex === null represents the Page root node.
   const [selectedSection, setSelectedSection] = useState<number | null>(null);
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
+  const [extraSelectedIds, setExtraSelectedIds] = useState<string[]>([]);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [stylePatch, setStylePatch] = useState<LiveStylePatch | null>(null);
   // Responsive breakpoint synced with the canvas viewport preset (9 isolated screen buckets).
@@ -1368,6 +1379,96 @@ export function PageEditor({
     }));
   };
 
+  const handleUpdateMultiComponentStyle = (
+    sectionIndex: number,
+    objectIds: readonly string[],
+    nextPrimaryStyle: ComponentStyleOverride,
+    coalesce = false,
+  ) => {
+    const target = sections[sectionIndex];
+    const primaryId = objectIds[0];
+    if (!target || !primaryId) return;
+    const prevPrimary = getComponentStyle(target, primaryId);
+    const bpKeys = new Set([
+      "layout",
+      "medium",
+      "macbook",
+      "laptop",
+      "tabletLandscape",
+      "tablet",
+      "mobileLandscape",
+      "mobile",
+      "mobileSm",
+    ]);
+    const diffMerge = (base: ComponentStyleOverride): ComponentStyleOverride => {
+      const out: ComponentStyleOverride = { ...base };
+      const topKeys = new Set([
+        ...Object.keys(prevPrimary),
+        ...Object.keys(nextPrimaryStyle),
+      ]) as Set<keyof ComponentStyleOverride>;
+      for (const k of topKeys) {
+        if (bpKeys.has(k)) {
+          const prevB = (prevPrimary[k] ?? {}) as Record<string, unknown>;
+          const nextB = (nextPrimaryStyle[k] ?? {}) as Record<string, unknown>;
+          const bKeys = new Set([...Object.keys(prevB), ...Object.keys(nextB)]);
+          let changed = false;
+          const mergedB: Record<string, unknown> = {
+            ...((out[k] ?? {}) as Record<string, unknown>),
+          };
+          for (const bk of bKeys) {
+            if (prevB[bk] !== nextB[bk]) {
+              changed = true;
+              if (nextB[bk] === undefined) delete mergedB[bk];
+              else mergedB[bk] = nextB[bk];
+            }
+          }
+          if (changed) {
+            (out as Record<string, unknown>)[k] =
+              Object.keys(mergedB).length > 0 ? mergedB : undefined;
+          }
+        } else if (prevPrimary[k] !== nextPrimaryStyle[k]) {
+          (out as Record<string, unknown>)[k] = nextPrimaryStyle[k];
+        }
+      }
+      return out;
+    };
+
+    let updated = target;
+    const patches: Array<{ objectId: string; style: ComponentStyleOverride }> = [];
+    for (const objId of objectIds) {
+      const base = getComponentStyle(updated, objId);
+      const merged = objId === primaryId ? nextPrimaryStyle : diffMerge(base);
+      updated = updateComponentStyle(updated, objId, merged);
+      patches.push({ objectId: objId, style: getComponentStyle(updated, objId) });
+    }
+    setSections(
+      sections.map((s, k) => (k === sectionIndex ? updated : s)),
+      coalesce,
+    );
+    setStylePatch((prev) => ({
+      seq: (prev?.seq ?? 0) + 1,
+      index: sectionIndex,
+      objectId: primaryId,
+      style: patches[0]?.style ?? {},
+      patches,
+    }));
+  };
+
+  const handleResetMultiComponentStyle = (sectionIndex: number, objectIds: readonly string[]) => {
+    const target = sections[sectionIndex];
+    if (!target || objectIds.length === 0) return;
+    let updated = target;
+    for (const objId of objectIds) updated = resetComponentStyle(updated, objId);
+    setSections(sections.map((s, k) => (k === sectionIndex ? updated : s)));
+    setStylePatch((prev) => ({
+      seq: (prev?.seq ?? 0) + 1,
+      index: sectionIndex,
+      objectId: objectIds[0]!,
+      style: {},
+      patches: objectIds.map((objectId) => ({ objectId, style: {} })),
+    }));
+  };
+
   const handleResetComponentStyle = (sectionIndex: number, objectId: string) => {
     setSections(
       sections.map((s, k) => (k === sectionIndex ? resetComponentStyle(s, objectId) : s)),
@@ -1383,7 +1484,7 @@ export function PageEditor({
   const handleAddArrayItem = (
     sectionIndex: number,
     prop: string,
-    newItem: Record<string, unknown>,
+    newItem: unknown,
     newObjectId: string,
   ) => {
     const sec = sections[sectionIndex];
@@ -1460,14 +1561,40 @@ export function PageEditor({
     }
   };
 
-  const handleCanvasPick = (index: number, objectId?: string) => {
+  const handleSelectLayer = (index: number, objectId: string, shiftKey = false) => {
+    if (shiftKey && selectedSection === index && selectedObjectId) {
+      if (objectId === selectedObjectId) {
+        if (extraSelectedIds.length > 0) {
+          const [nextPrimary, ...rest] = extraSelectedIds;
+          setSelectedObjectId(nextPrimary ?? null);
+          setExtraSelectedIds(rest);
+        }
+      } else if (extraSelectedIds.includes(objectId)) {
+        setExtraSelectedIds((prev) => prev.filter((id) => id !== objectId));
+      } else {
+        setExtraSelectedIds((prev) => [...prev, objectId]);
+      }
+      return;
+    }
+    setSelectedSection(index);
+    setSelectedObjectId(objectId);
+    setExtraSelectedIds([]);
+  };
+
+  const handleCanvasPick = (index: number, objectId?: string, shiftKey = false) => {
     if (index < 0) {
       setSelectedSection(null);
       setSelectedObjectId(null);
+      setExtraSelectedIds([]);
+      return;
+    }
+    if (shiftKey && objectId && selectedSection === index && selectedObjectId) {
+      handleSelectLayer(index, objectId, true);
       return;
     }
     setSelectedSection(index);
     setSelectedObjectId(objectId ?? null);
+    setExtraSelectedIds([]);
     setLeftTab("layers");
     const sec = sections[index];
     if (sec) {
@@ -1976,17 +2103,16 @@ export function PageEditor({
                 sections={sections}
                 selectedSection={selectedSection}
                 selectedObjectId={selectedObjectId}
+                extraSelectedObjectIds={extraSelectedIds}
                 expandedIds={expandedIds}
                 onToggleExpand={toggleExpand}
                 onExpandAll={expandAll}
                 onSelectSection={(i) => {
                   setSelectedSection(i);
                   setSelectedObjectId(null);
+                  setExtraSelectedIds([]);
                 }}
-                onSelectLayer={(secIdx, objId) => {
-                  setSelectedSection(secIdx);
-                  setSelectedObjectId(objId);
-                }}
+                onSelectLayer={handleSelectLayer}
                 onMoveSection={moveSection}
                 onReorderSection={reorderSection}
                 onDuplicateSection={duplicateSection}
@@ -2017,8 +2143,10 @@ export function PageEditor({
               content={content}
               selected={selectedSection}
               selectedObjectId={selectedObjectId}
+              extraSelectedObjectIds={extraSelectedIds}
               selectedHidden={!!current?.hidden}
               stylePatch={stylePatch}
+              pageMargins={content.margins as DeviceMargins | undefined}
               onPick={handleCanvasPick}
               onDeviceChange={setDevice}
               onBreakpointChange={setBreakpoint}
@@ -2038,12 +2166,23 @@ export function PageEditor({
               section={current}
               sectionSchema={currentSchema}
               selectedObjectId={selectedObjectId}
+              extraSelectedObjectIds={extraSelectedIds}
               collection={current ? collections[current.type] : undefined}
               locked={busy === "save" || busy === "publish" || busy === "discard"}
               device={breakpoint}
               computedMetrics={computedMetrics}
-              onSelectObject={(objId) => setSelectedObjectId(objId)}
-              onClearObject={() => setSelectedObjectId(null)}
+              onSelectObject={(objId) => {
+                setSelectedObjectId(objId);
+                setExtraSelectedIds([]);
+              }}
+              onToggleMultiObject={(objId) => {
+                if (selectedSection !== null) handleSelectLayer(selectedSection, objId, true);
+              }}
+              onClearMultiSelection={() => setExtraSelectedIds([])}
+              onClearObject={() => {
+                setSelectedObjectId(null);
+                setExtraSelectedIds([]);
+              }}
               onOpenSeoModal={() => setSeoOpen(true)}
               onChangePageContent={(next, coalesce) => commitChange(next as Content, { coalesce })}
               onChangeSection={(nextSec, coalesce) => {
@@ -2060,6 +2199,21 @@ export function PageEditor({
               }}
               onResetComponentStyle={(objId) => {
                 if (selectedSection !== null) handleResetComponentStyle(selectedSection, objId);
+              }}
+              onUpdateMultiComponentStyle={(objIds, nextPrimaryStyle, coalesce) => {
+                if (selectedSection !== null) {
+                  handleUpdateMultiComponentStyle(
+                    selectedSection,
+                    objIds,
+                    nextPrimaryStyle,
+                    coalesce,
+                  );
+                }
+              }}
+              onResetMultiComponentStyle={(objIds) => {
+                if (selectedSection !== null) {
+                  handleResetMultiComponentStyle(selectedSection, objIds);
+                }
               }}
             />
           )}

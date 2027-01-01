@@ -4692,6 +4692,67 @@ h2 * {
   }
 }
 
+/* Market Gap bullet list: each bullet groups its icon + text in one flex row with Top/Middle/Bottom icon alignment. */
+.marketGapSec .gapInfo ul.jp-mg-list li.jp-mg-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 0;
+}
+
+.marketGapSec .gapInfo ul.jp-mg-list.jp-mg-align--top li.jp-mg-item {
+  align-items: flex-start;
+}
+
+.marketGapSec .gapInfo ul.jp-mg-list.jp-mg-align--middle li.jp-mg-item {
+  align-items: center;
+}
+
+.marketGapSec .gapInfo ul.jp-mg-list.jp-mg-align--bottom li.jp-mg-item {
+  align-items: flex-end;
+}
+
+.marketGapSec .gapInfo ul.jp-mg-list li.jp-mg-item .jp-mg-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  min-height: 18px;
+  line-height: 1;
+}
+
+.marketGapSec .gapInfo ul.jp-mg-list.jp-mg-align--top li.jp-mg-item .jp-mg-icon {
+  margin-top: 4px;
+}
+
+.marketGapSec .gapInfo ul.jp-mg-list.jp-mg-align--bottom li.jp-mg-item .jp-mg-icon {
+  margin-bottom: 4px;
+}
+
+.marketGapSec .gapInfo ul.jp-mg-list li.jp-mg-item .jp-mg-icon img {
+  position: static;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  display: block;
+}
+
+.marketGapSec .gapInfo ul.jp-mg-list li.jp-mg-item .jp-mg-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* No alignment chosen: beside the first line on tablets and phones, as in the theme. */
+@media (max-width: 1024px) {
+  .marketGapSec .gapInfo ul.jp-mg-list.jp-mg-align--auto li.jp-mg-item {
+    align-items: flex-start;
+  }
+  .marketGapSec .gapInfo ul.jp-mg-list.jp-mg-align--auto li.jp-mg-item .jp-mg-icon {
+    margin-top: 4px;
+  }
+}
+
 /* Biometric Suite "Trusted by" on landscape phones and tablets: the five logos on one line under the
    title; with the theme's 120px and 15px margins the last one dropped to a second line. */
 @media (min-width: 560px) and (max-width: 1024.01px) {

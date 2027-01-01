@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useId, useState } from "react";
+import { createContext, useContext, useId, useRef, useState } from "react";
 import { isLucideSrc, lucideEntryFromSrc } from "@/components/ui/LucideIcon";
 import { Select } from "@/components/ui/Select";
 import { cx } from "@/lib/cx";
@@ -12,6 +12,7 @@ import {
   type PickedImage,
 } from "./MediaPicker";
 import { LucideIconColors } from "./page-builder/LucideIconColors";
+import { NumericInput } from "./page-builder/NumericInput";
 import { Button, confirmDialog } from "./ui";
 
 /**
@@ -43,6 +44,8 @@ export type JsonSchema = {
   themeDefaultList?: string[];
   /** From `multiline` in @jp/schemas: "\n" becomes a line break on the site. */
   multiline?: boolean;
+  /** From `rich` in @jp/schemas: supports **highlight**, *italic*, __underline__, and line breaks. */
+  rich?: boolean;
 };
 
 type Value = unknown;
@@ -438,7 +441,11 @@ function ArrayField({ schema, value, onChange, path, name, label }: FieldProps) 
                 name={name}
                 label={`${title} ${i + 1}`}
               />
-              {controls}
+              <span className="adm-itemtools">
+                <button type="button" onClick={() => remove(i)} aria-label="Remove" title="Remove">
+                  ✕
+                </button>
+              </span>
             </div>
           );
         }
@@ -571,8 +578,10 @@ const LONG_TEXT = new Set([
 function StringField({ schema, value, onChange, path, name, label, optional }: FieldProps) {
   const { errors, pickImage } = useContext(Ctx);
   const id = useId();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const str = typeof value === "string" ? value : "";
-  const multiline = !!schema.multiline;
+  const isRich = !!schema.rich || name === "quoteText";
+  const multiline = !!schema.multiline || isRich;
   const long = multiline || LONG_TEXT.has(name) || str.length > 90;
   const isImagePath = /image|background|icon|logo/i.test(name) && !!schema.pattern;
   const isIconPath = /icon/i.test(name);
@@ -581,10 +590,70 @@ function StringField({ schema, value, onChange, path, name, label, optional }: F
     const clean = multiline ? v : v.replace(/\r?\n/g, " ");
     onChange(optional && clean === "" ? undefined : clean);
   };
+
+  /** Wrap/unwrap the active textarea selection with markdown markers (`**`, `*`, `__`). */
+  const wrapSelection = (marker: string, fallbackWord: string) => {
+    const el = textareaRef.current;
+    if (!el) {
+      set(`${str}${str && !str.endsWith(" ") ? " " : ""}${marker}${fallbackWord}${marker}`);
+      return;
+    }
+    const start = el.selectionStart ?? str.length;
+    const end = el.selectionEnd ?? str.length;
+    const selected = str.slice(start, end);
+    const before = str.slice(0, start);
+    const after = str.slice(end);
+    const mLen = marker.length;
+
+    let next: string;
+    let nextStart: number;
+    let nextEnd: number;
+    if (selected.startsWith(marker) && selected.endsWith(marker) && selected.length > mLen * 2) {
+      const inner = selected.slice(mLen, -mLen);
+      next = `${before}${inner}${after}`;
+      nextStart = start;
+      nextEnd = start + inner.length;
+    } else if (before.endsWith(marker) && after.startsWith(marker)) {
+      next = `${before.slice(0, -mLen)}${selected}${after.slice(mLen)}`;
+      nextStart = start - mLen;
+      nextEnd = end - mLen;
+    } else {
+      const inner = selected || fallbackWord;
+      next = `${before}${marker}${inner}${marker}${after}`;
+      nextStart = start + mLen;
+      nextEnd = nextStart + inner.length;
+    }
+    set(next);
+    window.requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(nextStart, nextEnd);
+    });
+  };
+
+  const insertLineBreak = () => {
+    const el = textareaRef.current;
+    if (!el) {
+      set(`${str}\n`);
+      return;
+    }
+    const start = el.selectionStart ?? str.length;
+    const end = el.selectionEnd ?? str.length;
+    const next = `${str.slice(0, start)}\n${str.slice(end)}`;
+    set(next);
+    window.requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(start + 1, start + 1);
+    });
+  };
+
   const hint = [
     HINTS[name],
-    multiline ? "Press Enter for a line break." : "",
-    str.includes("**") ? "Text between ** ** is highlighted." : "",
+    isRich
+      ? "Select text and click Highlight / Italic / Underline, or press Enter for a line break."
+      : multiline
+        ? "Press Enter for a line break."
+        : "",
+    !isRich && str.includes("**") ? "Text between ** ** is highlighted." : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -601,6 +670,42 @@ function StringField({ schema, value, onChange, path, name, label, optional }: F
         {resolvedLabel}
         {optional && <span className="adm-optional"> (optional)</span>}
       </label>
+      {isRich && (
+        <div className="adm-richtoolbar" role="toolbar" aria-label="Text formatting">
+          <button
+            type="button"
+            className="adm-richtoolbtn adm-richtoolbtn--hl"
+            onClick={() => wrapSelection("**", "highlighted text")}
+            title="Highlight selected text (**text**)"
+          >
+            ✦ Highlight
+          </button>
+          <button
+            type="button"
+            className="adm-richtoolbtn"
+            onClick={() => wrapSelection("*", "italic text")}
+            title="Italicize selected text (*text*)"
+          >
+            <em>I</em>
+          </button>
+          <button
+            type="button"
+            className="adm-richtoolbtn"
+            onClick={() => wrapSelection("__", "underlined text")}
+            title="Underline selected text (__text__)"
+          >
+            <u>U</u>
+          </button>
+          <button
+            type="button"
+            className="adm-richtoolbtn"
+            onClick={insertLineBreak}
+            title="Insert line break (Enter)"
+          >
+            ↵ Break
+          </button>
+        </div>
+      )}
       <div className={cx(isImagePath && "adm-inline")}>
         {isImagePath && /^(\/(?!\/)|https:\/\/)\S+\.(png|jpe?g|webp|gif|svg|avif)$/i.test(str) && (
           <div className="adm-paththumb">
@@ -609,10 +714,11 @@ function StringField({ schema, value, onChange, path, name, label, optional }: F
         )}
         {long ? (
           <textarea
+            ref={textareaRef}
             id={id}
             className="adm-input"
             value={str}
-            rows={Math.min(8, Math.max(2, str.split("\n").length + Math.floor(str.length / 80)))}
+            rows={Math.min(8, Math.max(3, str.split("\n").length + Math.floor(str.length / 64)))}
             onChange={(e) => set(e.target.value)}
             aria-invalid={error ? true : undefined}
           />
@@ -699,24 +805,20 @@ function NumberField({ schema, value, onChange, path, name, label, optional }: F
   return (
     <div className={cx("adm-field", errors[path] && "adm-field--error")}>
       <label htmlFor={id}>{label ?? humanize(name)}</label>
-      <input
+      <NumericInput
         id={id}
-        type="number"
         className="adm-input adm-input--short"
-        value={typeof value === "number" ? value : ""}
+        value={typeof value === "number" ? value : undefined}
+        computed={fallback}
         placeholder={fallback !== undefined ? String(fallback) : undefined}
         min={schema.minimum}
         max={schema.maximum}
-        step="any"
+        allowDecimal={typeOf(schema) !== "integer"}
+        allowEmpty={optional || fallback !== undefined}
+        fallback={fallback ?? 0}
         aria-describedby={hint && !errors[path] ? `${id}-hint` : undefined}
-        onChange={(e) =>
-          onChange(
-            e.target.value === ""
-              ? optional || fallback !== undefined
-                ? undefined
-                : 0
-              : Number(e.target.value),
-          )
+        onChange={(next) =>
+          onChange(next === undefined ? (optional || fallback !== undefined ? undefined : 0) : next)
         }
       />
       {errors[path] ? (

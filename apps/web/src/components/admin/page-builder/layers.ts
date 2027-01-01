@@ -55,7 +55,7 @@ export type ArrayLayerGroup = {
   prop: string;
   label: string;
   items: ArrayLayerItem[];
-  createItem: (nextIndex: number) => Record<string, unknown>;
+  createItem: (nextIndex: number) => unknown;
 };
 
 export type SectionStructure = {
@@ -3225,6 +3225,42 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
       break;
     }
 
+    case "marketGap": {
+      pushPrimary("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), {
+        fieldKeys: ["eyebrow"],
+      });
+      pushPrimary("heading", "H2", "Heading", cleanText(section.heading), {
+        fieldKeys: ["heading"],
+      });
+      pushPrimary("quoteCard", "CARD", "Quote Card", cleanText(section.quoteTitle, "Callout"), {
+        fieldKeys: ["quoteImage", "quoteTitle", "quoteText"],
+      });
+      pushPrimary("quoteImage", "IMG", "Quote Image", fileLabel(section.quoteImage), {
+        fieldKeys: ["quoteImage"],
+      });
+      pushPrimary("quoteTitle", "H2", "Quote Title", cleanText(section.quoteTitle), {
+        fieldKeys: ["quoteTitle"],
+      });
+      pushPrimary("quoteText", "B1", "Quote Text", cleanText(section.quoteText), {
+        fieldKeys: ["quoteText"],
+      });
+      const rawPoints = Array.isArray(section.points) ? (section.points as unknown[]) : [];
+      pushGroup({
+        prop: "points",
+        label: "Bullet List",
+        items: rawPoints.map((pt, i) => ({
+          objectId: `point-${i}`,
+          index: i,
+          label: `Bullet ${i + 1}`,
+          preview: cleanText(pt, `Bullet ${i + 1}`),
+          hasDomObject: true,
+          binding: { arrayItem: { prop: "points", index: i } },
+        })),
+        createItem: (idx) => `New bullet point ${idx + 1}`,
+      });
+      break;
+    }
+
     case "coreBenefits": {
       pushPrimary("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), {
         fieldKeys: ["eyebrow"],
@@ -3266,20 +3302,33 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
               (Array.isArray(box.paragraphs) && box.paragraphs.length > 0)
                 ? [
                     {
-                      objectId: `box-${i}-title`,
-                      tag: "H2" as const,
-                      label: `Benefit ${n} Heading`,
-                      preview: cleanText(box.title, "Heading"),
-                      binding: { arrayItem: { prop: "boxes", index: i, subKeys: ["title"] } },
-                    },
-                    {
-                      objectId: `box-${i}-text`,
-                      tag: "B1" as const,
-                      label: `Benefit ${n} Body`,
-                      preview: Array.isArray(box.paragraphs)
-                        ? cleanText((box.paragraphs as string[]).join(" "), "Card body")
-                        : "Card body",
-                      binding: { arrayItem: { prop: "boxes", index: i, subKeys: ["paragraphs"] } },
+                      objectId: `box-${i}-content`,
+                      tag: "CARD" as const,
+                      label: `Benefit ${n} Text Group`,
+                      preview: cleanText(box.title, "Heading & Body"),
+                      binding: {
+                        arrayItem: { prop: "boxes", index: i, subKeys: ["title", "paragraphs"] },
+                      },
+                      children: [
+                        {
+                          objectId: `box-${i}-title`,
+                          tag: "H2" as const,
+                          label: `Benefit ${n} Heading`,
+                          preview: cleanText(box.title, "Heading"),
+                          binding: { arrayItem: { prop: "boxes", index: i, subKeys: ["title"] } },
+                        },
+                        {
+                          objectId: `box-${i}-text`,
+                          tag: "B1" as const,
+                          label: `Benefit ${n} Body`,
+                          preview: Array.isArray(box.paragraphs)
+                            ? cleanText((box.paragraphs as string[]).join(" "), "Card body")
+                            : "Card body",
+                          binding: {
+                            arrayItem: { prop: "boxes", index: i, subKeys: ["paragraphs"] },
+                          },
+                        },
+                      ],
                     },
                   ]
                 : []),
@@ -3327,22 +3376,39 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
               (Array.isArray(box.paragraphs) && box.paragraphs.length > 0)
                 ? [
                     {
-                      objectId: `halfBox-${i}-title`,
-                      tag: "H2" as const,
-                      label: `Half Box ${n} Heading`,
-                      preview: cleanText(box.title, "Heading"),
-                      binding: { arrayItem: { prop: "halfBoxes", index: i, subKeys: ["title"] } },
-                    },
-                    {
-                      objectId: `halfBox-${i}-text`,
-                      tag: "B1" as const,
-                      label: `Half Box ${n} Body`,
-                      preview: Array.isArray(box.paragraphs)
-                        ? cleanText((box.paragraphs as string[]).join(" "), "Card body")
-                        : "Card body",
+                      objectId: `halfBox-${i}-content`,
+                      tag: "CARD" as const,
+                      label: `Half Box ${n} Text Group`,
+                      preview: cleanText(box.title, "Heading & Body"),
                       binding: {
-                        arrayItem: { prop: "halfBoxes", index: i, subKeys: ["paragraphs"] },
+                        arrayItem: {
+                          prop: "halfBoxes",
+                          index: i,
+                          subKeys: ["title", "paragraphs"],
+                        },
                       },
+                      children: [
+                        {
+                          objectId: `halfBox-${i}-title`,
+                          tag: "H2" as const,
+                          label: `Half Box ${n} Heading`,
+                          preview: cleanText(box.title, "Heading"),
+                          binding: {
+                            arrayItem: { prop: "halfBoxes", index: i, subKeys: ["title"] },
+                          },
+                        },
+                        {
+                          objectId: `halfBox-${i}-text`,
+                          tag: "B1" as const,
+                          label: `Half Box ${n} Body`,
+                          preview: Array.isArray(box.paragraphs)
+                            ? cleanText((box.paragraphs as string[]).join(" "), "Card body")
+                            : "Card body",
+                          binding: {
+                            arrayItem: { prop: "halfBoxes", index: i, subKeys: ["paragraphs"] },
+                          },
+                        },
+                      ],
                     },
                   ]
                 : []),

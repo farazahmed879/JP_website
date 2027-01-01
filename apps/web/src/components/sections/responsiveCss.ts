@@ -1,4 +1,10 @@
-import type { ComponentLayout, ComponentStyleOverride, ComponentStylesMap } from "@jp/schemas";
+import type {
+  ComponentLayout,
+  ComponentStyleOverride,
+  ComponentStylesMap,
+  DeviceMarginBucket,
+  DeviceMargins,
+} from "@jp/schemas";
 
 /**
  * Isolated per-screen size, frame layout, alignment, position & image framing overrides -> real
@@ -274,14 +280,30 @@ function declarations(l: ComponentLayout | undefined, preview: boolean): string[
   if (finite(l.marginBottom)) {
     out.push(`margin-bottom:${clamp(l.marginBottom, -400, 400)}px!important`);
   }
-  if (finite(l.paddingX)) {
-    const p = clamp(l.paddingX, 0, 400);
-    out.push(`padding-left:${p}px!important`, `padding-right:${p}px!important`);
+  if (finite(l.marginLeft)) out.push(`margin-left:${clamp(l.marginLeft, -400, 400)}px!important`);
+  if (finite(l.marginRight)) {
+    out.push(`margin-right:${clamp(l.marginRight, -400, 400)}px!important`);
   }
-  if (finite(l.paddingY)) {
-    const p = clamp(l.paddingY, 0, 400);
-    out.push(`padding-top:${p}px!important`, `padding-bottom:${p}px!important`);
-  }
+  const padTop = finite(l.paddingTop) ? l.paddingTop : finite(l.paddingY) ? l.paddingY : undefined;
+  const padBottom = finite(l.paddingBottom)
+    ? l.paddingBottom
+    : finite(l.paddingY)
+      ? l.paddingY
+      : undefined;
+  const padLeft = finite(l.paddingLeft)
+    ? l.paddingLeft
+    : finite(l.paddingX)
+      ? l.paddingX
+      : undefined;
+  const padRight = finite(l.paddingRight)
+    ? l.paddingRight
+    : finite(l.paddingX)
+      ? l.paddingX
+      : undefined;
+  if (padTop !== undefined) out.push(`padding-top:${clamp(padTop, 0, 400)}px!important`);
+  if (padRight !== undefined) out.push(`padding-right:${clamp(padRight, 0, 400)}px!important`);
+  if (padBottom !== undefined) out.push(`padding-bottom:${clamp(padBottom, 0, 400)}px!important`);
+  if (padLeft !== undefined) out.push(`padding-left:${clamp(padLeft, 0, 400)}px!important`);
   if (finite(l.gap)) {
     const g = clamp(l.gap, 0, 200);
     out.push(`gap:${g}px!important`);
@@ -672,4 +694,70 @@ export function hashCss(css: string): string {
   let h = 5381;
   for (let i = 0; i < css.length; i++) h = ((h << 5) + h + css.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
+}
+
+type MarginBucketKey = keyof DeviceMargins;
+
+const MARGIN_BUCKETS: readonly { key: MarginBucketKey; media: string }[] = [
+  { key: "desktop", media: MEDIA_DESKTOP },
+  { key: "medium", media: MEDIA_MEDIUM },
+  { key: "macbook", media: MEDIA_MACBOOK },
+  { key: "laptop", media: MEDIA_LAPTOP },
+  { key: "tabletLandscape", media: MEDIA_TABLET_LANDSCAPE },
+  { key: "tablet", media: MEDIA_TABLET },
+  { key: "mobileLandscape", media: MEDIA_MOBILE_LANDSCAPE },
+  { key: "mobile", media: MEDIA_MOBILE },
+  { key: "mobileSm", media: MEDIA_MOBILE_SM },
+];
+
+function marginBucketDecls(bucket: DeviceMarginBucket | undefined): string[] {
+  if (!bucket) return [];
+  const marginX = finite(bucket.marginX) ? bucket.marginX : undefined;
+  const marginLeft = finite(bucket.marginLeft) ? bucket.marginLeft : marginX;
+  const marginRight = finite(bucket.marginRight) ? bucket.marginRight : marginX;
+  const maxWidth = finite(bucket.maxWidth) ? bucket.maxWidth : undefined;
+  if (marginLeft === undefined && marginRight === undefined && maxWidth === undefined) return [];
+
+  const decls: string[] = [];
+  if (marginLeft !== undefined || marginRight !== undefined) {
+    const ml = marginLeft !== undefined ? clamp(marginLeft, 0, 320) : undefined;
+    const mr = marginRight !== undefined ? clamp(marginRight, 0, 320) : undefined;
+    if (ml !== undefined) decls.push(`padding-left:${ml}px!important`);
+    if (mr !== undefined) decls.push(`padding-right:${mr}px!important`);
+    decls.push("width:100%!important");
+    if (maxWidth !== undefined) {
+      const mw = clamp(maxWidth, 320, 3840);
+      // `.container` uses border-box sizing, so outer max-width = inner content maxWidth + left + right margins.
+      decls.push(`max-width:${mw + (ml ?? 0) + (mr ?? 0)}px!important`);
+    } else {
+      decls.push("max-width:100%!important");
+    }
+  } else if (maxWidth !== undefined) {
+    const mw = clamp(maxWidth, 320, 3840);
+    decls.push(`max-width:${mw}px!important`, "width:100%!important");
+  }
+  return decls;
+}
+
+/**
+ * Emits mutually exclusive per-screen CSS rules for overall container margins & max content width.
+ * Applies cleanly to Header, Footer, and page `<main>` containers so the entire page aligns
+ * edge-to-edge for that specific screen bucket only.
+ */
+export function deviceMarginsCss(
+  margins: DeviceMargins | undefined,
+  _scope: "site" | "page",
+): string {
+  if (!margins) return "";
+  const selector =
+    "header .container,footer .container,main .container,.borAccordianSec .container,.aboutGallerySec .container";
+
+  const blocks: string[] = [];
+  for (const { key, media } of MARGIN_BUCKETS) {
+    const decls = marginBucketDecls(margins[key]);
+    if (decls.length > 0) {
+      blocks.push(`@media ${media}{${selector}{${decls.join(";")}}}`);
+    }
+  }
+  return blocks.join("\n");
 }

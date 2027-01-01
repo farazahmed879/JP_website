@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
+import { deviceMarginsCss } from "@/components/sections/responsiveCss";
 import { SectionRenderer } from "@/components/sections/SectionRenderer";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { getAllPageSlugs, getPage, getRedirect } from "@/content";
@@ -69,9 +70,13 @@ export default async function SitePage({ params }: Props) {
   }
 
   const graph = pageGraph(page);
+  const pageMarginsCss = deviceMarginsCss(page.margins, "page");
 
   return (
     <main className={page.wrapperClass}>
+      {pageMarginsCss ? (
+        <style data-jp-page-margins="" dangerouslySetInnerHTML={{ __html: pageMarginsCss }} />
+      ) : null}
       <SectionRenderer sections={page.sections} path={`/${page.slug}`} />
       {graph && <JsonLd data={graph} />}
     </main>

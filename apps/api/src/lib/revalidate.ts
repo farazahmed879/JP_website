@@ -10,6 +10,7 @@ export const tags = {
   clientLogos: "client-logos",
   redirects: "redirects",
   marketingSettings: "marketing-settings",
+  siteLayout: "site-layout",
 } as const;
 
 /**

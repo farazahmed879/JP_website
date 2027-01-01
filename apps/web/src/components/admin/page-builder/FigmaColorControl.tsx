@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Select } from "@/components/ui/Select";
 import { cx } from "@/lib/cx";
+import { NumericInput } from "./NumericInput";
 
 const COLOR_FORMATS = [
   { value: "hex", label: "Hex" },
@@ -737,16 +738,17 @@ export function FigmaColorControl({
                   ) : (
                     <div className="adm-fcp__rgbgroup">
                       {(["r", "g", "b"] as const).map((ch) => (
-                        <input
+                        <NumericInput
                           key={ch}
-                          type="number"
                           min={0}
                           max={255}
                           className="adm-fcp__rgbnum"
                           value={currentRgb[ch]}
+                          fallback={0}
+                          allowEmpty={false}
                           aria-label={ch.toUpperCase()}
-                          onChange={(e) => {
-                            const num = clamp(Number(e.target.value) || 0, 0, 255);
+                          onChange={(num) => {
+                            if (num === undefined) return;
                             const nextRgb = { ...currentRgb, [ch]: num };
                             commitHsvAlpha(
                               rgbToHsv(nextRgb.r, nextRgb.g, nextRgb.b),
@@ -760,14 +762,15 @@ export function FigmaColorControl({
                   )}
 
                   <div className="adm-fcp__pctwrap">
-                    <input
-                      type="number"
+                    <NumericInput
                       min={0}
                       max={100}
                       className="adm-fcp__pctinput"
                       value={alphaPct}
-                      onChange={(e) => {
-                        const pct = clamp(Number(e.target.value) || 0, 0, 100);
+                      fallback={100}
+                      allowEmpty={false}
+                      onChange={(pct) => {
+                        if (pct === undefined) return;
                         commitHsvAlpha(hsv, pct, true);
                       }}
                       aria-label="Opacity percentage"

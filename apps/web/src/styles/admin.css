@@ -1656,13 +1656,14 @@ textarea.adm-input {
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 8px;
+  gap: 14px;
   min-width: 0;
 }
 
 .adm-livepv__divider {
   width: 1px;
-  height: 16px;
+  height: 18px;
+  margin: 0 2px;
   background: var(--adm-line);
 }
 
@@ -1794,7 +1795,7 @@ textarea.adm-input {
 .adm-livepv__devices {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   padding: 2px;
   border: 1px solid var(--adm-line);
   border-radius: 7px;
@@ -5880,7 +5881,314 @@ fieldset.adm-lock:disabled {
   margin: 0;
   color: var(--adm-muted);
   font-size: 11px;
+  line-height: 1.45;
+}
+
+.adm-ri__segrow--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.adm-ri__segrow--6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.adm-ri__scopedot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--adm-brand);
+  flex-shrink: 0;
+}
+
+.adm-ri__marginactions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.adm-ri__infonote {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: var(--adm-blue-soft);
+  color: var(--adm-text);
+  font-size: 11px;
   line-height: 1.4;
+}
+
+.adm-ri__infoicon {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--adm-blue);
+}
+
+/* 4-side linked spacing rows (Margin & Padding Top/Bottom + Left/Right) */
+.adm-ri__linkstack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.adm-ri__linkpair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr);
+  gap: 6px;
+  align-items: end;
+}
+
+.adm-ri__linkbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--adm-line);
+  border-radius: 6px;
+  background: var(--adm-surface);
+  color: var(--adm-muted);
+  cursor: pointer;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.adm-ri__linkbtn:hover {
+  border-color: var(--adm-line-strong);
+  color: var(--adm-text);
+}
+
+.adm-ri__linkbtn.is-linked {
+  background: var(--adm-blue-soft);
+  border-color: rgb(37 99 235 / 0.35);
+  color: var(--adm-blue);
+}
+
+/* Optional link toggle sitting on the label row of symmetric Side margin (L / R) */
+.adm-ri__sidewrap {
+  position: relative;
+}
+
+.adm-ri__sidelink {
+  position: absolute;
+  top: -2px;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--adm-muted);
+  cursor: pointer;
+}
+
+.adm-ri__sidelink:hover {
+  background: var(--adm-surface-2);
+  color: var(--adm-text);
+}
+
+.adm-ri__sidelink.is-linked {
+  color: var(--adm-blue);
+}
+
+/* Nested sub-sub-layers (e.g. Text Group -> Heading & Body) */
+.adm-lp__subsublist {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-left: 14px;
+  padding-left: 8px;
+  border-left: 1.5px solid var(--adm-line);
+}
+
+/* Shift+Click multi-selected layer cards & inspector chips */
+.adm-lp__compcard.is-multi {
+  background: var(--adm-blue-soft);
+  border-color: rgb(37 99 235 / 0.45);
+}
+
+.adm-ri__chip--multi {
+  gap: 5px;
+}
+
+.adm-ri__chip-x {
+  margin-left: 2px;
+  font-weight: 700;
+  opacity: 0.6;
+}
+
+.adm-ri__chip--multi:hover .adm-ri__chip-x {
+  opacity: 1;
+  color: var(--adm-danger);
+}
+
+/* Tablet & Mobile vertical height dimension ruler next to the artboard */
+.adm-livepv__artwrap {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  width: fit-content;
+  margin: 0 auto;
+}
+
+.adm-livepv__hruler {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 8px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: 24px;
+  flex-shrink: 0;
+  color: #d97706;
+  user-select: none;
+  pointer-events: none;
+}
+
+.adm-livepv__hruler-cap {
+  width: 12px;
+  height: 2px;
+  background: #f59e0b;
+  border-radius: 1px;
+  flex-shrink: 0;
+}
+
+.adm-livepv__hruler-line {
+  width: 1.5px;
+  flex: 1;
+  border-left: 1.5px dashed #f59e0b;
+}
+
+.adm-livepv__hruler-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  padding: 6px 2px;
+  font: 700 10px/1 var(--adm-mono);
+  letter-spacing: 0.04em;
+  color: #b45309;
+  background: rgba(254, 243, 199, 0.92);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+/* Top-bar Ruler / Fold Guide switch toggle */
+.adm-livepv__guidebtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--adm-muted);
+  font: 600 11.5px/1 var(--adm-font);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.adm-livepv__guidebtn:hover:not(:disabled) {
+  border-color: var(--adm-line);
+  background: var(--adm-surface);
+  color: var(--adm-text);
+}
+
+.adm-livepv__guidebtn.is-on:not(:disabled) {
+  background: rgba(254, 243, 199, 0.55);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #b45309;
+}
+
+.adm-livepv__guidebtn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.adm-livepv__switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 24px;
+  height: 14px;
+  padding: 2px;
+  border-radius: 99px;
+  background: var(--adm-line-strong);
+  transition: background 0.15s ease;
+}
+
+.adm-livepv__guidebtn.is-on .adm-livepv__switch {
+  background: #d97706;
+}
+
+.adm-livepv__switch-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition: transform 0.15s ease;
+}
+
+.adm-livepv__guidebtn.is-on .adm-livepv__switch-thumb {
+  transform: translateX(10px);
+}
+
+/* Rich text formatting toolbar (Highlight, Italic, Underline, Line Break) */
+.adm-richtoolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.adm-richtoolbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--adm-line);
+  border-radius: 5px;
+  background: var(--adm-surface);
+  color: var(--adm-text);
+  font: 600 11px/1 var(--adm-font);
+  cursor: pointer;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.adm-richtoolbtn:hover {
+  border-color: var(--adm-line-strong);
+  background: var(--adm-surface-2);
+}
+
+.adm-richtoolbtn--hl {
+  background: rgba(226, 26, 26, 0.08);
+  border-color: rgba(226, 26, 26, 0.28);
+  color: #c81e1e;
+}
+
+.adm-richtoolbtn--hl:hover {
+  background: rgba(226, 26, 26, 0.14);
+  border-color: rgba(226, 26, 26, 0.45);
 }
 
 .adm-ri__devdots {

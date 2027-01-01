@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { safeSrc } from "./common";
 import { sectionSchema } from "./sections";
+import { deviceMarginsSchema } from "./site-layout";
 
 function optionalTrimmed<T extends z.ZodTypeAny>(schema: T) {
   return z.preprocess((v) => {
@@ -43,6 +44,8 @@ export const pageSchema = z.object({
   seo: seoSchema,
   /** Classes the theme expects on an ancestor (WordPress put these on <body>). */
   wrapperClass: z.string().optional(),
+  /** Optional per-page container margin overrides by responsive screen bucket (overrides site-wide defaults). */
+  margins: deviceMarginsSchema.optional(),
   sections: z.array(sectionSchema),
 });
 

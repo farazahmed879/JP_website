@@ -71,8 +71,14 @@ export const componentLayoutSchema = z.object({
   offsetY: z.number().min(-1200).max(1200).optional(),
   marginTop: z.number().min(-400).max(400).optional(),
   marginBottom: z.number().min(-400).max(400).optional(),
+  marginLeft: z.number().min(-400).max(400).optional(),
+  marginRight: z.number().min(-400).max(400).optional(),
   paddingX: z.number().min(0).max(400).optional(),
   paddingY: z.number().min(0).max(400).optional(),
+  paddingTop: z.number().min(0).max(400).optional(),
+  paddingRight: z.number().min(0).max(400).optional(),
+  paddingBottom: z.number().min(0).max(400).optional(),
+  paddingLeft: z.number().min(0).max(400).optional(),
   /** Vertical/flex gap between child components inside a section or group (px). */
   gap: z.number().min(0).max(200).optional(),
   /** Per-screen corner radius (border-radius) in pixels. */

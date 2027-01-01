@@ -48,6 +48,15 @@ export function StoryValues({
       </li>,
     ];
   });
+  const infoGroup = inspectable(
+    section.componentStyles,
+    "info-content",
+    "Intro Text Group",
+    preview,
+    {
+      className: "infoBox",
+    },
+  );
   return (
     <section className="greenSec aboutGreen">
       <div className="container">
@@ -56,26 +65,28 @@ export function StoryValues({
             <div className="greenBg">
               <div className="row align-items-center">
                 <div className="col-sm-6">
-                  <div className="infoBox">
-                    {(!eyebrow.omit || !heading.omit) && (
-                      <h2 style={{ textTransform: "none" }}>
-                        {!eyebrow.omit && <span {...eyebrow.props}>{section.eyebrow}</span>}
-                        {!heading.omit && (
-                          <>
-                            {" "}
-                            <data
-                              value=""
-                              {...heading.props}
-                              className={cx("jp-h-text", heading.props.className)}
-                            >
-                              {section.heading}
-                            </data>
-                          </>
-                        )}
-                      </h2>
-                    )}
-                    {!text.omit && <p {...text.props}>{section.text}</p>}
-                  </div>
+                  {!infoGroup.omit && (
+                    <div {...infoGroup.props}>
+                      {(!eyebrow.omit || !heading.omit) && (
+                        <h2 style={{ textTransform: "none" }}>
+                          {!eyebrow.omit && <span {...eyebrow.props}>{section.eyebrow}</span>}
+                          {!heading.omit && (
+                            <>
+                              {" "}
+                              <data
+                                value=""
+                                {...heading.props}
+                                className={cx("jp-h-text", heading.props.className)}
+                              >
+                                {section.heading}
+                              </data>
+                            </>
+                          )}
+                        </h2>
+                      )}
+                      {!text.omit && <p {...text.props}>{section.text}</p>}
+                    </div>
+                  )}
                 </div>
                 <div className="col-sm-6">
                   {!valuesCard.omit && (

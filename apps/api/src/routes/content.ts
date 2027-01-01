@@ -1,4 +1,10 @@
-import { slugSchema, withoutHiddenLinks, type Navigation } from "@jp/schemas";
+import {
+  DEFAULT_SITE_LAYOUT,
+  slugSchema,
+  withoutHiddenLinks,
+  type Navigation,
+  type SiteLayout,
+} from "@jp/schemas";
 import { Router } from "express";
 import mongoose from "mongoose";
 import { caseStudyOut, clientLogoOut } from "../lib/serialize";
@@ -76,4 +82,10 @@ contentRouter.get("/client-logos", async (_req, res) => {
 contentRouter.get("/redirects", async (_req, res) => {
   const items = await RedirectModel.find({}, { from: 1, to: 1, permanent: 1, _id: 0 }).lean();
   res.json({ items });
+});
+
+/** Site-wide responsive layout defaults (container side margins & max content widths per screen). */
+contentRouter.get("/site-layout", async (_req, res) => {
+  const doc = await Setting.findOne({ key: "site-layout" }).lean();
+  res.json({ layout: (doc?.value as SiteLayout | undefined) ?? DEFAULT_SITE_LAYOUT });
 });

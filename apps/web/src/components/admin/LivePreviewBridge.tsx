@@ -5,10 +5,12 @@ import type {
   ComponentFontWeight,
   ComponentStyleOverride,
   ComponentTypography,
+  DeviceMargins,
 } from "@jp/schemas";
 import { type CSSProperties, useEffect, useRef } from "react";
 import { resolveComponentStyle } from "@/components/sections/componentStyle";
 import {
+  deviceMarginsCss,
   groupStyleCss,
   isGroupObjectId,
   layoutCss,
@@ -43,20 +45,53 @@ export type ComputedMetrics = {
   borderWidth?: number;
   marginTop?: number;
   marginBottom?: number;
+  marginLeft?: number;
+  marginRight?: number;
   paddingX?: number;
   paddingY?: number;
+  paddingTop?: number;
+  paddingRight?: number;
+  paddingBottom?: number;
+  paddingLeft?: number;
   gap?: number;
   borderRadius?: number;
+  /** Actual visual left/right side margin (px) of the page's `.container` at the active viewport. */
+  containerMarginX?: number;
+  containerMarginLeft?: number;
+  containerMarginRight?: number;
+  /** Actual inner content width (px) of the page's `.container` at the active viewport. */
+  containerMaxWidth?: number;
+  /** Actual visual left/right side margin (px) of the site-wide `header .container`. */
+  siteContainerMarginX?: number;
+  /** Actual inner content width (px) of the site-wide `header .container`. */
+  siteContainerMaxWidth?: number;
 };
 
 export type PreviewMessage =
-  | { type: "jp-pv-select"; index: number; objectId?: string | null; scroll: boolean }
-  | { type: "jp-pv-pick"; index: number; objectId?: string }
+  | {
+      type: "jp-pv-select";
+      index: number;
+      objectId?: string | null;
+      extraObjectIds?: string[];
+      scroll: boolean;
+    }
+  | { type: "jp-pv-pick"; index: number; objectId?: string; shiftKey?: boolean }
   | {
       type: "jp-pv-patch-style";
       index: number;
       objectId: string;
       style: ComponentStyleOverride;
+      patches?: Array<{ objectId: string; style: ComponentStyleOverride }>;
+    }
+  | {
+      type: "jp-pv-patch-margins";
+      siteMargins?: DeviceMargins;
+      pageMargins?: DeviceMargins;
+    }
+  | {
+      type: "jp-pv-fold-guide";
+      height: number;
+      label: string;
     }
   | {
       type: "jp-pv-computed";
@@ -446,10 +481,67 @@ function measureElement(marker: Element, objectId: string | null): ComputedMetri
     borderWidth: hasBorder ? bw : 0,
     marginTop: px(cs.marginTop) ?? 0,
     marginBottom: px(cs.marginBottom) ?? 0,
+    marginLeft: px(cs.marginLeft) ?? 0,
+    marginRight: px(cs.marginRight) ?? 0,
     paddingX: pl !== undefined && pr !== undefined ? Math.round((pl + pr) / 2) : (pl ?? pr ?? 0),
     paddingY: pt !== undefined && pb !== undefined ? Math.round((pt + pb) / 2) : (pt ?? pb ?? 0),
+    paddingTop: pt ?? 0,
+    paddingRight: pr ?? 0,
+    paddingBottom: pb ?? 0,
+    paddingLeft: pl ?? 0,
     gap: gapVal ?? 0,
     borderRadius: borderRadius ?? 0,
+  };
+}
+
+function measureContainerBox(
+  selector: string,
+): { marginX: number; marginLeft: number; marginRight: number; maxWidth: number } | null {
+  const vw = window.innerWidth;
+  if (vw <= 0) return null;
+  const nodes = document.querySelectorAll<HTMLElement>(selector);
+  for (const el of nodes) {
+    if (el.closest(".slick-cloned, [inert]")) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 120) continue;
+    const cs = window.getComputedStyle(el);
+    if (cs.display === "none" || cs.visibility === "hidden") continue;
+    const pl = parseFloat(cs.paddingLeft) || 0;
+    const pr = parseFloat(cs.paddingRight) || 0;
+    const leftEdge = Math.max(0, rect.left) + pl;
+    const rightEdge = Math.max(0, vw - rect.right) + pr;
+    return {
+      marginX: Math.max(0, Math.round((leftEdge + rightEdge) / 2)),
+      marginLeft: Math.max(0, Math.round(leftEdge)),
+      marginRight: Math.max(0, Math.round(rightEdge)),
+      maxWidth: Math.max(0, Math.round(rect.width - pl - pr)),
+    };
+  }
+  return null;
+}
+
+function measurePageContainers(): Pick<
+  ComputedMetrics,
+  | "containerMarginX"
+  | "containerMarginLeft"
+  | "containerMarginRight"
+  | "containerMaxWidth"
+  | "siteContainerMarginX"
+  | "siteContainerMaxWidth"
+> {
+  const pageBox =
+    measureContainerBox("main .container") ??
+    measureContainerBox("header .container") ??
+    measureContainerBox("footer .container");
+  const siteBox =
+    measureContainerBox("header .container") ?? measureContainerBox("footer .container") ?? pageBox;
+  return {
+    containerMarginX: pageBox?.marginX ?? 0,
+    containerMarginLeft: pageBox?.marginLeft ?? 0,
+    containerMarginRight: pageBox?.marginRight ?? 0,
+    containerMaxWidth: pageBox?.maxWidth ?? 0,
+    siteContainerMarginX: siteBox?.marginX ?? pageBox?.marginX ?? 0,
+    siteContainerMaxWidth: siteBox?.maxWidth ?? pageBox?.maxWidth ?? 0,
   };
 }
 
@@ -723,23 +815,25 @@ export function LivePreviewBridge() {
     let lastComputedSig = "";
 
     const reportComputed = (sel: SelectedTarget | null, marker: Element | null) => {
+      const containerMetrics = measurePageContainers();
       if (!sel || !marker) {
-        if (lastComputedSig !== "none") {
-          lastComputedSig = "none";
-          send({ type: "jp-pv-computed", index: -1, objectId: null, metrics: {} });
-        }
+        const sig = `page|${containerMetrics.containerMarginX}|${containerMetrics.containerMarginLeft}|${containerMetrics.containerMarginRight}|${containerMetrics.containerMaxWidth}|${containerMetrics.siteContainerMarginX}|${containerMetrics.siteContainerMaxWidth}`;
+        if (sig === lastComputedSig) return;
+        lastComputedSig = sig;
+        send({ type: "jp-pv-computed", index: -1, objectId: null, metrics: containerMetrics });
         return;
       }
       const metrics = measureElement(marker, sel.objectId);
       if (!metrics) return;
-      const sig = `${sel.index}|${sel.objectId ?? ""}|${metrics.width}|${metrics.height}|${metrics.fontSize}|${metrics.marginTop}|${metrics.marginBottom}|${metrics.paddingX}|${metrics.paddingY}|${metrics.gap}|${metrics.borderRadius}`;
+      const merged: ComputedMetrics = { ...metrics, ...containerMetrics };
+      const sig = `${sel.index}|${sel.objectId ?? ""}|${merged.width}|${merged.height}|${merged.fontSize}|${merged.marginTop}|${merged.marginBottom}|${merged.marginLeft}|${merged.marginRight}|${merged.paddingTop}|${merged.paddingRight}|${merged.paddingBottom}|${merged.paddingLeft}|${merged.gap}|${merged.borderRadius}|${merged.containerMarginX}|${merged.containerMaxWidth}`;
       if (sig === lastComputedSig) return;
       lastComputedSig = sig;
       send({
         type: "jp-pv-computed",
         index: sel.index,
         objectId: sel.objectId,
-        metrics,
+        metrics: merged,
       });
     };
 
@@ -748,6 +842,97 @@ export function LivePreviewBridge() {
     liveStyle.setAttribute("data-jp-live-rules", "");
     document.head.appendChild(liveStyle);
     const liveRules = new Map<string, string>();
+    const extraSelectedIds = new Set<string>();
+    const multiWrap = document.createElement("div");
+    multiWrap.setAttribute("data-jp-multi-overlays", "");
+    multiWrap.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:2147483645;";
+    document.body.appendChild(multiWrap);
+
+    let foldGuideHeight = 0;
+    let foldGuideLabel = "";
+    let lastFoldSig = "";
+    const foldWrap = document.createElement("div");
+    foldWrap.setAttribute("data-jp-fold-guides", "");
+    foldWrap.style.cssText =
+      "position:absolute;top:0;left:0;right:0;pointer-events:none;z-index:2147483643;overflow:visible;";
+    document.body.appendChild(foldWrap);
+
+    const syncFoldGuides = () => {
+      if (foldGuideHeight <= 0) {
+        if (lastFoldSig !== "") {
+          lastFoldSig = "";
+          foldWrap.textContent = "";
+        }
+        return;
+      }
+      const docHeight = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+      const count = Math.min(12, Math.floor((docHeight - 40) / foldGuideHeight));
+      const sig = `${foldGuideHeight}|${foldGuideLabel}|${count}`;
+      if (sig === lastFoldSig) return;
+      lastFoldSig = sig;
+      foldWrap.textContent = "";
+      for (let n = 1; n <= count; n++) {
+        const y = n * foldGuideHeight;
+        const line = document.createElement("div");
+        line.style.cssText = [
+          "position:absolute",
+          "left:0",
+          "right:0",
+          `top:${y}px`,
+          "height:0",
+          "border-top:2px dashed #f59e0b",
+          "box-shadow:0 1px 0 rgba(255,255,255,0.85)",
+          "pointer-events:none",
+        ].join(";");
+        const pill = document.createElement("span");
+        pill.textContent =
+          n === 1
+            ? `Fold · ${y}px${foldGuideLabel ? ` (${foldGuideLabel})` : ""}`
+            : `${n}× Screen · ${y}px`;
+        pill.style.cssText = [
+          "position:absolute",
+          "right:8px",
+          "top:-22px",
+          "padding:2px 8px",
+          "border-radius:4px",
+          "background:#d97706",
+          "color:#ffffff",
+          "white-space:nowrap",
+          "box-shadow:0 1px 4px rgba(15,23,42,0.28)",
+          "font:600 11px/1.35 ui-sans-serif,system-ui,-apple-system,sans-serif",
+        ].join(";");
+        line.appendChild(pill);
+        foldWrap.appendChild(line);
+      }
+    };
+
+    const renderExtraBoxes = (marker: Element | null) => {
+      multiWrap.textContent = "";
+      if (!marker || extraSelectedIds.size === 0) return;
+      for (const objId of extraSelectedIds) {
+        const r = isGroupObjectId(objId)
+          ? groupBox(marker, objId)
+          : (() => {
+              const el = findObjectInSection(marker, objId);
+              return el ? objectBox(el) : null;
+            })();
+        if (!r || (r.width === 0 && r.height === 0)) continue;
+        const box = document.createElement("div");
+        box.style.cssText = [
+          "position:fixed",
+          `left:${r.left}px`,
+          `top:${r.top}px`,
+          `width:${r.width}px`,
+          `height:${r.height}px`,
+          "border-radius:4px",
+          "box-shadow:0 0 0 2px #2563eb",
+          "background:rgba(37,99,235,0.08)",
+          "pointer-events:none",
+          "box-sizing:border-box",
+        ].join(";");
+        multiWrap.appendChild(box);
+      }
+    };
     const patchLayout = (
       targets: HTMLElement[],
       index: number,
@@ -764,10 +949,13 @@ export function LivePreviewBridge() {
 
     const redraw = () => {
       rafId = 0;
+      syncFoldGuides();
       const sel = selected.current;
       let pickRect: RectBox | null = null;
+      let activeMarker: Element | null = null;
       if (sel && sel.index >= 0) {
         const marker = markerFor(sel.index);
+        activeMarker = marker;
         if (marker) {
           if (sel.objectId) {
             if (isGroupObjectId(sel.objectId)) {
@@ -779,12 +967,19 @@ export function LivePreviewBridge() {
           } else {
             pickRect = sectionBox(marker);
           }
+          if (pickRect && extraSelectedIds.size > 0) {
+            pickRect = {
+              ...pickRect,
+              label: `${pickRect.label} (+${extraSelectedIds.size} selected)`,
+            };
+          }
           reportComputed(sel, marker);
         }
       } else {
         reportComputed(null, null);
       }
       pick.show(pickRect);
+      renderExtraBoxes(activeMarker);
 
       const sameAsSelected =
         hovered !== null &&
@@ -807,46 +1002,89 @@ export function LivePreviewBridge() {
     const onMessage = (e: MessageEvent<PreviewMessage>) => {
       if (e.origin !== window.location.origin || e.source !== window.parent) return;
 
+      if (e.data?.type === "jp-pv-fold-guide") {
+        foldGuideHeight = Math.max(0, Math.round(e.data.height || 0));
+        foldGuideLabel = e.data.label || "";
+        syncFoldGuides();
+        return;
+      }
+
+      if (e.data?.type === "jp-pv-patch-margins") {
+        if (e.data.siteMargins !== undefined) {
+          let el = document.querySelector<HTMLStyleElement>("style[data-jp-site-margins]");
+          if (!el) {
+            el = document.createElement("style");
+            el.setAttribute("data-jp-site-margins", "");
+            // Place before any page-margin override so page overrides always keep cascade priority.
+            const pageEl = document.querySelector("style[data-jp-page-margins]");
+            if (pageEl?.parentNode) pageEl.parentNode.insertBefore(el, pageEl);
+            else document.head.appendChild(el);
+          }
+          el.textContent = deviceMarginsCss(e.data.siteMargins, "site");
+        }
+        if (e.data.pageMargins !== undefined) {
+          let el = document.querySelector<HTMLStyleElement>("style[data-jp-page-margins]");
+          if (!el) {
+            el = document.createElement("style");
+            el.setAttribute("data-jp-page-margins", "");
+            document.head.appendChild(el);
+          }
+          el.textContent = deviceMarginsCss(e.data.pageMargins, "page");
+        }
+        scheduleRedraw();
+        window.setTimeout(redraw, 60);
+        return;
+      }
+
       if (e.data?.type === "jp-pv-patch-style") {
         const marker = markerFor(e.data.index);
         if (!marker) return;
-        if (e.data.objectId === "__section__") {
-          const wrap = marker.nextElementSibling;
-          const secKey = wrap?.getAttribute("data-jp-sec");
-          if (wrap instanceof HTMLElement && secKey) {
-            const key = `${e.data.index}____section__`;
-            const combined = sectionStyleCss(secKey, e.data.style, true);
-            if (combined) liveRules.set(key, combined);
-            else liveRules.delete(key);
-            liveStyle.textContent = [...liveRules.values()].join("\n");
-            scheduleRedraw();
-            window.setTimeout(redraw, 60);
+        const list =
+          e.data.patches && e.data.patches.length > 0
+            ? e.data.patches
+            : [{ objectId: e.data.objectId, style: e.data.style }];
+        for (const item of list) {
+          if (item.objectId === "__section__") {
+            const wrap = marker.nextElementSibling;
+            const secKey = wrap?.getAttribute("data-jp-sec");
+            if (wrap instanceof HTMLElement && secKey) {
+              const key = `${e.data.index}____section__`;
+              const combined = sectionStyleCss(secKey, item.style, true);
+              if (combined) liveRules.set(key, combined);
+              else liveRules.delete(key);
+              liveStyle.textContent = [...liveRules.values()].join("\n");
+            }
+            continue;
           }
-          return;
-        }
-        if (isGroupObjectId(e.data.objectId)) {
-          const wrap = marker.nextElementSibling;
-          const secKey = wrap?.getAttribute("data-jp-sec");
-          if (wrap instanceof HTMLElement && secKey) {
-            const key = `${e.data.index}__${safeKey(e.data.objectId)}`;
-            const css = groupStyleCss(secKey, e.data.objectId, e.data.style, true);
-            if (css) liveRules.set(key, css);
-            else liveRules.delete(key);
-            liveStyle.textContent = [...liveRules.values()].join("\n");
-            scheduleRedraw();
-            window.setTimeout(redraw, 60);
+          if (isGroupObjectId(item.objectId)) {
+            const wrap = marker.nextElementSibling;
+            const secKey = wrap?.getAttribute("data-jp-sec");
+            if (wrap instanceof HTMLElement && secKey) {
+              const key = `${e.data.index}__${safeKey(item.objectId)}`;
+              const css = groupStyleCss(secKey, item.objectId, item.style, true);
+              if (css) liveRules.set(key, css);
+              else liveRules.delete(key);
+              liveStyle.textContent = [...liveRules.values()].join("\n");
+            }
+            continue;
           }
-          return;
+          const targets = allObjectsInSection(marker, item.objectId);
+          for (const el of targets) applyStylePatch(el, item.style);
+          patchLayout(targets, e.data.index, item.objectId, item.style);
         }
-        const targets = allObjectsInSection(marker, e.data.objectId);
-        for (const el of targets) applyStylePatch(el, e.data.style);
-        patchLayout(targets, e.data.index, e.data.objectId, e.data.style);
         scheduleRedraw();
         window.setTimeout(redraw, 60);
         return;
       }
 
       if (e.data?.type !== "jp-pv-select") return;
+      lastComputedSig = "";
+      extraSelectedIds.clear();
+      if (Array.isArray(e.data.extraObjectIds)) {
+        for (const id of e.data.extraObjectIds) {
+          if (id && id !== e.data.objectId) extraSelectedIds.add(id);
+        }
+      }
       const next: SelectedTarget | null =
         e.data.index >= 0 ? { index: e.data.index, objectId: e.data.objectId ?? null } : null;
       selected.current = next;
@@ -946,12 +1184,16 @@ export function LivePreviewBridge() {
         e.preventDefault();
         e.stopPropagation();
       }
-      selected.current = { index: hit.index, objectId: hit.objectId };
+      if (!e.shiftKey) {
+        extraSelectedIds.clear();
+        selected.current = { index: hit.index, objectId: hit.objectId };
+      }
       redraw();
       send({
         type: "jp-pv-pick",
         index: hit.index,
         ...(hit.objectId ? { objectId: hit.objectId } : {}),
+        ...(e.shiftKey ? { shiftKey: true } : {}),
       });
     };
 
@@ -966,6 +1208,8 @@ export function LivePreviewBridge() {
 
     return () => {
       liveStyle.remove();
+      multiWrap.remove();
+      foldWrap.remove();
       window.removeEventListener("message", onMessage);
       document.removeEventListener("mouseover", onOver);
       document.documentElement.removeEventListener("mouseleave", onLeave);

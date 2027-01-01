@@ -4,6 +4,7 @@ import type { ComponentLayout, ComponentOverlayType, ComponentStyleOverride } fr
 import { cx } from "@/lib/cx";
 import { BREAKPOINT_LABELS, type ResponsiveBreakpoint } from "../devicePresets";
 import { FigmaColorControl } from "./FigmaColorControl";
+import { NumericInput } from "./NumericInput";
 
 type LayoutBucketKey =
   | "layout"
@@ -390,21 +391,17 @@ export function ImageOverlayPanel({
                     }
                   />
                   <div className="adm-ri__numbox adm-ri__numbox--sm">
-                    <input
-                      type="number"
+                    <NumericInput
                       min={0}
                       max={360}
                       disabled={disabled}
                       value={currentAngle}
+                      fallback={90}
+                      allowEmpty={false}
                       aria-label="Overlay angle degrees"
-                      onChange={(e) =>
-                        patchBp(
-                          {
-                            overlayType: "gradient",
-                            overlayAngle: clamp(Number(e.target.value) || 0, 0, 360),
-                          },
-                          true,
-                        )
+                      onChange={(n) =>
+                        n !== undefined &&
+                        patchBp({ overlayType: "gradient", overlayAngle: n }, true)
                       }
                     />
                     <em>°</em>
@@ -439,21 +436,17 @@ export function ImageOverlayPanel({
                   }
                 />
                 <div className="adm-ri__numbox adm-ri__numbox--sm">
-                  <input
-                    type="number"
+                  <NumericInput
                     min={0}
                     max={100}
                     disabled={disabled}
                     value={currentOpacity}
+                    fallback={70}
+                    allowEmpty={false}
                     aria-label="Overlay opacity numeric value"
-                    onChange={(e) =>
-                      patchBp(
-                        {
-                          overlayType: activeMode,
-                          overlayOpacity: clamp(Number(e.target.value) || 0, 0, 100),
-                        },
-                        true,
-                      )
+                    onChange={(n) =>
+                      n !== undefined &&
+                      patchBp({ overlayType: activeMode, overlayOpacity: n }, true)
                     }
                   />
                   <em>%</em>
@@ -488,21 +481,17 @@ export function ImageOverlayPanel({
                     }
                   />
                   <div className="adm-ri__numbox adm-ri__numbox--sm">
-                    <input
-                      type="number"
+                    <NumericInput
                       min={10}
                       max={100}
                       disabled={disabled}
                       value={currentCoverage}
+                      fallback={70}
+                      allowEmpty={false}
                       aria-label="Overlay coverage numeric value"
-                      onChange={(e) =>
-                        patchBp(
-                          {
-                            overlayType: activeMode,
-                            overlayCoverage: clamp(Number(e.target.value) || 10, 10, 100),
-                          },
-                          true,
-                        )
+                      onChange={(n) =>
+                        n !== undefined &&
+                        patchBp({ overlayType: activeMode, overlayCoverage: n }, true)
                       }
                     />
                     <em>%</em>

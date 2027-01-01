@@ -106,6 +106,7 @@ export function LeftPanel({
   sections,
   selectedSection,
   selectedObjectId,
+  extraSelectedObjectIds = [],
   expandedIds,
   onToggleExpand,
   onExpandAll,
@@ -138,11 +139,12 @@ export function LeftPanel({
   sections: LeftPanelSection[];
   selectedSection: number | null;
   selectedObjectId: string | null;
+  extraSelectedObjectIds?: readonly string[];
   expandedIds: ReadonlySet<string>;
   onToggleExpand: (sectionId: string) => void;
   onExpandAll: (expand: boolean) => void;
   onSelectSection: (index: number) => void;
-  onSelectLayer: (sectionIndex: number, objectId: string) => void;
+  onSelectLayer: (sectionIndex: number, objectId: string, shiftKey?: boolean) => void;
   onMoveSection: (index: number, delta: -1 | 1) => void;
   onReorderSection: (fromIndex: number, toIndex: number) => void;
   onDuplicateSection: (index: number) => void;
@@ -154,7 +156,7 @@ export function LeftPanel({
   onAddArrayItem: (
     sectionIndex: number,
     prop: string,
-    newItem: Record<string, unknown>,
+    newItem: unknown,
     newObjectId: string,
   ) => void;
   onMoveArrayItem: (sectionIndex: number, prop: string, fromIndex: number, delta: -1 | 1) => void;
@@ -935,6 +937,10 @@ export function LeftPanel({
                                     className={cx(
                                       "adm-lp__compcard",
                                       isActive && "is-active",
+                                      !isActive &&
+                                        selectedSection === index &&
+                                        extraSelectedObjectIds.includes(layer.objectId) &&
+                                        "is-multi",
                                       (hidden || section.hidden) && "is-hidden",
                                       isDraggingLayer && "is-dragging",
                                       isDropBeforeLayer && "is-drop-before",
@@ -953,8 +959,10 @@ export function LeftPanel({
                                     <button
                                       type="button"
                                       className="adm-lp__comp-main"
-                                      onClick={() => onSelectLayer(index, layer.objectId)}
-                                      title={`${layer.label}: ${layer.preview}`}
+                                      onClick={(e) =>
+                                        onSelectLayer(index, layer.objectId, e.shiftKey)
+                                      }
+                                      title={`${layer.label}: ${layer.preview} (Shift+Click to multi-select)`}
                                     >
                                       <span
                                         className={cx(
@@ -1474,34 +1482,41 @@ export function LeftPanel({
                                                                     ? "step"
                                                                     : group.prop === "models"
                                                                       ? "model"
-                                                                      : group.prop === "items" &&
-                                                                          section.type ===
-                                                                            "serviceSubServices"
-                                                                        ? "subservice"
+                                                                      : group.prop === "points"
+                                                                        ? "point"
                                                                         : group.prop === "items" &&
                                                                             section.type ===
-                                                                              "serviceCapabilities"
-                                                                          ? "capability"
+                                                                              "serviceSubServices"
+                                                                          ? "subservice"
                                                                           : group.prop ===
                                                                                 "items" &&
                                                                               section.type ===
-                                                                                "serviceBestPractices"
-                                                                            ? "practice"
+                                                                                "serviceCapabilities"
+                                                                            ? "capability"
                                                                             : group.prop ===
                                                                                   "items" &&
                                                                                 section.type ===
-                                                                                  "serviceFaqs"
-                                                                              ? "faq"
+                                                                                  "serviceBestPractices"
+                                                                              ? "practice"
                                                                               : group.prop ===
-                                                                                  "tabs"
-                                                                                ? `tab-${nextIdx}-heading`
-                                                                                : "item";
+                                                                                    "items" &&
+                                                                                  section.type ===
+                                                                                    "serviceFaqs"
+                                                                                ? "faq"
+                                                                                : group.prop ===
+                                                                                    "tabs"
+                                                                                  ? `tab-${nextIdx}-heading`
+                                                                                  : "item";
+                                        const itemId =
+                                          typeof item === "object" && item !== null && "id" in item
+                                            ? String((item as { id?: unknown }).id ?? "")
+                                            : "";
                                         const nextObjectId =
                                           group.prop === "tabs"
                                             ? `tab-${nextIdx}-heading`
                                             : group.prop === "items" &&
                                                 section.type === "customBlock"
-                                              ? String(item.id ?? `item-${nextIdx}`)
+                                              ? itemId || `item-${nextIdx}`
                                               : `${prefix}-${nextIdx}`;
                                         onAddArrayItem(index, group.prop, item, nextObjectId);
                                       }}
@@ -1519,13 +1534,25 @@ export function LeftPanel({
                                     {group.items.map((item) => {
                                       const itemKey = `${section.id}:${group.prop}:${item.index}`;
                                       const hasSub = Boolean(item.children?.length);
+                                      const isSelectedObj = (id: string) =>
+                                        selectedSection === index &&
+                                        (selectedObjectId === id ||
+                                          extraSelectedObjectIds.includes(id));
                                       const hasActiveSub = Boolean(
                                         selectedSection === index &&
-                                        item.children?.some((c) => c.objectId === selectedObjectId),
+                                        item.children?.some(
+                                          (c) =>
+                                            isSelectedObj(c.objectId) ||
+                                            c.children?.some((gc) => isSelectedObj(gc.objectId)),
+                                        ),
                                       );
                                       const isItemActive =
                                         selectedSection === index &&
                                         selectedObjectId === item.objectId;
+                                      const isItemMulti =
+                                        !isItemActive &&
+                                        selectedSection === index &&
+                                        extraSelectedObjectIds.includes(item.objectId);
                                       const isItemExpanded =
                                         hasSub && (expandedItems.has(itemKey) || hasActiveSub);
                                       const itemHidden =
@@ -1631,6 +1658,7 @@ export function LeftPanel({
                                             className={cx(
                                               "adm-lp__compcard adm-lp__compcard--item",
                                               isItemActive && "is-active",
+                                              isItemMulti && "is-multi",
                                               hasActiveSub && !isItemActive && "is-within",
                                               (itemHidden || section.hidden) && "is-hidden",
                                               isArrDragging && "is-dragging",
@@ -1673,8 +1701,10 @@ export function LeftPanel({
                                             <button
                                               type="button"
                                               className="adm-lp__comp-main"
-                                              onClick={() => onSelectLayer(index, item.objectId)}
-                                              title={`${item.label}: ${item.preview}`}
+                                              onClick={(e) =>
+                                                onSelectLayer(index, item.objectId, e.shiftKey)
+                                              }
+                                              title={`${item.label}: ${item.preview} (Shift+Click to multi-select)`}
                                             >
                                               <span className="adm-lp__itemnum">
                                                 {String(item.index + 1).padStart(2, "0")}
@@ -1759,61 +1789,165 @@ export function LeftPanel({
                                                 const subActive =
                                                   selectedSection === index &&
                                                   selectedObjectId === sub.objectId;
+                                                const subMulti =
+                                                  !subActive &&
+                                                  selectedSection === index &&
+                                                  extraSelectedObjectIds.includes(sub.objectId);
                                                 return (
-                                                  <div
-                                                    key={sub.objectId}
-                                                    className={cx(
-                                                      "adm-lp__compcard adm-lp__compcard--sub",
-                                                      subActive && "is-active",
-                                                      (subHidden || itemHidden || section.hidden) &&
-                                                        "is-hidden",
-                                                    )}
-                                                  >
-                                                    <button
-                                                      type="button"
-                                                      className="adm-lp__comp-main"
-                                                      onClick={() =>
-                                                        onSelectLayer(index, sub.objectId)
-                                                      }
-                                                      title={`${sub.label}: ${sub.preview}`}
-                                                    >
-                                                      <span
-                                                        className={cx(
-                                                          "adm-lp__tag",
-                                                          `adm-lp__tag--${sub.tag.toLowerCase()}`,
-                                                          subActive && "is-selected",
-                                                        )}
-                                                      >
-                                                        {sub.tag}
-                                                      </span>
-                                                      <span className="adm-lp__child-text">
-                                                        {sub.preview || sub.label}
-                                                      </span>
-                                                    </button>
-                                                    <button
-                                                      type="button"
+                                                  <Fragment key={sub.objectId}>
+                                                    <div
                                                       className={cx(
-                                                        "adm-lp__eye",
-                                                        subHidden && "is-forced",
+                                                        "adm-lp__compcard adm-lp__compcard--sub",
+                                                        subActive && "is-active",
+                                                        subMulti && "is-multi",
+                                                        (subHidden ||
+                                                          itemHidden ||
+                                                          section.hidden) &&
+                                                          "is-hidden",
                                                       )}
-                                                      onClick={() =>
-                                                        onToggleLayerHidden(index, sub.objectId)
-                                                      }
-                                                      aria-pressed={subHidden}
-                                                      title={
-                                                        subHidden
-                                                          ? `Show ${sub.label}`
-                                                          : `Hide ${sub.label}`
-                                                      }
-                                                      aria-label={
-                                                        subHidden
-                                                          ? `Show ${sub.label}`
-                                                          : `Hide ${sub.label}`
-                                                      }
                                                     >
-                                                      <Icon name={subHidden ? "eyeOff" : "eye"} />
-                                                    </button>
-                                                  </div>
+                                                      <button
+                                                        type="button"
+                                                        className="adm-lp__comp-main"
+                                                        onClick={(e) =>
+                                                          onSelectLayer(
+                                                            index,
+                                                            sub.objectId,
+                                                            e.shiftKey,
+                                                          )
+                                                        }
+                                                        title={`${sub.label}: ${sub.preview} (Shift+Click to multi-select)`}
+                                                      >
+                                                        <span
+                                                          className={cx(
+                                                            "adm-lp__tag",
+                                                            `adm-lp__tag--${sub.tag.toLowerCase()}`,
+                                                            (subActive || subMulti) &&
+                                                              "is-selected",
+                                                          )}
+                                                        >
+                                                          {sub.tag}
+                                                        </span>
+                                                        <span className="adm-lp__child-text">
+                                                          {sub.children?.length
+                                                            ? sub.label
+                                                            : sub.preview || sub.label}
+                                                        </span>
+                                                      </button>
+                                                      <button
+                                                        type="button"
+                                                        className={cx(
+                                                          "adm-lp__eye",
+                                                          subHidden && "is-forced",
+                                                        )}
+                                                        onClick={() =>
+                                                          onToggleLayerHidden(index, sub.objectId)
+                                                        }
+                                                        aria-pressed={subHidden}
+                                                        title={
+                                                          subHidden
+                                                            ? `Show ${sub.label}`
+                                                            : `Hide ${sub.label}`
+                                                        }
+                                                        aria-label={
+                                                          subHidden
+                                                            ? `Show ${sub.label}`
+                                                            : `Hide ${sub.label}`
+                                                        }
+                                                      >
+                                                        <Icon name={subHidden ? "eyeOff" : "eye"} />
+                                                      </button>
+                                                    </div>
+                                                    {sub.children && sub.children.length > 0 && (
+                                                      <div className="adm-lp__subsublist">
+                                                        {sub.children.map((gc) => {
+                                                          const gcHidden = isLayerHidden(
+                                                            section,
+                                                            gc.objectId,
+                                                          );
+                                                          const gcActive =
+                                                            selectedSection === index &&
+                                                            selectedObjectId === gc.objectId;
+                                                          const gcMulti =
+                                                            !gcActive &&
+                                                            selectedSection === index &&
+                                                            extraSelectedObjectIds.includes(
+                                                              gc.objectId,
+                                                            );
+                                                          return (
+                                                            <div
+                                                              key={gc.objectId}
+                                                              className={cx(
+                                                                "adm-lp__compcard adm-lp__compcard--sub",
+                                                                gcActive && "is-active",
+                                                                gcMulti && "is-multi",
+                                                                (gcHidden ||
+                                                                  subHidden ||
+                                                                  itemHidden ||
+                                                                  section.hidden) &&
+                                                                  "is-hidden",
+                                                              )}
+                                                            >
+                                                              <button
+                                                                type="button"
+                                                                className="adm-lp__comp-main"
+                                                                onClick={(e) =>
+                                                                  onSelectLayer(
+                                                                    index,
+                                                                    gc.objectId,
+                                                                    e.shiftKey,
+                                                                  )
+                                                                }
+                                                                title={`${gc.label}: ${gc.preview} (Shift+Click to multi-select)`}
+                                                              >
+                                                                <span
+                                                                  className={cx(
+                                                                    "adm-lp__tag",
+                                                                    `adm-lp__tag--${gc.tag.toLowerCase()}`,
+                                                                    (gcActive || gcMulti) &&
+                                                                      "is-selected",
+                                                                  )}
+                                                                >
+                                                                  {gc.tag}
+                                                                </span>
+                                                                <span className="adm-lp__child-text">
+                                                                  {gc.preview || gc.label}
+                                                                </span>
+                                                              </button>
+                                                              <button
+                                                                type="button"
+                                                                className={cx(
+                                                                  "adm-lp__eye",
+                                                                  gcHidden && "is-forced",
+                                                                )}
+                                                                onClick={() =>
+                                                                  onToggleLayerHidden(
+                                                                    index,
+                                                                    gc.objectId,
+                                                                  )
+                                                                }
+                                                                aria-pressed={gcHidden}
+                                                                title={
+                                                                  gcHidden
+                                                                    ? `Show ${gc.label}`
+                                                                    : `Hide ${gc.label}`
+                                                                }
+                                                                aria-label={
+                                                                  gcHidden
+                                                                    ? `Show ${gc.label}`
+                                                                    : `Hide ${gc.label}`
+                                                                }
+                                                              >
+                                                                <Icon
+                                                                  name={gcHidden ? "eyeOff" : "eye"}
+                                                                />
+                                                              </button>
+                                                            </div>
+                                                          );
+                                                        })}
+                                                      </div>
+                                                    )}
+                                                  </Fragment>
                                                 );
                                               })}
                                             </div>

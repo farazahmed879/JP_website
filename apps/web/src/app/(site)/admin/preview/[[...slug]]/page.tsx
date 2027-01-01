@@ -3,6 +3,7 @@ import { slugSchema } from "@jp/schemas";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
+import { deviceMarginsCss } from "@/components/sections/responsiveCss";
 import { SectionRenderer } from "@/components/sections/SectionRenderer";
 
 /**
@@ -40,6 +41,7 @@ export default async function PreviewPage({ params }: Props) {
   }
   const { page } = (await res.json()) as { page: PageDoc };
   const content = page.draft ?? page.published;
+  const pageMarginsCss = deviceMarginsCss(content.margins, "page");
 
   return (
     <>
@@ -64,6 +66,9 @@ export default async function PreviewPage({ params }: Props) {
           : "No draft: this is the live version"}
       </div>
       <main className={content.wrapperClass}>
+        {pageMarginsCss ? (
+          <style data-jp-page-margins="" dangerouslySetInnerHTML={{ __html: pageMarginsCss }} />
+        ) : null}
         <SectionRenderer sections={content.sections} path={`/${slug}`} />
       </main>
     </>
