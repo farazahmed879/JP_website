@@ -4639,3 +4639,94 @@ h2 * {
     transform: translateY(-50%);
   }
 }
+
+/* Biometric Suite "Trusted by" on landscape phones and tablets: the five logos on one line under the
+   title; with the theme's 120px and 15px margins the last one dropped to a second line. */
+@media (min-width: 560px) and (max-width: 1024.01px) {
+  .trustedArea ul li:not(:first-child) {
+    flex: 0 1 calc(20% - 20px);
+    max-width: 120px;
+    margin: 10px;
+    text-align: center;
+  }
+  .trustedArea ul li:not(:first-child) img {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 60px;
+  }
+}
+
+/* Biometric Suite "3 Powerful AI Based Modules": wherever the cards sit side by side they are all as
+   tall as the tallest one, whatever their text. */
+@media (min-width: 576px) {
+  .greenSec .row > .col-sm-4 {
+    display: flex;
+  }
+  .greenSec .row > .col-sm-4 > .grayBox {
+    flex: 1 1 auto;
+    width: 100%;
+    height: auto;
+  }
+}
+
+/* Pool Management "Core Capabilities" on landscape phones and tablets: the heading and its text use the
+   full width, so each fits on two lines (the text on three below 768px); the two-thirds column broke
+   them into four. */
+@media (min-width: 560px) and (max-width: 1024.01px) {
+  .coreBenefitSec .row > .col-8:has(> .coreInfo) {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+  .coreBenefitSec .coreInfo h2,
+  .coreBenefitSec .coreInfo p {
+    text-wrap: balance;
+  }
+}
+@media (min-width: 560px) and (max-width: 991.98px) {
+  .coreBenefitSec .coreInfo p {
+    font-size: 17px;
+    letter-spacing: normal;
+  }
+}
+@media (min-width: 560px) and (max-width: 767.98px) {
+  .coreBenefitSec .coreInfo h2 {
+    font-size: 18px;
+  }
+  .coreBenefitSec .coreInfo p {
+    font-size: 16px;
+  }
+}
+
+/* Our Company banner on landscape phones and tablets: as tall as the other pages' banners (455px). The
+   48px title in a half-width column took five lines and made it 643px. */
+@media (min-width: 767.02px) and (max-width: 1279.98px) {
+  .servBanner.righBg .row.align-items-center {
+    min-height: 430px;
+  }
+  .servBanner.righBg .row > [class*="col-"]:has(> .servBanInfo) {
+    flex: 0 0 75%;
+    max-width: 75%;
+  }
+  .servBanner.righBg .servBanInfo h3 {
+    font-size: 35px;
+    line-height: 40px;
+    text-wrap: balance;
+  }
+}
+
+/* Our Company services list: two real columns, so the ticks line up under each other. The theme gave
+   every point exactly half a row; one with a longer word ("Implementation") didn't fit beside another
+   and took a row of its own. */
+@media (min-width: 600.02px) {
+  .borAccordianSec .accorAnswer ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(min-content, 1fr));
+    column-gap: 12px;
+  }
+  /* The theme's clearfix would take the first and last place in the grid. */
+  .borAccordianSec .accorAnswer ul::before,
+  .borAccordianSec .accorAnswer ul::after {
+    display: none;
+  }
+}
