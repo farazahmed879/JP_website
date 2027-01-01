@@ -564,41 +564,6 @@ export function LivePreview({
             </svg>
           </button>
 
-          {device !== "desktop" && (
-            <button
-              type="button"
-              className={cx("adm-livepv__rotate", showFoldGuides && "is-rotated")}
-              aria-pressed={showFoldGuides}
-              aria-label={
-                showFoldGuides ? "Hide device height fold line" : "Show device height fold line"
-              }
-              title={
-                showFoldGuides
-                  ? `Showing ${viewportHeight}px screen height fold guide (click to hide)`
-                  : `Show ${viewportHeight}px screen height fold guide`
-              }
-              onClick={() => setShowFoldGuides((v) => !v)}
-            >
-              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                <path
-                  d="M2 8h2.5M6.75 8h2.5M11.5 8H14"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M8 2.2v3M6.2 3.8 8 2l1.8 1.8M8 13.8v-3M6.2 12.2 8 14l1.8-1.8"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-          )}
-
           <span className="adm-livepv__divider" aria-hidden="true" />
 
           <div className="adm-livepv__zoom" role="group" aria-label="Canvas zoom">
@@ -648,6 +613,49 @@ export function LivePreview({
               ]}
             />
           </div>
+
+          <span className="adm-livepv__divider" aria-hidden="true" />
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={device !== "desktop" && showFoldGuides}
+            disabled={device === "desktop"}
+            className={cx(
+              "adm-livepv__guidebtn",
+              device !== "desktop" && showFoldGuides && "is-on",
+            )}
+            title={
+              device === "desktop"
+                ? "Screen height ruler & fold guide is available on Tablet and Mobile"
+                : showFoldGuides
+                  ? `Hide ${viewportHeight}px height ruler & fold guide`
+                  : `Show ${viewportHeight}px height ruler & fold guide`
+            }
+            onClick={() => setShowFoldGuides((v) => !v)}
+          >
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <path
+                d="M2 8h2.5M6.75 8h2.5M11.5 8H14"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
+              <path
+                d="M8 2.2v3M6.2 3.8 8 2l1.8 1.8M8 13.8v-3M6.2 12.2 8 14l1.8-1.8"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span className="adm-livepv__guidebtn-label">Ruler</span>
+            <span className="adm-livepv__switch" aria-hidden="true">
+              <span className="adm-livepv__switch-thumb" />
+            </span>
+          </button>
         </div>
 
         <div className="adm-livepv__actions">
