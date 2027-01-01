@@ -5861,6 +5861,19 @@ fieldset.adm-lock:disabled {
   color: var(--adm-blue);
   font-size: 10.5px;
   font-weight: 700;
+  white-space: nowrap;
+}
+
+.adm-ri__devbadge--global {
+  background: rgba(100, 116, 139, 0.12);
+  color: var(--adm-muted);
+}
+
+.adm-ri__cardhead-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .adm-ri__devhint {

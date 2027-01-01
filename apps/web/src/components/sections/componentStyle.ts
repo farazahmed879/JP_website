@@ -125,7 +125,9 @@ export function resolveComponentStyle(
     classes.push(FONT_WEIGHT_CLASS[override.fontWeight]);
     style.fontWeight = FONT_WEIGHT_VALUE[override.fontWeight];
   }
-  if (override.radius) {
+  if (typeof override.borderRadius === "number" && Number.isFinite(override.borderRadius)) {
+    style.borderRadius = `${Math.min(999, Math.max(0, override.borderRadius))}px`;
+  } else if (override.radius) {
     classes.push(RADIUS_CLASS[override.radius]);
     style.borderRadius = RADIUS_VALUE[override.radius];
   }

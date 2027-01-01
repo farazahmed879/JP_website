@@ -6,10 +6,20 @@ import { BREAKPOINT_LABELS, type ResponsiveBreakpoint } from "../devicePresets";
 import { FigmaColorControl } from "./FigmaColorControl";
 
 type LayoutBucketKey =
-  "layout" | "laptop" | "tabletLandscape" | "tablet" | "mobileLandscape" | "mobile" | "mobileSm";
+  | "layout"
+  | "medium"
+  | "macbook"
+  | "laptop"
+  | "tabletLandscape"
+  | "tablet"
+  | "mobileLandscape"
+  | "mobile"
+  | "mobileSm";
 
 const LAYOUT_KEY: Record<ResponsiveBreakpoint, LayoutBucketKey> = {
   desktop: "layout",
+  medium: "medium",
+  macbook: "macbook",
   laptop: "laptop",
   tabletLandscape: "tabletLandscape",
   tablet: "tablet",

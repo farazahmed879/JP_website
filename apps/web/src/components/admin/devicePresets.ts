@@ -3,15 +3,25 @@
 export type DeviceClass = "desktop" | "tablet" | "mobile";
 
 /**
- * 7 completely isolated, non-overlapping responsive screen buckets:
- * edits saved in any bucket apply ONLY to that exact screen class & orientation
+ * 9 completely isolated, non-overlapping responsive screen buckets:
+ * layout/size/position edits saved in any bucket apply ONLY to that exact screen class & orientation
  * and never cascade into or overwrite other screens.
  */
 export type ResponsiveBreakpoint =
-  "desktop" | "laptop" | "tabletLandscape" | "tablet" | "mobileLandscape" | "mobile" | "mobileSm";
+  | "desktop"
+  | "medium"
+  | "macbook"
+  | "laptop"
+  | "tabletLandscape"
+  | "tablet"
+  | "mobileLandscape"
+  | "mobile"
+  | "mobileSm";
 
 export const BREAKPOINT_ORDER: readonly ResponsiveBreakpoint[] = [
   "desktop",
+  "medium",
+  "macbook",
   "laptop",
   "tabletLandscape",
   "tablet",
@@ -21,7 +31,9 @@ export const BREAKPOINT_ORDER: readonly ResponsiveBreakpoint[] = [
 ];
 
 export const BREAKPOINT_LABELS: Record<ResponsiveBreakpoint, string> = {
-  desktop: "Desktop",
+  desktop: "Large Desktop",
+  medium: "Medium",
+  macbook: "MacBook",
   laptop: "Small Laptop",
   tabletLandscape: "Tablet Landscape",
   tablet: "Tablet Portrait",
@@ -31,7 +43,9 @@ export const BREAKPOINT_LABELS: Record<ResponsiveBreakpoint, string> = {
 };
 
 export const BREAKPOINT_SHORT: Record<ResponsiveBreakpoint, string> = {
-  desktop: "Desktop",
+  desktop: "Large",
+  medium: "Medium",
+  macbook: "MacBook",
   laptop: "Laptop",
   tabletLandscape: "Tab Land.",
   tablet: "Tab Port.",
@@ -45,19 +59,21 @@ export const BREAKPOINT_SHORT: Record<ResponsiveBreakpoint, string> = {
  * Kept 1-to-1 with the disjoint `@media` queries in `responsiveCss.ts`.
  */
 export function breakpointForViewport(width: number, height: number): ResponsiveBreakpoint {
-  if (width >= 1441) return "desktop";
+  if (width >= 1681) return "desktop";
+  if (width >= 1481) return "medium";
+  if (width >= 1441) return "macbook";
   const isLandscape = width > height;
   if (isLandscape) {
     if (width <= 1024 && height <= 500) return "mobileLandscape";
-    if (width >= 1367 && width * 100 >= height * 156) return "desktop";
+    if (width >= 1367 && width * 100 >= height * 156) return "macbook";
     if (width >= 1025 && width <= 1366 && width * 100 >= height * 156) return "laptop";
     if (width >= 744 && height >= 501 && width * 100 <= height * 155) return "tabletLandscape";
-    return width >= 1367 ? "desktop" : width >= 1025 ? "laptop" : "mobileLandscape";
+    return width >= 1367 ? "macbook" : width >= 1025 ? "laptop" : "mobileLandscape";
   }
   if (width <= 380) return "mobileSm";
   if (width <= 743) return "mobile";
   if (width <= 1050) return "tablet";
-  return "desktop";
+  return "macbook";
 }
 
 export function breakpointForWidth(width: number): ResponsiveBreakpoint {

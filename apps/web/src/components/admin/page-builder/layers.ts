@@ -4330,6 +4330,9 @@ export function updateComponentStyle<T extends Record<string, unknown>>(
   if (nextOverride.bgColor) cleaned.bgColor = nextOverride.bgColor;
   if (nextOverride.borderColor) cleaned.borderColor = nextOverride.borderColor;
   if (nextOverride.radius) cleaned.radius = nextOverride.radius;
+  if (typeof nextOverride.borderRadius === "number" && Number.isFinite(nextOverride.borderRadius)) {
+    cleaned.borderRadius = nextOverride.borderRadius;
+  }
   if (nextOverride.align) cleaned.align = nextOverride.align;
   if (nextOverride.imageWidthMode) cleaned.imageWidthMode = nextOverride.imageWidthMode;
   if (nextOverride.imageHeightMode) cleaned.imageHeightMode = nextOverride.imageHeightMode;
@@ -4365,6 +4368,8 @@ export function updateComponentStyle<T extends Record<string, unknown>>(
   }
   for (const key of [
     "layout",
+    "medium",
+    "macbook",
     "laptop",
     "tabletLandscape",
     "tablet",
