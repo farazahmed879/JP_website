@@ -5907,6 +5907,24 @@ fieldset.adm-lock:disabled {
   padding-top: 4px;
 }
 
+.adm-ri__infonote {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: var(--adm-blue-soft);
+  color: var(--adm-text);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.adm-ri__infoicon {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--adm-blue);
+}
+
 .adm-ri__devdots {
   display: flex;
   gap: 4px;

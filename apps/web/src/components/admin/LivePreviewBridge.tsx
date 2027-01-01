@@ -931,6 +931,7 @@ export function LivePreviewBridge() {
       }
 
       if (e.data?.type !== "jp-pv-select") return;
+      lastComputedSig = "";
       const next: SelectedTarget | null =
         e.data.index >= 0 ? { index: e.data.index, objectId: e.data.objectId ?? null } : null;
       selected.current = next;

@@ -709,18 +709,16 @@ function marginBucketDecls(bucket: DeviceMarginBucket | undefined): string[] {
 
 /**
  * Emits mutually exclusive per-screen CSS rules for overall container margins & max content width.
- * - `scope: "site"` styles Header, Footer, and all page `<main>` containers site-wide.
- * - `scope: "page"` overrides `<main>` containers for this specific page only.
+ * Applies cleanly to Header, Footer, and page `<main>` containers so the entire page aligns
+ * edge-to-edge for that specific screen bucket only.
  */
 export function deviceMarginsCss(
   margins: DeviceMargins | undefined,
-  scope: "site" | "page",
+  _scope: "site" | "page",
 ): string {
   if (!margins) return "";
   const selector =
-    scope === "site"
-      ? "header .container,footer .container,main .container,.borAccordianSec .container,.aboutGallerySec .container"
-      : "main .container,main .borAccordianSec .container,main .aboutGallerySec .container";
+    "header .container,footer .container,main .container,.borAccordianSec .container,.aboutGallerySec .container";
 
   const blocks: string[] = [];
   for (const { key, media } of MARGIN_BUCKETS) {
