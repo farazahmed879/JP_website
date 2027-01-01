@@ -11,18 +11,21 @@ import type { ComponentLayout, ComponentStyleOverride, ComponentStylesMap } from
  * Pure module: shared by SSR (`SectionRenderer`) and instant live patching (`LivePreviewBridge`).
  */
 
+// Upper limits end in .98: with display scaling a window can be 1366.4px wide, and would fall
+// between "up to 1366px" and "from 1367px", losing the page's settings.
 export const MEDIA_DESKTOP =
   "(min-width: 1441px), (min-width: 1367px) and (min-aspect-ratio: 156/100)";
 export const MEDIA_LAPTOP =
-  "(min-width: 1025px) and (max-width: 1366px) and (min-aspect-ratio: 156/100)";
+  "(min-width: 1025px) and (max-width: 1366.98px) and (min-aspect-ratio: 156/100)";
 export const MEDIA_TABLET_LANDSCAPE =
-  "(min-width: 744px) and (max-width: 1440px) and (orientation: landscape) and (min-height: 501px) and (max-aspect-ratio: 155/100)";
+  "(min-width: 744px) and (max-width: 1440.98px) and (orientation: landscape) and (min-height: 501px) and (max-aspect-ratio: 15599/10000)";
 export const MEDIA_TABLET =
-  "(min-width: 744px) and (max-width: 1050px) and (orientation: portrait)";
+  "(min-width: 744px) and (max-width: 1050.98px) and (orientation: portrait)";
 export const MEDIA_MOBILE_LANDSCAPE =
-  "(max-width: 1024px) and (orientation: landscape) and (max-height: 500px)";
-export const MEDIA_MOBILE = "(min-width: 381px) and (max-width: 743px) and (orientation: portrait)";
-export const MEDIA_MOBILE_SM = "(max-width: 380px) and (orientation: portrait)";
+  "(max-width: 1024.98px) and (orientation: landscape) and (max-height: 500.98px)";
+export const MEDIA_MOBILE =
+  "(min-width: 381px) and (max-width: 743.98px) and (orientation: portrait)";
+export const MEDIA_MOBILE_SM = "(max-width: 380.98px) and (orientation: portrait)";
 
 type LayoutBucketKey =
   "layout" | "laptop" | "tabletLandscape" | "tablet" | "mobileLandscape" | "mobile" | "mobileSm";

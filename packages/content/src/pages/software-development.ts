@@ -32,7 +32,7 @@ export const softwareDevelopmentPage: Page = {
       categoryIcon: catImg("category-icon.svg", "Software Development icon"),
       categoryName: "Software\nDevelopment",
       eyebrow: "Innovate, Build, and Scale with Custom Technology Solutions",
-      heading: "Digital Innovation & Technology Development Services for Scalable\nBusiness Growth",
+      heading: "Digital Innovation & Technology Development Services For Scalable\nBusiness Growth",
       text: "We develop scalable digital solutions, from AI-powered applications to fintech platforms, ensuring seamless integrations and user-centric designs. Our technology expertise helps businesses stay ahead in a fast-evolving digital landscape.",
       items: [
         {
@@ -220,7 +220,7 @@ export const softwareDevelopmentPage: Page = {
       heading: "Let’s Build Technology That Powers Your Business Growth",
       text: "Whether you need a structured development approach or continuous product evolution, we ensure seamless execution that meets your goals. Let’s turn your ideas into reality.",
       emailPlaceholder: "Business email",
-      buttonLabel: "Schedule a Strategy Call",
+      buttonLabel: "Schedule A Strategy Call",
       image: catImg("strategy-cta.png", "Technology strategy consultation"),
     },
     caseStudiesBlock,

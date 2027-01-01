@@ -302,7 +302,7 @@ const parseJsonString = (v: unknown) => {
   }
 };
 
-/** "Partner with Us for Your Next Big Move" (project enquiry; home block + "Get in Touch" popup). */
+/** "Partner With Us For Your Next Big Move" (project enquiry; home block + "Get in Touch" popup). */
 export const contactLeadSchema = z.object({
   fullName,
   companyName,

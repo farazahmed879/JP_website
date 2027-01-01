@@ -52,7 +52,7 @@ export async function CaseStudies({
               }}
               responsive={[
                 { breakpoint: 1026, settings: { slidesToShow: 2 } },
-                { breakpoint: 800, settings: { slidesToShow: 1, arrows: false, dots: true } },
+                { breakpoint: 560, settings: { slidesToShow: 1, arrows: false, dots: true } },
               ]}
               arrowClasses={["pull-left", "pull-right"]}
               prevArrow={

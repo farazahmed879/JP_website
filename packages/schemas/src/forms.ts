@@ -40,14 +40,14 @@ export const FORM_CATEGORY_META: Record<FormCategory, FormCategoryInfo> = {
     id: "strategy_call",
     label: "Strategy Call Booking",
     shortLabel: "Strategy Call",
-    description: "Schedule a Strategy Call banners on Service pages and Clients & Partners.",
+    description: "Schedule A Strategy Call banners on Service pages and Clients & Partners.",
     inbox: "enquiries",
   },
   partnership: {
     id: "partnership",
     label: "Partnership Application",
     shortLabel: "Partnership",
-    description: "Become a Partner popup forms on Home and Clients & Partners.",
+    description: "Become A Partner popup forms on Home and Clients & Partners.",
     inbox: "enquiries",
   },
   careers: {
@@ -495,7 +495,7 @@ export function getDefaultFormConfig(formId: string): FormConfig {
       formId,
       recipientEmails: [],
       heading: "Partnerships Strengthening Our Offerings",
-      submitLabel: "Become a Partner",
+      submitLabel: "Become A Partner",
       fields: [
         {
           key: "fullName",
@@ -541,7 +541,7 @@ export function getDefaultFormConfig(formId: string): FormConfig {
     heading: isContactPage
       ? "Get in Touch"
       : isMainCta
-        ? "Partner with Us for\nYour Next Big Move"
+        ? "Partner With Us For\nYour Next Big Move"
         : "No Challenge Is Too Complex, No Vision Too Ambitious.",
     ...(isContactPage
       ? {
@@ -591,7 +591,7 @@ export function getDefaultFormConfig(formId: string): FormConfig {
       },
       {
         key: "message",
-        label: "Tell Us About the Project (Optional)",
+        label: "Tell Us About The Project (Optional)",
         type: "textarea",
         placeholder: "Briefly describe your project with us..",
         required: false,

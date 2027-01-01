@@ -6,7 +6,7 @@ import { inspectable } from "./componentStyle";
 import { ImageOverlay } from "./ImageOverlay";
 
 /**
- * "Partner with Us for Your Next Big Move" + contact form (.buildTogetherSec).
+ * "Partner With Us For Your Next Big Move" + contact form (.buildTogetherSec).
  * Structured into 2 columns: Left Info Column (Heading, Body Copy, Insignia) + Right Form Column
  * (2-column Fields Grid + flush-left Submit Button).
  */

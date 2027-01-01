@@ -27,7 +27,7 @@ export const companyPage: Page = {
     {
       id: "story",
       type: "storyValues",
-      eyebrow: "Our Story - The Evolution of Jami Partners",
+      eyebrow: "Our Story - The Evolution Of Jami Partners",
       heading:
         "Jami Partners was founded in 2019 with a mission to transform execution in the technology landscape. What began as a focused effort to deliver software solutions has now evolved into a full-scale execution powerhouse, enabling businesses to scale, integrate, and optimize their operations.",
       text: "Over the years, we've refined our approach, expanded our reach, and built a reputation for delivering complex technology projects with precision. Today, Jami Partners stands as a trusted execution partner for enterprises, startups, and consulting firms worldwide.",
@@ -98,11 +98,11 @@ export const companyPage: Page = {
     {
       id: "why-work",
       type: "whyWork",
-      eyebrow: "Why Work with Jami Partners",
+      eyebrow: "Why Work With Jami Partners",
       heading:
         "We stand on the two pillars which are; Our \n**360-degree engineering** approach in technology development combined with our holistic approach in resource augmentation. The dual effect enable us to offer **unprecedented value** in our projects as execution partners.",
       text: "At Jami Partners we consistently learn and review effective engineering practices and we apply them in our projects with the big picture end goal in sight. Our resource augmentation model seeks effectiveness learning from prevailing models where we apply the best of different models offering a holistic approach .",
-      accordionTitle: "We Partner to Serve",
+      accordionTitle: "We Partner To Serve",
       items: [
         {
           title: "Enterprises",
@@ -147,7 +147,7 @@ export const companyPage: Page = {
         {
           icon: img("/assets/images/bor-tab-icon1.png"),
           title: "Technology Development",
-          summary: "Building Future-Ready Solutions Through Innovation and Engineering.",
+          summary: "Building Future-Ready Solutions Through Innovation And Engineering.",
           points: [
             "Application Development",
             "LSEG Integrations",
@@ -163,7 +163,7 @@ export const companyPage: Page = {
         {
           icon: img("/assets/images/bor-tab-icon2.png"),
           title: "Platform Implementations",
-          summary: "Optimizing Business Operations with Seamless System Integrations.",
+          summary: "Optimizing Business Operations With Seamless System Integrations.",
           points: [
             "Salesforce Implementation",
             "Odoo ERP",
@@ -178,7 +178,7 @@ export const companyPage: Page = {
         {
           icon: img("/assets/images/bor-tab-icon3.png"),
           title: "Resource Augmentation",
-          summary: "Enhancing Teams with Expert Talent and Operational Support.",
+          summary: "Enhancing Teams With Expert Talent And Operational Support.",
           points: [
             "Team Outsourcing",
             "Role-Based Hiring",

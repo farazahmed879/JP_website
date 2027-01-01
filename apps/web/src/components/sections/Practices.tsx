@@ -80,7 +80,7 @@ function PracticeCard({
   );
 }
 
-/** "Some of Our Highlighted Practices" (.blackSec). */
+/** "Some Of Our Highlighted Practices" (.blackSec). */
 export function Practices({
   section,
   preview = false,

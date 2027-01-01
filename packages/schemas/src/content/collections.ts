@@ -11,7 +11,7 @@ export const caseStudySchema = z.object({
   pdfUrl: safeSrc,
 });
 
-/** "Trusted by Our Prestigious Clients" logo strip. */
+/** "Trusted By Our Prestigious Clients" logo strip. */
 export const clientLogoSchema = z.object({
   id: z.string(),
   name: z.string().optional(),

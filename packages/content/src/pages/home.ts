@@ -72,7 +72,7 @@ export const homePage: Page = {
     {
       id: "practices",
       type: "practices",
-      heading: "Some of Our Highlighted Practices",
+      heading: "Some Of Our Highlighted Practices",
       items: [
         {
           image: img("/assets/images/featured-services/highlighted-practices-img1.jpg"),
@@ -119,20 +119,20 @@ export const homePage: Page = {
       id: "partners",
       type: "partnersNetwork",
       eyebrow: "A Global Network",
-      heading: "Partnerships Strengthening Our Offerings",
+      heading: "Partnerships strengthening our offerings",
       text: "Our partners ecosystem boosts our depth in offering products, services and implementation capabilities across different industries and verticals. We work closely with our partners in delivering enhanced value to the clients bringing on board the required experience and expertise.",
-      partnerButtonLabel: "Become a Partner",
+      partnerButtonLabel: "Become A Partner",
       learnMore: { label: "Learn More", href: routes.clients },
       image: img("/assets/images/partners.png"),
     },
     {
       id: "join-team",
       type: "joinTeam",
-      eyebrow: "Join Our Team — Shape the Future with Us",
+      eyebrow: "Join Our Team — Shape The Future With Us",
       heading:
         "We are a growing team of professionals building technology for our clients with passion, focus and collaboration",
       text: "We take pride in our culture driven through a sense of ownership in each and every member of our team. We operate as global citizens working as partners amongst our teams and with our clients.",
-      buttonLabel: "Join the Team",
+      buttonLabel: "Join The Team",
     },
     contactBlock,
   ],

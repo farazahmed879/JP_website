@@ -60,7 +60,7 @@ export const pmsPage: Page = {
       id: "overview",
       type: "purpose",
       anchor: "overview",
-      eyebrow: "Purpose-Built for Pool Management & Governance",
+      eyebrow: "Purpose-Built For Pool Management & Governance",
       heading:
         "An end-to-end system that brings **Structure, Automation, and Regulatory Control** to pooled finance",
       text: "Our PMS replaces disconnected tools and manual oversight with a purpose-built pool management system. By combining automated calculations, controlled asset flows, and real-time visibility, it closes critical governance gaps while supporting Shariah Compliance and Operational Scalability.",
@@ -70,11 +70,11 @@ export const pmsPage: Page = {
         icon(2, "Interactive Dashboard"),
         icon(3, "Weightage Designing"),
         icon(4, "Shariah Standards"),
-        icon(5, "Transfer of Assets"),
+        icon(5, "Transfer Of Assets"),
         icon(6, "Profit & Loss Distribution"),
         // The live page reuses icon 1 here.
-        icon(1, "Grouping of Accounts"),
-        icon(8, "Chart of Accounts"),
+        icon(1, "Grouping Of Accounts"),
+        icon(8, "Chart Of Accounts"),
         icon(9, "Shariah Compliance"),
         icon(10, "Multiple Investments"),
         icon(11, "Financial Adjustments"),
@@ -85,7 +85,7 @@ export const pmsPage: Page = {
       id: "core",
       type: "coreBenefits",
       anchor: "core",
-      eyebrow: "Core Capabilities and Operational Benefits",
+      eyebrow: "Core Capabilities And Operational Benefits",
       heading:
         "The platform brings **Structure, Automation,** and **Governance** to Shariah-Compliant Pool Management across its full lifecycle",
       text: "The following capabilities demonstrate how PMS enables controlled pool operations, automated calculations, and transparent oversight through a single governed system.",
@@ -114,7 +114,7 @@ export const pmsPage: Page = {
           column: "col-sm-3",
           boxClass: "pmsBox-3",
           image: p("pms-img3.png"),
-          title: "Chart of Accounts \nManagement",
+          title: "Chart Of Accounts \nManagement",
           paragraphs: [
             "PMS can streamline your chart of account management, ensure compliance with Shariah principles, and enhance the efficiency of your financial operations.",
           ],
