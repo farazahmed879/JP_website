@@ -52,6 +52,21 @@ const BREAKPOINT_BUCKETS: readonly { key: LayoutBucketKey; media: string }[] = [
   { key: "mobileSm", media: MEDIA_MOBILE_SM },
 ];
 
+/**
+ * The values one screen uses. "Desktop" (`layout`) used to cover every screen from 1367px, so Medium
+ * and MacBook start from it: pages saved before those two existed keep their look there. A value set
+ * for Medium or MacBook itself wins.
+ */
+export function bucketLayout(
+  o: ComponentStyleOverride,
+  key: LayoutBucketKey,
+): ComponentLayout | undefined {
+  const own = o[key];
+  if ((key !== "medium" && key !== "macbook") || !o.layout) return own;
+  const set = Object.entries(own ?? {}).filter(([, v]) => v !== undefined);
+  return { ...o.layout, ...Object.fromEntries(set) };
+}
+
 const SIZE = /^\d{1,4}(?:\.\d{1,2})?(?:px|%|vw|vh|rem)$/;
 const SAFE_COLOR = /^(?:#[0-9a-fA-F]{3,8}|rgba?\([0-9.,\s%/]+\)|transparent)$/;
 const SAFE_FIT = new Set(["cover", "contain", "fill"]);
@@ -169,7 +184,7 @@ export function groupStyleCss(
   // For Text Group, `gap` controls vertical spacing between text elements per isolated screen.
   if (groupKey === "txt") {
     for (const { key, media } of BREAKPOINT_BUCKETS) {
-      const l = o[key];
+      const l = bucketLayout(o, key);
       if (!l || !finite(l.gap)) continue;
       const g = clamp(l.gap, 0, 200);
       const body = `${root} [data-pv-object="eyebrow"],${root} [data-pv-object="heading"],${root} [data-pv-object="subheading"]{margin-bottom:${g}px!important}`;
@@ -514,7 +529,7 @@ export function layoutCss(
     );
   }
   for (const { key, media } of BREAKPOINT_BUCKETS) {
-    const block = breakpointBlock(selector, o[key], preview, media);
+    const block = breakpointBlock(selector, bucketLayout(o, key), preview, media);
     if (block) parts.push(block);
   }
   return parts.join("");
@@ -552,7 +567,7 @@ export function sectionStyleCss(
   if (css) parts.push(css);
 
   for (const { key, media } of BREAKPOINT_BUCKETS) {
-    const l = override[key];
+    const l = bucketLayout(override, key);
     if (!l) continue;
     const inner: string[] = [];
     if (finite(l.gap)) {
