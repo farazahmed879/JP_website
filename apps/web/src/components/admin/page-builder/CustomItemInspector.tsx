@@ -23,6 +23,7 @@ import { Button } from "../ui";
 import { makeComponentId } from "./componentCatalog";
 import { FigmaColorControl } from "./FigmaColorControl";
 import { ImageFrameControl } from "./ImageFrameControl";
+import { NumericInput } from "./NumericInput";
 import { LucideIconColors } from "./LucideIconColors";
 
 const POPUP_FORMS = [
@@ -322,17 +323,13 @@ export function CustomItemInspector({
                 </div>
                 {item.widthMode === "fixed" && (
                   <div className="adm-ri__numbox">
-                    <input
-                      type="number"
+                    <NumericInput
                       min={24}
                       max={2400}
                       value={item.widthPx ?? 640}
-                      onChange={(e) =>
-                        onChange(
-                          { ...item, widthPx: Math.max(24, Number(e.target.value) || 24) },
-                          true,
-                        )
-                      }
+                      fallback={640}
+                      allowEmpty={false}
+                      onChange={(n) => n !== undefined && onChange({ ...item, widthPx: n }, true)}
                     />
                     <em>px</em>
                   </div>
@@ -369,17 +366,13 @@ export function CustomItemInspector({
                 </div>
                 {item.heightMode === "fixed" && (
                   <div className="adm-ri__numbox">
-                    <input
-                      type="number"
+                    <NumericInput
                       min={24}
                       max={2000}
                       value={item.heightPx ?? 360}
-                      onChange={(e) =>
-                        onChange(
-                          { ...item, heightPx: Math.max(24, Number(e.target.value) || 24) },
-                          true,
-                        )
-                      }
+                      fallback={360}
+                      allowEmpty={false}
+                      onChange={(n) => n !== undefined && onChange({ ...item, heightPx: n }, true)}
                     />
                     <em>px</em>
                   </div>
@@ -423,17 +416,13 @@ export function CustomItemInspector({
                 <div className="adm-ri__num">
                   <span>Radius</span>
                   <div className="adm-ri__numbox">
-                    <input
-                      type="number"
+                    <NumericInput
                       min={0}
                       max={999}
                       value={item.radiusPx ?? 0}
-                      onChange={(e) =>
-                        onChange(
-                          { ...item, radiusPx: Math.max(0, Number(e.target.value) || 0) },
-                          true,
-                        )
-                      }
+                      fallback={0}
+                      allowEmpty={false}
+                      onChange={(n) => n !== undefined && onChange({ ...item, radiusPx: n }, true)}
                     />
                     <em>px</em>
                   </div>
@@ -441,20 +430,13 @@ export function CustomItemInspector({
                 <div className="adm-ri__num">
                   <span>Opacity</span>
                   <div className="adm-ri__numbox">
-                    <input
-                      type="number"
+                    <NumericInput
                       min={0}
                       max={100}
                       value={item.opacity ?? 100}
-                      onChange={(e) =>
-                        onChange(
-                          {
-                            ...item,
-                            opacity: Math.min(100, Math.max(0, Number(e.target.value) || 0)),
-                          },
-                          true,
-                        )
-                      }
+                      fallback={100}
+                      allowEmpty={false}
+                      onChange={(n) => n !== undefined && onChange({ ...item, opacity: n }, true)}
                     />
                     <em>%</em>
                   </div>
@@ -484,20 +466,13 @@ export function CustomItemInspector({
               <div className="adm-ri__num">
                 <span>Stroke Width</span>
                 <div className="adm-ri__numbox">
-                  <input
-                    type="number"
+                  <NumericInput
                     min={0}
                     max={12}
                     value={item.borderWidth ?? 0}
-                    onChange={(e) =>
-                      onChange(
-                        {
-                          ...item,
-                          borderWidth: Math.min(12, Math.max(0, Number(e.target.value) || 0)),
-                        },
-                        true,
-                      )
-                    }
+                    fallback={0}
+                    allowEmpty={false}
+                    onChange={(n) => n !== undefined && onChange({ ...item, borderWidth: n }, true)}
                   />
                   <em>px</em>
                 </div>
@@ -1151,20 +1126,13 @@ export function CustomItemInspector({
               <div className="adm-ri__num">
                 <span>Corner Radius</span>
                 <div className="adm-ri__numbox">
-                  <input
-                    type="number"
+                  <NumericInput
                     min={0}
                     max={64}
                     value={item.radiusPx ?? 16}
-                    onChange={(e) =>
-                      onChange(
-                        {
-                          ...item,
-                          radiusPx: Math.min(64, Math.max(0, Number(e.target.value) || 0)),
-                        },
-                        true,
-                      )
-                    }
+                    fallback={16}
+                    allowEmpty={false}
+                    onChange={(n) => n !== undefined && onChange({ ...item, radiusPx: n }, true)}
                   />
                   <em>px</em>
                 </div>
@@ -1377,20 +1345,13 @@ export function CustomItemInspector({
             <div className="adm-ri__num">
               <span>Thickness</span>
               <div className="adm-ri__numbox">
-                <input
-                  type="number"
+                <NumericInput
                   min={1}
                   max={12}
                   value={item.thickness ?? 1}
-                  onChange={(e) =>
-                    onChange(
-                      {
-                        ...item,
-                        thickness: Math.min(12, Math.max(1, Number(e.target.value) || 1)),
-                      },
-                      true,
-                    )
-                  }
+                  fallback={1}
+                  allowEmpty={false}
+                  onChange={(n) => n !== undefined && onChange({ ...item, thickness: n }, true)}
                 />
                 <em>px</em>
               </div>
@@ -1433,20 +1394,13 @@ export function CustomItemInspector({
             <div className="adm-ri__num">
               <span>Height</span>
               <div className="adm-ri__numbox">
-                <input
-                  type="number"
+                <NumericInput
                   min={8}
                   max={320}
                   value={item.heightPx}
-                  onChange={(e) =>
-                    onChange(
-                      {
-                        ...item,
-                        heightPx: Math.min(320, Math.max(8, Number(e.target.value) || 8)),
-                      },
-                      true,
-                    )
-                  }
+                  fallback={32}
+                  allowEmpty={false}
+                  onChange={(n) => n !== undefined && onChange({ ...item, heightPx: n }, true)}
                 />
                 <em>px</em>
               </div>

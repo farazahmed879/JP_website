@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { isLucideSrc } from "@/components/ui/LucideIcon";
 import { cx } from "@/lib/cx";
+import { NumericInput } from "./NumericInput";
 
 export type ImageFrameValue = {
   imageScale?: number;
@@ -193,16 +194,15 @@ export function ImageFrameControl({
             onChange={(e) => patch({ imageScale: clamp(Number(e.target.value), 50, 250) }, true)}
           />
           <div className="adm-ri__numbox adm-ri__numbox--sm">
-            <input
-              type="number"
+            <NumericInput
               min={50}
               max={250}
               disabled={disabled}
               value={scale}
+              fallback={100}
+              allowEmpty={false}
               aria-label="Image scale numeric value"
-              onChange={(e) =>
-                patch({ imageScale: clamp(Number(e.target.value) || 100, 50, 250) }, true)
-              }
+              onChange={(n) => n !== undefined && patch({ imageScale: n }, true)}
             />
             <em>%</em>
           </div>

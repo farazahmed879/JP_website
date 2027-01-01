@@ -37,6 +37,7 @@ import { SCHEMA_TYPES } from "./EditorModals";
 import { extractPageColors, FigmaColorControl } from "./FigmaColorControl";
 import { ImageFrameControl } from "./ImageFrameControl";
 import { ImageOverlayPanel } from "./ImageOverlayPanel";
+import { NumericInput } from "./NumericInput";
 import { ServiceIconPicker } from "./ServiceIconPicker";
 import {
   extractSectionStructure,
@@ -695,7 +696,6 @@ function layoutHasValues(l: ComponentLayout | undefined): boolean {
 }
 
 const SIZE_RE = /^(\d{1,4}(?:\.\d{1,2})?)(px|%|vw|vh|rem)$/;
-const clampNum = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
 function NumberRow({
   label,
@@ -728,30 +728,13 @@ function NumberRow({
     >
       <span>{label}</span>
       <span className="adm-ri__numbox">
-        <input
-          type="number"
-          inputMode="numeric"
-          value={value ?? ""}
+        <NumericInput
+          value={value}
+          computed={computed}
           placeholder={computed !== undefined ? String(computed) : "auto"}
           min={min}
           max={max}
-          onKeyDown={(e) => {
-            if (value === undefined && computed !== undefined) {
-              if (e.key === "ArrowUp") {
-                e.preventDefault();
-                onChange(clampNum(computed + 1, min, max));
-              } else if (e.key === "ArrowDown") {
-                e.preventDefault();
-                onChange(clampNum(computed - 1, min, max));
-              }
-            }
-          }}
-          onChange={(e) => {
-            const raw = e.target.value;
-            if (raw === "") return onChange(undefined);
-            const n = Number(raw);
-            if (Number.isFinite(n)) onChange(clampNum(n, min, max));
-          }}
+          onChange={onChange}
         />
         <em>{unit}</em>
       </span>
@@ -888,31 +871,16 @@ function SizeRow({
     >
       <span>{label}</span>
       <span className="adm-ri__numbox">
-        <input
-          type="number"
-          inputMode="decimal"
-          value={amount}
+        <NumericInput
+          value={amount ? Number(amount) : undefined}
+          computed={unit === "px" ? computedPx : undefined}
           placeholder={computedPx !== undefined ? `${computedPx}px` : "auto"}
           min={0}
           max={9999}
           step={unit === "px" ? 1 : 0.5}
-          onKeyDown={(e) => {
-            if (!amount && computedPx !== undefined && unit === "px") {
-              if (e.key === "ArrowUp") {
-                e.preventDefault();
-                onChange(`${clampNum(computedPx + 1, 0, 9999)}px`);
-              } else if (e.key === "ArrowDown") {
-                e.preventDefault();
-                onChange(`${clampNum(computedPx - 1, 0, 9999)}px`);
-              }
-            }
-          }}
-          onChange={(e) => {
-            const raw = e.target.value;
-            if (raw === "") return onChange(undefined);
-            const n = Number(raw);
-            if (Number.isFinite(n) && n >= 0) onChange(`${clampNum(n, 0, 9999)}${unit}`);
-          }}
+          shiftStep={10}
+          allowDecimal={unit !== "px"}
+          onChange={(n) => onChange(n === undefined ? undefined : `${n}${unit}`)}
         />
         <Select
           aria-label={`${label} unit`}
@@ -3784,18 +3752,14 @@ export function RightInspector({
                               </div>
                               {st.imageHeightMode === "fixed" && (
                                 <div className="adm-ri__numbox">
-                                  <input
-                                    type="number"
+                                  <NumericInput
                                     min={24}
                                     max={2000}
                                     value={st.imageHeight ?? 260}
-                                    onChange={(e) =>
-                                      patchImg(
-                                        {
-                                          imageHeight: Math.max(24, Number(e.target.value) || 24),
-                                        },
-                                        true,
-                                      )
+                                    fallback={260}
+                                    allowEmpty={false}
+                                    onChange={(n) =>
+                                      n !== undefined && patchImg({ imageHeight: n }, true)
                                     }
                                   />
                                   <em>px</em>
@@ -3852,18 +3816,16 @@ export function RightInspector({
                             <div className="adm-ri__num">
                               <span>Opacity</span>
                               <div className="adm-ri__numbox">
-                                <input
-                                  type="number"
+                                <NumericInput
                                   min={0}
                                   max={100}
                                   value={st.opacity ?? 100}
-                                  onChange={(e) => {
-                                    const val = Math.min(
-                                      100,
-                                      Math.max(0, Number(e.target.value) || 0),
-                                    );
-                                    patchImg({ opacity: val === 100 ? undefined : val }, true);
-                                  }}
+                                  fallback={100}
+                                  allowEmpty={false}
+                                  onChange={(val) =>
+                                    val !== undefined &&
+                                    patchImg({ opacity: val === 100 ? undefined : val }, true)
+                                  }
                                 />
                                 <em>%</em>
                               </div>

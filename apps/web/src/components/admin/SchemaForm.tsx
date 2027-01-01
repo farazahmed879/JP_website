@@ -12,6 +12,7 @@ import {
   type PickedImage,
 } from "./MediaPicker";
 import { LucideIconColors } from "./page-builder/LucideIconColors";
+import { NumericInput } from "./page-builder/NumericInput";
 import { Button, confirmDialog } from "./ui";
 
 /**
@@ -804,24 +805,20 @@ function NumberField({ schema, value, onChange, path, name, label, optional }: F
   return (
     <div className={cx("adm-field", errors[path] && "adm-field--error")}>
       <label htmlFor={id}>{label ?? humanize(name)}</label>
-      <input
+      <NumericInput
         id={id}
-        type="number"
         className="adm-input adm-input--short"
-        value={typeof value === "number" ? value : ""}
+        value={typeof value === "number" ? value : undefined}
+        computed={fallback}
         placeholder={fallback !== undefined ? String(fallback) : undefined}
         min={schema.minimum}
         max={schema.maximum}
-        step="any"
+        allowDecimal={typeOf(schema) !== "integer"}
+        allowEmpty={optional || fallback !== undefined}
+        fallback={fallback ?? 0}
         aria-describedby={hint && !errors[path] ? `${id}-hint` : undefined}
-        onChange={(e) =>
-          onChange(
-            e.target.value === ""
-              ? optional || fallback !== undefined
-                ? undefined
-                : 0
-              : Number(e.target.value),
-          )
+        onChange={(next) =>
+          onChange(next === undefined ? (optional || fallback !== undefined ? undefined : 0) : next)
         }
       />
       {errors[path] ? (
