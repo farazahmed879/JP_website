@@ -886,8 +886,10 @@ function Box({
 }) {
   const card = inspectable(componentStyles, objectId, label, preview, { className: box.boxClass });
   if (card.omit) return null;
-  const boxTitle = inspectable(componentStyles, `${objectId}-title`, `${label} Title`, preview);
-  const boxText = inspectable(componentStyles, `${objectId}-text`, `${label} Copy`, preview);
+  const boxTitle = inspectable(componentStyles, `${objectId}-title`, `${label} Heading`, preview);
+  const boxText = inspectable(componentStyles, `${objectId}-text`, `${label} Body`, preview);
+  const hasTitle = Boolean(box.title?.trim());
+  const hasBody = box.paragraphs.some((p) => p.trim().length > 0);
   return (
     <div className={box.column}>
       <div {...card.props}>
@@ -907,14 +909,14 @@ function Box({
             preview={preview}
           />
         </div>
-        {box.title && (
+        {(hasTitle || hasBody) && (
           <div className="boxInfo">
-            {!boxTitle.omit && (
+            {hasTitle && !boxTitle.omit && (
               <h4 {...boxTitle.props}>
-                <Lines text={box.title} />
+                <Lines text={box.title!} />
               </h4>
             )}
-            {!boxText.omit && (
+            {hasBody && !boxText.omit && (
               <div {...boxText.props}>
                 {box.paragraphs.map((p, i) => (
                   <p key={i}>
