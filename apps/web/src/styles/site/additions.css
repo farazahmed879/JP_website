@@ -292,6 +292,8 @@
 
 .featuredServImg,
 .boxImg,
+.pmsBoxMain [class^="pmsBox-"],
+.coreBenefitSec .pmsHalfBoxArea,
 .jp-cb-card-media {
   overflow: hidden;
 }

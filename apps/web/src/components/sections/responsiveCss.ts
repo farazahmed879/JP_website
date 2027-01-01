@@ -387,6 +387,14 @@ function frameRules(selector: string, l: ComponentLayout | undefined): string {
     );
   }
 
+  if (finite(l.borderRadius)) {
+    // Let cards with child .boxImg / .boxImg img clip cleanly to the card's custom corner radius
+    // (including 0px square corners overriding legacy 10px top-corner radii).
+    out.push(
+      `${scoped(selector, " > .boxImg")},${scoped(selector, " > .boxImg img")}{border-radius:0!important}`,
+    );
+  }
+
   return out.join("");
 }
 

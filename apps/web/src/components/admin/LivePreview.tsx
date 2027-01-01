@@ -328,9 +328,10 @@ export function LivePreview({
   // ResizeObserver's contentRect already excludes `.adm-livepv__stage`'s 12px padding on all sides.
   const availableWidth = Math.max(240, Math.floor(box.width));
   const availableHeight = Math.max(320, Math.floor(box.height));
-  // Keep true device width × height aspect ratio on Tablet, Mobile (portrait & landscape), and
-  // Small Laptop so orientation/height/aspect-ratio CSS media queries match 1:1 with real screens.
-  const useDeviceHeight = device !== "desktop" || activePreset.id === "small-laptop";
+  // Keep true device width × height aspect ratio on Tablet, Mobile (portrait & landscape),
+  // Small Laptop (1280×720), and MacBook (1440×900) so aspect-ratio media queries match 1:1
+  // (without this, stretching a 1440px iframe taller than 923px drops below 1.56 and misses MEDIA_DESKTOP).
+  const useDeviceHeight = device !== "desktop" || width <= 1440;
   const autoScale =
     box.width > 0
       ? Math.min(
