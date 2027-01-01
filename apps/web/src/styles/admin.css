@@ -5999,6 +5999,83 @@ fieldset.adm-lock:disabled {
   color: var(--adm-blue);
 }
 
+/* Nested sub-sub-layers (e.g. Text Group -> Heading & Body) */
+.adm-lp__subsublist {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-left: 14px;
+  padding-left: 8px;
+  border-left: 1.5px solid var(--adm-line);
+}
+
+/* Shift+Click multi-selected layer cards & inspector chips */
+.adm-lp__compcard.is-multi {
+  background: var(--adm-blue-soft);
+  border-color: rgb(37 99 235 / 0.45);
+}
+
+.adm-ri__chip--multi {
+  gap: 5px;
+}
+
+.adm-ri__chip-x {
+  margin-left: 2px;
+  font-weight: 700;
+  opacity: 0.6;
+}
+
+.adm-ri__chip--multi:hover .adm-ri__chip-x {
+  opacity: 1;
+  color: var(--adm-danger);
+}
+
+/* Tablet & Mobile vertical height dimension ruler next to the artboard */
+.adm-livepv__artwrap {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.adm-livepv__hruler {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: 24px;
+  flex-shrink: 0;
+  color: #d97706;
+  user-select: none;
+  pointer-events: none;
+}
+
+.adm-livepv__hruler-cap {
+  width: 12px;
+  height: 2px;
+  background: #f59e0b;
+  border-radius: 1px;
+  flex-shrink: 0;
+}
+
+.adm-livepv__hruler-line {
+  width: 1.5px;
+  flex: 1;
+  border-left: 1.5px dashed #f59e0b;
+}
+
+.adm-livepv__hruler-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  padding: 6px 2px;
+  font: 700 10px/1 var(--adm-mono);
+  letter-spacing: 0.04em;
+  color: #b45309;
+  background: rgba(254, 243, 199, 0.92);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
 .adm-ri__devdots {
   display: flex;
   gap: 4px;

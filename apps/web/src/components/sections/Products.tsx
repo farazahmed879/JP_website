@@ -886,6 +886,15 @@ function Box({
 }) {
   const card = inspectable(componentStyles, objectId, label, preview, { className: box.boxClass });
   if (card.omit) return null;
+  const boxContent = inspectable(
+    componentStyles,
+    `${objectId}-content`,
+    `${label} Text Group`,
+    preview,
+    {
+      className: "boxInfo",
+    },
+  );
   const boxTitle = inspectable(componentStyles, `${objectId}-title`, `${label} Heading`, preview);
   const boxText = inspectable(componentStyles, `${objectId}-text`, `${label} Body`, preview);
   const hasTitle = Boolean(box.title?.trim());
@@ -909,8 +918,8 @@ function Box({
             preview={preview}
           />
         </div>
-        {(hasTitle || hasBody) && (
-          <div className="boxInfo">
+        {(hasTitle || hasBody) && !boxContent.omit && (
+          <div {...boxContent.props}>
             {hasTitle && !boxTitle.omit && (
               <h4 {...boxTitle.props}>
                 <Lines text={box.title!} />

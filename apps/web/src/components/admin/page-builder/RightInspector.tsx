@@ -1665,17 +1665,22 @@ export function RightInspector({
   section,
   sectionSchema,
   selectedObjectId,
+  extraSelectedObjectIds = [],
   collection,
   locked,
   device,
   computedMetrics,
   onSelectObject,
+  onToggleMultiObject,
+  onClearMultiSelection,
   onClearObject,
   onOpenSeoModal,
   onChangePageContent,
   onChangeSection,
   onUpdateComponentStyle,
   onResetComponentStyle,
+  onUpdateMultiComponentStyle,
+  onResetMultiComponentStyle,
 }: {
   slug: string;
   pageVersion: number;
@@ -1685,6 +1690,7 @@ export function RightInspector({
   section: SectionRecord | undefined;
   sectionSchema: JsonSchema | undefined;
   selectedObjectId: string | null;
+  extraSelectedObjectIds?: readonly string[];
   collection?: SectionCollection;
   locked: boolean;
   /** Responsive breakpoint currently edited (synced with canvas viewport preset). */
@@ -1692,6 +1698,8 @@ export function RightInspector({
   /** Live computed CSS metrics of the currently selected element/group/section at the active viewport. */
   computedMetrics?: ComputedMetrics | null;
   onSelectObject: (objectId: string) => void;
+  onToggleMultiObject?: (objectId: string) => void;
+  onClearMultiSelection?: () => void;
   onClearObject: () => void;
   onOpenSeoModal: () => void;
   onChangePageContent: (next: Record<string, unknown>, coalesce?: boolean) => void;
@@ -1702,6 +1710,12 @@ export function RightInspector({
     coalesce?: boolean,
   ) => void;
   onResetComponentStyle: (objectId: string) => void;
+  onUpdateMultiComponentStyle?: (
+    objectIds: readonly string[],
+    nextPrimaryStyle: ComponentStyleOverride,
+    coalesce?: boolean,
+  ) => void;
+  onResetMultiComponentStyle?: (objectIds: readonly string[]) => void;
 }) {
   const [activeTab, setActiveTab] = useState<InspectorTab>("all");
   const [pageTab, setPageTab] = useState<InspectorTab>("all");
@@ -1793,6 +1807,19 @@ export function RightInspector({
   const sectionLabel = section ? sectionDisplayName(section.type) : "Page Settings";
   const isPageRoot = sectionIndex === null || !section;
   const isComponentFocused = !isPageRoot && focusedLayer !== null;
+  const multiSelectedIds = useMemo(() => {
+    if (!selectedObjectId || extraSelectedObjectIds.length === 0) return [];
+    const seen = new Set<string>([selectedObjectId]);
+    const list = [selectedObjectId];
+    for (const id of extraSelectedObjectIds) {
+      if (id && !seen.has(id)) {
+        seen.add(id);
+        list.push(id);
+      }
+    }
+    return list;
+  }, [selectedObjectId, extraSelectedObjectIds]);
+  const isMultiFocused = isComponentFocused && multiSelectedIds.length > 1;
 
   const hasGradientStyle =
     section?.type === "serviceCategoryGradient" || section?.type === "serviceCapabilities";
@@ -2809,26 +2836,56 @@ export function RightInspector({
         <div className="adm-ri__head-row2">
           <h2
             className="adm-ri__title"
-            title={isComponentFocused ? focusedLayer.label : sectionLabel}
+            title={
+              isMultiFocused
+                ? `${multiSelectedIds.length} components selected`
+                : isComponentFocused
+                  ? focusedLayer.label
+                  : sectionLabel
+            }
           >
-            {isPageRoot ? "Page Settings" : isComponentFocused ? focusedLayer.label : sectionLabel}
+            {isPageRoot
+              ? "Page Settings"
+              : isMultiFocused
+                ? `${multiSelectedIds.length} Components Selected`
+                : isComponentFocused
+                  ? focusedLayer.label
+                  : sectionLabel}
           </h2>
-          {isComponentFocused && (
-            <span
-              className={cx(
-                "adm-lp__tag",
-                isGroupFocused
-                  ? "adm-lp__tag--pill"
-                  : `adm-lp__tag--${focusedLayer.tag.toLowerCase()}`,
-              )}
-            >
-              {isGroupFocused ? "GROUP" : focusedLayer.tag}
-            </span>
+          {isMultiFocused ? (
+            <span className="adm-lp__tag adm-lp__tag--pill">MULTI</span>
+          ) : (
+            isComponentFocused && (
+              <span
+                className={cx(
+                  "adm-lp__tag",
+                  isGroupFocused
+                    ? "adm-lp__tag--pill"
+                    : `adm-lp__tag--${focusedLayer.tag.toLowerCase()}`,
+                )}
+              >
+                {isGroupFocused ? "GROUP" : focusedLayer.tag}
+              </span>
+            )
           )}
         </div>
 
         {/* Focused Component Breadcrumb OR Page/Section Segmented Tabs */}
-        {isComponentFocused ? (
+        {isMultiFocused ? (
+          <div className="adm-ri__crumb">
+            <span className="adm-ri__crumb-text">
+              Shift+Click to add/remove · Edits apply to all {multiSelectedIds.length}
+            </span>
+            <button
+              type="button"
+              className="adm-ri__crumb-btn"
+              onClick={onClearMultiSelection ?? onClearObject}
+              title="Exit multi-selection"
+            >
+              Done
+            </button>
+          </div>
+        ) : isComponentFocused ? (
           <div className="adm-ri__crumb">
             <span className="adm-ri__crumb-text" title={`${sectionLabel} › ${focusedLayer.label}`}>
               {sectionLabel} › <strong>{focusedLayer.label}</strong>
@@ -3374,7 +3431,62 @@ export function RightInspector({
             )}
           </div>
         ) : section && sectionSchema ? (
-          isComponentFocused && focusedLayer ? (
+          isMultiFocused && focusedLayer ? (
+            <div className="adm-ri__stack">
+              <section className="adm-ri__card" aria-label="Selected components">
+                <div className="adm-ri__cardhead">
+                  <span className="adm-ri__cardtitle">Selected Components</span>
+                  <span className="adm-lp__pill">{multiSelectedIds.length}</span>
+                </div>
+                <div className="adm-ri__chips">
+                  {multiSelectedIds.map((id) => {
+                    const node = structure.allNodes.find((n) => n.objectId === id);
+                    const lbl = node?.label ?? humanize(id.replace(/[-_]+/g, " "));
+                    const tag = node?.tag ?? "CARD";
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        className="adm-ri__chip adm-ri__chip--multi"
+                        onClick={() => onToggleMultiObject?.(id)}
+                        title={`Remove ${lbl} from selection`}
+                      >
+                        <span className={cx("adm-lp__tag", `adm-lp__tag--${tag.toLowerCase()}`)}>
+                          {tag}
+                        </span>
+                        <span>{lbl}</span>
+                        <span className="adm-ri__chip-x" aria-hidden="true">
+                          ×
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <SizePositionPanel
+                device={device}
+                value={getComponentStyle(section, focusedLayer.objectId)}
+                computed={computedMetrics}
+                showFrameLayout
+                onChange={(nextStyle, coalesce) =>
+                  onUpdateMultiComponentStyle?.(multiSelectedIds, nextStyle, coalesce)
+                }
+              />
+
+              <ComponentStylePanel
+                tag={focusedLayer.tag}
+                value={getComponentStyle(section, focusedLayer.objectId)}
+                computed={computedMetrics}
+                pageColors={pageColors}
+                disabled={locked}
+                onChange={(nextStyle, coalesce) =>
+                  onUpdateMultiComponentStyle?.(multiSelectedIds, nextStyle, coalesce)
+                }
+                onReset={() => onResetMultiComponentStyle?.(multiSelectedIds)}
+              />
+            </div>
+          ) : isComponentFocused && focusedLayer ? (
             <div className="adm-ri__stack">
               {/* Sub-component drill-down pills when inspecting a composite Slide or Card */}
               {focusedLayer.children && focusedLayer.children.length > 0 && (

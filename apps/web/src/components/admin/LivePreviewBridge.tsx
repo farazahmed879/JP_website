@@ -68,18 +68,30 @@ export type ComputedMetrics = {
 };
 
 export type PreviewMessage =
-  | { type: "jp-pv-select"; index: number; objectId?: string | null; scroll: boolean }
-  | { type: "jp-pv-pick"; index: number; objectId?: string }
+  | {
+      type: "jp-pv-select";
+      index: number;
+      objectId?: string | null;
+      extraObjectIds?: string[];
+      scroll: boolean;
+    }
+  | { type: "jp-pv-pick"; index: number; objectId?: string; shiftKey?: boolean }
   | {
       type: "jp-pv-patch-style";
       index: number;
       objectId: string;
       style: ComponentStyleOverride;
+      patches?: Array<{ objectId: string; style: ComponentStyleOverride }>;
     }
   | {
       type: "jp-pv-patch-margins";
       siteMargins?: DeviceMargins;
       pageMargins?: DeviceMargins;
+    }
+  | {
+      type: "jp-pv-fold-guide";
+      height: number;
+      label: string;
     }
   | {
       type: "jp-pv-computed";
@@ -830,6 +842,97 @@ export function LivePreviewBridge() {
     liveStyle.setAttribute("data-jp-live-rules", "");
     document.head.appendChild(liveStyle);
     const liveRules = new Map<string, string>();
+    const extraSelectedIds = new Set<string>();
+    const multiWrap = document.createElement("div");
+    multiWrap.setAttribute("data-jp-multi-overlays", "");
+    multiWrap.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:2147483645;";
+    document.body.appendChild(multiWrap);
+
+    let foldGuideHeight = 0;
+    let foldGuideLabel = "";
+    let lastFoldSig = "";
+    const foldWrap = document.createElement("div");
+    foldWrap.setAttribute("data-jp-fold-guides", "");
+    foldWrap.style.cssText =
+      "position:absolute;top:0;left:0;right:0;pointer-events:none;z-index:2147483643;overflow:visible;";
+    document.body.appendChild(foldWrap);
+
+    const syncFoldGuides = () => {
+      if (foldGuideHeight <= 0) {
+        if (lastFoldSig !== "") {
+          lastFoldSig = "";
+          foldWrap.textContent = "";
+        }
+        return;
+      }
+      const docHeight = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+      const count = Math.min(12, Math.floor((docHeight - 40) / foldGuideHeight));
+      const sig = `${foldGuideHeight}|${foldGuideLabel}|${count}`;
+      if (sig === lastFoldSig) return;
+      lastFoldSig = sig;
+      foldWrap.textContent = "";
+      for (let n = 1; n <= count; n++) {
+        const y = n * foldGuideHeight;
+        const line = document.createElement("div");
+        line.style.cssText = [
+          "position:absolute",
+          "left:0",
+          "right:0",
+          `top:${y}px`,
+          "height:0",
+          "border-top:2px dashed #f59e0b",
+          "box-shadow:0 1px 0 rgba(255,255,255,0.85)",
+          "pointer-events:none",
+        ].join(";");
+        const pill = document.createElement("span");
+        pill.textContent =
+          n === 1
+            ? `Fold · ${y}px${foldGuideLabel ? ` (${foldGuideLabel})` : ""}`
+            : `${n}× Screen · ${y}px`;
+        pill.style.cssText = [
+          "position:absolute",
+          "right:8px",
+          "top:-22px",
+          "padding:2px 8px",
+          "border-radius:4px",
+          "background:#d97706",
+          "color:#ffffff",
+          "white-space:nowrap",
+          "box-shadow:0 1px 4px rgba(15,23,42,0.28)",
+          "font:600 11px/1.35 ui-sans-serif,system-ui,-apple-system,sans-serif",
+        ].join(";");
+        line.appendChild(pill);
+        foldWrap.appendChild(line);
+      }
+    };
+
+    const renderExtraBoxes = (marker: Element | null) => {
+      multiWrap.textContent = "";
+      if (!marker || extraSelectedIds.size === 0) return;
+      for (const objId of extraSelectedIds) {
+        const r = isGroupObjectId(objId)
+          ? groupBox(marker, objId)
+          : (() => {
+              const el = findObjectInSection(marker, objId);
+              return el ? objectBox(el) : null;
+            })();
+        if (!r || (r.width === 0 && r.height === 0)) continue;
+        const box = document.createElement("div");
+        box.style.cssText = [
+          "position:fixed",
+          `left:${r.left}px`,
+          `top:${r.top}px`,
+          `width:${r.width}px`,
+          `height:${r.height}px`,
+          "border-radius:4px",
+          "box-shadow:0 0 0 2px #2563eb",
+          "background:rgba(37,99,235,0.08)",
+          "pointer-events:none",
+          "box-sizing:border-box",
+        ].join(";");
+        multiWrap.appendChild(box);
+      }
+    };
     const patchLayout = (
       targets: HTMLElement[],
       index: number,
@@ -846,10 +949,13 @@ export function LivePreviewBridge() {
 
     const redraw = () => {
       rafId = 0;
+      syncFoldGuides();
       const sel = selected.current;
       let pickRect: RectBox | null = null;
+      let activeMarker: Element | null = null;
       if (sel && sel.index >= 0) {
         const marker = markerFor(sel.index);
+        activeMarker = marker;
         if (marker) {
           if (sel.objectId) {
             if (isGroupObjectId(sel.objectId)) {
@@ -861,12 +967,19 @@ export function LivePreviewBridge() {
           } else {
             pickRect = sectionBox(marker);
           }
+          if (pickRect && extraSelectedIds.size > 0) {
+            pickRect = {
+              ...pickRect,
+              label: `${pickRect.label} (+${extraSelectedIds.size} selected)`,
+            };
+          }
           reportComputed(sel, marker);
         }
       } else {
         reportComputed(null, null);
       }
       pick.show(pickRect);
+      renderExtraBoxes(activeMarker);
 
       const sameAsSelected =
         hovered !== null &&
@@ -888,6 +1001,13 @@ export function LivePreviewBridge() {
 
     const onMessage = (e: MessageEvent<PreviewMessage>) => {
       if (e.origin !== window.location.origin || e.source !== window.parent) return;
+
+      if (e.data?.type === "jp-pv-fold-guide") {
+        foldGuideHeight = Math.max(0, Math.round(e.data.height || 0));
+        foldGuideLabel = e.data.label || "";
+        syncFoldGuides();
+        return;
+      }
 
       if (e.data?.type === "jp-pv-patch-margins") {
         if (e.data.siteMargins !== undefined) {
@@ -919,37 +1039,39 @@ export function LivePreviewBridge() {
       if (e.data?.type === "jp-pv-patch-style") {
         const marker = markerFor(e.data.index);
         if (!marker) return;
-        if (e.data.objectId === "__section__") {
-          const wrap = marker.nextElementSibling;
-          const secKey = wrap?.getAttribute("data-jp-sec");
-          if (wrap instanceof HTMLElement && secKey) {
-            const key = `${e.data.index}____section__`;
-            const combined = sectionStyleCss(secKey, e.data.style, true);
-            if (combined) liveRules.set(key, combined);
-            else liveRules.delete(key);
-            liveStyle.textContent = [...liveRules.values()].join("\n");
-            scheduleRedraw();
-            window.setTimeout(redraw, 60);
+        const list =
+          e.data.patches && e.data.patches.length > 0
+            ? e.data.patches
+            : [{ objectId: e.data.objectId, style: e.data.style }];
+        for (const item of list) {
+          if (item.objectId === "__section__") {
+            const wrap = marker.nextElementSibling;
+            const secKey = wrap?.getAttribute("data-jp-sec");
+            if (wrap instanceof HTMLElement && secKey) {
+              const key = `${e.data.index}____section__`;
+              const combined = sectionStyleCss(secKey, item.style, true);
+              if (combined) liveRules.set(key, combined);
+              else liveRules.delete(key);
+              liveStyle.textContent = [...liveRules.values()].join("\n");
+            }
+            continue;
           }
-          return;
-        }
-        if (isGroupObjectId(e.data.objectId)) {
-          const wrap = marker.nextElementSibling;
-          const secKey = wrap?.getAttribute("data-jp-sec");
-          if (wrap instanceof HTMLElement && secKey) {
-            const key = `${e.data.index}__${safeKey(e.data.objectId)}`;
-            const css = groupStyleCss(secKey, e.data.objectId, e.data.style, true);
-            if (css) liveRules.set(key, css);
-            else liveRules.delete(key);
-            liveStyle.textContent = [...liveRules.values()].join("\n");
-            scheduleRedraw();
-            window.setTimeout(redraw, 60);
+          if (isGroupObjectId(item.objectId)) {
+            const wrap = marker.nextElementSibling;
+            const secKey = wrap?.getAttribute("data-jp-sec");
+            if (wrap instanceof HTMLElement && secKey) {
+              const key = `${e.data.index}__${safeKey(item.objectId)}`;
+              const css = groupStyleCss(secKey, item.objectId, item.style, true);
+              if (css) liveRules.set(key, css);
+              else liveRules.delete(key);
+              liveStyle.textContent = [...liveRules.values()].join("\n");
+            }
+            continue;
           }
-          return;
+          const targets = allObjectsInSection(marker, item.objectId);
+          for (const el of targets) applyStylePatch(el, item.style);
+          patchLayout(targets, e.data.index, item.objectId, item.style);
         }
-        const targets = allObjectsInSection(marker, e.data.objectId);
-        for (const el of targets) applyStylePatch(el, e.data.style);
-        patchLayout(targets, e.data.index, e.data.objectId, e.data.style);
         scheduleRedraw();
         window.setTimeout(redraw, 60);
         return;
@@ -957,6 +1079,12 @@ export function LivePreviewBridge() {
 
       if (e.data?.type !== "jp-pv-select") return;
       lastComputedSig = "";
+      extraSelectedIds.clear();
+      if (Array.isArray(e.data.extraObjectIds)) {
+        for (const id of e.data.extraObjectIds) {
+          if (id && id !== e.data.objectId) extraSelectedIds.add(id);
+        }
+      }
       const next: SelectedTarget | null =
         e.data.index >= 0 ? { index: e.data.index, objectId: e.data.objectId ?? null } : null;
       selected.current = next;
@@ -1056,12 +1184,16 @@ export function LivePreviewBridge() {
         e.preventDefault();
         e.stopPropagation();
       }
-      selected.current = { index: hit.index, objectId: hit.objectId };
+      if (!e.shiftKey) {
+        extraSelectedIds.clear();
+        selected.current = { index: hit.index, objectId: hit.objectId };
+      }
       redraw();
       send({
         type: "jp-pv-pick",
         index: hit.index,
         ...(hit.objectId ? { objectId: hit.objectId } : {}),
+        ...(e.shiftKey ? { shiftKey: true } : {}),
       });
     };
 
@@ -1076,6 +1208,8 @@ export function LivePreviewBridge() {
 
     return () => {
       liveStyle.remove();
+      multiWrap.remove();
+      foldWrap.remove();
       window.removeEventListener("message", onMessage);
       document.removeEventListener("mouseover", onOver);
       document.documentElement.removeEventListener("mouseleave", onLeave);

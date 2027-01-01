@@ -33,6 +33,7 @@ export type LiveStylePatch = {
   index: number;
   objectId: string;
   style: ComponentStyleOverride;
+  patches?: Array<{ objectId: string; style: ComponentStyleOverride }>;
 };
 
 function DeviceIcon({ device }: { device: Device }) {
@@ -102,6 +103,7 @@ export function LivePreview({
   content,
   selected,
   selectedObjectId = null,
+  extraSelectedObjectIds = [],
   selectedHidden = false,
   stylePatch = null,
   siteMargins,
@@ -120,6 +122,8 @@ export function LivePreview({
   selected: number | null;
   /** Inner `[data-pv-object]` being inspected, if any. */
   selectedObjectId?: string | null;
+  /** Additional objectIds selected in the same section via Shift+Click. */
+  extraSelectedObjectIds?: readonly string[];
   selectedHidden?: boolean;
   /** Latest instant style override to patch live in the DOM before SSR reload finishes. */
   stylePatch?: LiveStylePatch | null;
@@ -129,7 +133,7 @@ export function LivePreview({
   pageMargins?: DeviceMargins;
   /** Active component being dragged from the Blocks -> Components drawer. */
   draggingComponent?: { id: string; label: string } | null;
-  onPick: (index: number, objectId?: string) => void;
+  onPick: (index: number, objectId?: string, shiftKey?: boolean) => void;
   /** Fired when a component dragged from Blocks is dropped onto the preview canvas. */
   onDropComponent?: (drop: {
     presetId: string;
@@ -154,6 +158,7 @@ export function LivePreview({
     tablet: false,
     mobile: false,
   });
+  const [showFoldGuides, setShowFoldGuides] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const [zoomMode, setZoomMode] = useState<ZoomMode>("auto");
@@ -177,8 +182,10 @@ export function LivePreview({
   const scrolledOnce = useRef(false);
   const selectedRef = useRef(selected);
   const selectedObjectRef = useRef(selectedObjectId);
+  const extraSelectedRef = useRef<readonly string[]>(extraSelectedObjectIds);
   const siteMarginsRef = useRef(siteMargins);
   const pageMarginsRef = useRef(pageMargins);
+  const foldGuideRef = useRef<{ height: number; label: string }>({ height: 0, label: "" });
 
   const post = (frame: HTMLIFrameElement | null, msg: PreviewMessage) =>
     frame?.contentWindow?.postMessage(msg, window.location.origin);
@@ -187,6 +194,7 @@ export function LivePreview({
       type: "jp-pv-select",
       index: selectedRef.current ?? -1,
       objectId: selectedObjectRef.current ?? null,
+      extraObjectIds: [...extraSelectedRef.current],
       scroll,
     });
 
@@ -222,6 +230,16 @@ export function LivePreview({
   useEffect(() => {
     onBreakpointChange?.(breakpointForViewport(viewportWidth, viewportHeight));
   }, [viewportWidth, viewportHeight, onBreakpointChange]);
+
+  // Sync Tablet & Mobile vertical fold-height breaker lines inside the live preview frame.
+  useEffect(() => {
+    const height = device !== "desktop" && showFoldGuides ? viewportHeight : 0;
+    const label = `${activePreset.label} ${isLandscape ? "Landscape" : "Portrait"}`;
+    foldGuideRef.current = { height, label };
+    if (!loadedOnce.current) return;
+    post(frames[activeRef.current].current, { type: "jp-pv-fold-guide", height, label });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [device, viewportHeight, isLandscape, activePreset.label, showFoldGuides]);
 
   // Send the content (debounced), then load it into the inactive double-buffered frame.
   useEffect(() => {
@@ -265,6 +283,7 @@ export function LivePreview({
       index: stylePatch.index,
       objectId: stylePatch.objectId,
       style: stylePatch.style,
+      ...(stylePatch.patches ? { patches: stylePatch.patches } : {}),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stylePatch]);
@@ -297,6 +316,11 @@ export function LivePreview({
         ...(pageMarginsRef.current ? { pageMargins: pageMarginsRef.current } : {}),
       });
     }
+    post(frame, {
+      type: "jp-pv-fold-guide",
+      height: foldGuideRef.current.height,
+      label: foldGuideRef.current.label,
+    });
     select(frame, !loadedOnce.current);
     loadedOnce.current = true;
     setReady(true);
@@ -307,9 +331,10 @@ export function LivePreview({
   useEffect(() => {
     selectedRef.current = selected;
     selectedObjectRef.current = selectedObjectId;
-    select(frames[activeRef.current].current, true);
+    extraSelectedRef.current = extraSelectedObjectIds;
+    select(frames[activeRef.current].current, extraSelectedObjectIds.length === 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, selectedObjectId]);
+  }, [selected, selectedObjectId, extraSelectedObjectIds]);
 
   // Receive click-to-inspect events from the active preview frame.
   useEffect(() => {
@@ -318,10 +343,15 @@ export function LivePreview({
       const from = frames.findIndex((f) => f.current?.contentWindow === e.source);
       if (from < 0) return;
       if (e.data?.type === "jp-pv-ready") {
+        post(frames[from]!.current, {
+          type: "jp-pv-fold-guide",
+          height: foldGuideRef.current.height,
+          label: foldGuideRef.current.label,
+        });
         select(frames[from]!.current, !scrolledOnce.current);
         scrolledOnce.current = true;
       } else if (e.data?.type === "jp-pv-pick" && from === activeRef.current) {
-        onPick(e.data.index, e.data.objectId);
+        onPick(e.data.index, e.data.objectId, e.data.shiftKey);
       } else if (e.data?.type === "jp-pv-computed" && from === activeRef.current) {
         onComputedMetrics?.(Object.keys(e.data.metrics).length > 0 ? e.data.metrics : null);
       } else if (e.data?.type === "jp-pv-drop-component" && from === activeRef.current) {
@@ -534,6 +564,41 @@ export function LivePreview({
             </svg>
           </button>
 
+          {device !== "desktop" && (
+            <button
+              type="button"
+              className={cx("adm-livepv__rotate", showFoldGuides && "is-rotated")}
+              aria-pressed={showFoldGuides}
+              aria-label={
+                showFoldGuides ? "Hide device height fold line" : "Show device height fold line"
+              }
+              title={
+                showFoldGuides
+                  ? `Showing ${viewportHeight}px screen height fold guide (click to hide)`
+                  : `Show ${viewportHeight}px screen height fold guide`
+              }
+              onClick={() => setShowFoldGuides((v) => !v)}
+            >
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path
+                  d="M2 8h2.5M6.75 8h2.5M11.5 8H14"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M8 2.2v3M6.2 3.8 8 2l1.8 1.8M8 13.8v-3M6.2 12.2 8 14l1.8-1.8"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          )}
+
           <span className="adm-livepv__divider" aria-hidden="true" />
 
           <div className="adm-livepv__zoom" role="group" aria-label="Canvas zoom">
@@ -627,55 +692,71 @@ export function LivePreview({
         className={cx("adm-livepv__stage", zoomMode === "manual" && "is-scrollable")}
         ref={stage}
       >
-        <div className="adm-livepv__artboard" style={artboardStyle}>
-          {draggingComponent && (
-            <div
-              className="adm-livepv__dropshield"
-              onDragOver={(e) => {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = "copy";
-                const rect = e.currentTarget.getBoundingClientRect();
-                const x = (e.clientX - rect.left) / scale;
-                const y = (e.clientY - rect.top) / scale;
-                frames[activeRef.current].current?.contentWindow?.postMessage(
-                  { type: "jp-pv-drag-over", x, y, label: draggingComponent.label },
-                  window.location.origin,
-                );
-              }}
-              onDragLeave={() => {
-                frames[activeRef.current].current?.contentWindow?.postMessage(
-                  { type: "jp-pv-drag-leave" },
-                  window.location.origin,
-                );
-              }}
-              onDrop={(e) => {
-                e.preventDefault();
-                const rect = e.currentTarget.getBoundingClientRect();
-                const x = (e.clientX - rect.left) / scale;
-                const y = (e.clientY - rect.top) / scale;
-                const presetId =
-                  e.dataTransfer.getData("application/x-jp-component") || draggingComponent.id;
-                frames[activeRef.current].current?.contentWindow?.postMessage(
-                  { type: "jp-pv-drag-drop", x, y, presetId },
-                  window.location.origin,
-                );
-              }}
-            />
-          )}
-          {([0, 1] as const).map((i) =>
-            srcs[i] ? (
-              <iframe
-                key={i}
-                ref={frames[i]}
-                src={srcs[i]!}
-                title={i === active ? "Live preview of the page" : "Preview (loading)"}
-                className={cx("adm-livepv__frame", i === active && ready && "is-active")}
-                style={frameStyle}
-                onLoad={() => onFrameLoad(i)}
-                tabIndex={i === active ? 0 : -1}
-                aria-hidden={i === active ? undefined : true}
+        <div className="adm-livepv__artwrap">
+          <div className="adm-livepv__artboard" style={artboardStyle}>
+            {draggingComponent && (
+              <div
+                className="adm-livepv__dropshield"
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "copy";
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const x = (e.clientX - rect.left) / scale;
+                  const y = (e.clientY - rect.top) / scale;
+                  frames[activeRef.current].current?.contentWindow?.postMessage(
+                    { type: "jp-pv-drag-over", x, y, label: draggingComponent.label },
+                    window.location.origin,
+                  );
+                }}
+                onDragLeave={() => {
+                  frames[activeRef.current].current?.contentWindow?.postMessage(
+                    { type: "jp-pv-drag-leave" },
+                    window.location.origin,
+                  );
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const x = (e.clientX - rect.left) / scale;
+                  const y = (e.clientY - rect.top) / scale;
+                  const presetId =
+                    e.dataTransfer.getData("application/x-jp-component") || draggingComponent.id;
+                  frames[activeRef.current].current?.contentWindow?.postMessage(
+                    { type: "jp-pv-drag-drop", x, y, presetId },
+                    window.location.origin,
+                  );
+                }}
               />
-            ) : null,
+            )}
+            {([0, 1] as const).map((i) =>
+              srcs[i] ? (
+                <iframe
+                  key={i}
+                  ref={frames[i]}
+                  src={srcs[i]!}
+                  title={i === active ? "Live preview of the page" : "Preview (loading)"}
+                  className={cx("adm-livepv__frame", i === active && ready && "is-active")}
+                  style={frameStyle}
+                  onLoad={() => onFrameLoad(i)}
+                  tabIndex={i === active ? 0 : -1}
+                  aria-hidden={i === active ? undefined : true}
+                />
+              ) : null,
+            )}
+          </div>
+          {device !== "desktop" && showFoldGuides && (
+            <div
+              className="adm-livepv__hruler"
+              style={{ height: `${scaledHeight}px` }}
+              aria-hidden="true"
+              title={`Device viewport height: ${viewportHeight}px (${preset.label} ${isLandscape ? "Landscape" : "Portrait"})`}
+            >
+              <span className="adm-livepv__hruler-cap adm-livepv__hruler-cap--top" />
+              <span className="adm-livepv__hruler-line" />
+              <span className="adm-livepv__hruler-label">{viewportHeight}px</span>
+              <span className="adm-livepv__hruler-line" />
+              <span className="adm-livepv__hruler-cap adm-livepv__hruler-cap--bot" />
+            </div>
           )}
         </div>
       </div>
