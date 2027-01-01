@@ -49,6 +49,14 @@ export type ComputedMetrics = {
   paddingY?: number;
   gap?: number;
   borderRadius?: number;
+  /** Actual visual left/right side margin (px) of the page's `.container` at the active viewport. */
+  containerMarginX?: number;
+  /** Actual inner content width (px) of the page's `.container` at the active viewport. */
+  containerMaxWidth?: number;
+  /** Actual visual left/right side margin (px) of the site-wide `header .container`. */
+  siteContainerMarginX?: number;
+  /** Actual inner content width (px) of the site-wide `header .container`. */
+  siteContainerMaxWidth?: number;
 };
 
 export type PreviewMessage =
@@ -460,6 +468,46 @@ function measureElement(marker: Element, objectId: string | null): ComputedMetri
   };
 }
 
+function measureContainerBox(selector: string): { marginX: number; maxWidth: number } | null {
+  const vw = window.innerWidth;
+  if (vw <= 0) return null;
+  const nodes = document.querySelectorAll<HTMLElement>(selector);
+  for (const el of nodes) {
+    if (el.closest(".slick-cloned, [inert]")) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 120) continue;
+    const cs = window.getComputedStyle(el);
+    if (cs.display === "none" || cs.visibility === "hidden") continue;
+    const pl = parseFloat(cs.paddingLeft) || 0;
+    const pr = parseFloat(cs.paddingRight) || 0;
+    const leftEdge = Math.max(0, rect.left) + pl;
+    const rightEdge = Math.max(0, vw - rect.right) + pr;
+    return {
+      marginX: Math.max(0, Math.round((leftEdge + rightEdge) / 2)),
+      maxWidth: Math.max(0, Math.round(rect.width - pl - pr)),
+    };
+  }
+  return null;
+}
+
+function measurePageContainers(): Pick<
+  ComputedMetrics,
+  "containerMarginX" | "containerMaxWidth" | "siteContainerMarginX" | "siteContainerMaxWidth"
+> {
+  const pageBox =
+    measureContainerBox("main .container") ??
+    measureContainerBox("header .container") ??
+    measureContainerBox("footer .container");
+  const siteBox =
+    measureContainerBox("header .container") ?? measureContainerBox("footer .container") ?? pageBox;
+  return {
+    containerMarginX: pageBox?.marginX ?? 0,
+    containerMaxWidth: pageBox?.maxWidth ?? 0,
+    siteContainerMarginX: siteBox?.marginX ?? pageBox?.marginX ?? 0,
+    siteContainerMaxWidth: siteBox?.maxWidth ?? pageBox?.maxWidth ?? 0,
+  };
+}
+
 function findObjectInSection(marker: Element, objectId: string): Element | null {
   const candidates = allObjectsInSection(marker, objectId);
   if (candidates.length === 0) return null;
@@ -730,23 +778,25 @@ export function LivePreviewBridge() {
     let lastComputedSig = "";
 
     const reportComputed = (sel: SelectedTarget | null, marker: Element | null) => {
+      const containerMetrics = measurePageContainers();
       if (!sel || !marker) {
-        if (lastComputedSig !== "none") {
-          lastComputedSig = "none";
-          send({ type: "jp-pv-computed", index: -1, objectId: null, metrics: {} });
-        }
+        const sig = `page|${containerMetrics.containerMarginX}|${containerMetrics.containerMaxWidth}|${containerMetrics.siteContainerMarginX}|${containerMetrics.siteContainerMaxWidth}`;
+        if (sig === lastComputedSig) return;
+        lastComputedSig = sig;
+        send({ type: "jp-pv-computed", index: -1, objectId: null, metrics: containerMetrics });
         return;
       }
       const metrics = measureElement(marker, sel.objectId);
       if (!metrics) return;
-      const sig = `${sel.index}|${sel.objectId ?? ""}|${metrics.width}|${metrics.height}|${metrics.fontSize}|${metrics.marginTop}|${metrics.marginBottom}|${metrics.paddingX}|${metrics.paddingY}|${metrics.gap}|${metrics.borderRadius}`;
+      const merged: ComputedMetrics = { ...metrics, ...containerMetrics };
+      const sig = `${sel.index}|${sel.objectId ?? ""}|${merged.width}|${merged.height}|${merged.fontSize}|${merged.marginTop}|${merged.marginBottom}|${merged.paddingX}|${merged.paddingY}|${merged.gap}|${merged.borderRadius}|${merged.containerMarginX}|${merged.containerMaxWidth}`;
       if (sig === lastComputedSig) return;
       lastComputedSig = sig;
       send({
         type: "jp-pv-computed",
         index: sel.index,
         objectId: sel.objectId,
-        metrics,
+        metrics: merged,
       });
     };
 

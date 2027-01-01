@@ -323,7 +323,7 @@ export function LivePreview({
       } else if (e.data?.type === "jp-pv-pick" && from === activeRef.current) {
         onPick(e.data.index, e.data.objectId);
       } else if (e.data?.type === "jp-pv-computed" && from === activeRef.current) {
-        onComputedMetrics?.(e.data.index >= 0 ? e.data.metrics : null);
+        onComputedMetrics?.(Object.keys(e.data.metrics).length > 0 ? e.data.metrics : null);
       } else if (e.data?.type === "jp-pv-drop-component" && from === activeRef.current) {
         onDropComponent?.({
           presetId: e.data.presetId,

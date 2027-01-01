@@ -2796,9 +2796,11 @@ export function RightInspector({
                           label="Side margin (L / R)"
                           value={activeBucket.marginX}
                           computed={
-                            marginScope === "page" && siteBucket.marginX !== undefined
-                              ? siteBucket.marginX
-                              : undefined
+                            marginScope === "site"
+                              ? (computedMetrics?.siteContainerMarginX ??
+                                computedMetrics?.containerMarginX ??
+                                0)
+                              : (siteBucket.marginX ?? computedMetrics?.containerMarginX ?? 0)
                           }
                           min={0}
                           max={320}
@@ -2808,9 +2810,11 @@ export function RightInspector({
                           label="Max content width"
                           value={activeBucket.maxWidth}
                           computed={
-                            marginScope === "page" && siteBucket.maxWidth !== undefined
-                              ? siteBucket.maxWidth
-                              : undefined
+                            marginScope === "site"
+                              ? (computedMetrics?.siteContainerMaxWidth ??
+                                computedMetrics?.containerMaxWidth ??
+                                0)
+                              : (siteBucket.maxWidth ?? computedMetrics?.containerMaxWidth ?? 0)
                           }
                           min={320}
                           max={3840}
