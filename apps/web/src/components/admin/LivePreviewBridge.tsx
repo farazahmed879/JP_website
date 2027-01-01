@@ -45,12 +45,20 @@ export type ComputedMetrics = {
   borderWidth?: number;
   marginTop?: number;
   marginBottom?: number;
+  marginLeft?: number;
+  marginRight?: number;
   paddingX?: number;
   paddingY?: number;
+  paddingTop?: number;
+  paddingRight?: number;
+  paddingBottom?: number;
+  paddingLeft?: number;
   gap?: number;
   borderRadius?: number;
   /** Actual visual left/right side margin (px) of the page's `.container` at the active viewport. */
   containerMarginX?: number;
+  containerMarginLeft?: number;
+  containerMarginRight?: number;
   /** Actual inner content width (px) of the page's `.container` at the active viewport. */
   containerMaxWidth?: number;
   /** Actual visual left/right side margin (px) of the site-wide `header .container`. */
@@ -461,14 +469,22 @@ function measureElement(marker: Element, objectId: string | null): ComputedMetri
     borderWidth: hasBorder ? bw : 0,
     marginTop: px(cs.marginTop) ?? 0,
     marginBottom: px(cs.marginBottom) ?? 0,
+    marginLeft: px(cs.marginLeft) ?? 0,
+    marginRight: px(cs.marginRight) ?? 0,
     paddingX: pl !== undefined && pr !== undefined ? Math.round((pl + pr) / 2) : (pl ?? pr ?? 0),
     paddingY: pt !== undefined && pb !== undefined ? Math.round((pt + pb) / 2) : (pt ?? pb ?? 0),
+    paddingTop: pt ?? 0,
+    paddingRight: pr ?? 0,
+    paddingBottom: pb ?? 0,
+    paddingLeft: pl ?? 0,
     gap: gapVal ?? 0,
     borderRadius: borderRadius ?? 0,
   };
 }
 
-function measureContainerBox(selector: string): { marginX: number; maxWidth: number } | null {
+function measureContainerBox(
+  selector: string,
+): { marginX: number; marginLeft: number; marginRight: number; maxWidth: number } | null {
   const vw = window.innerWidth;
   if (vw <= 0) return null;
   const nodes = document.querySelectorAll<HTMLElement>(selector);
@@ -484,6 +500,8 @@ function measureContainerBox(selector: string): { marginX: number; maxWidth: num
     const rightEdge = Math.max(0, vw - rect.right) + pr;
     return {
       marginX: Math.max(0, Math.round((leftEdge + rightEdge) / 2)),
+      marginLeft: Math.max(0, Math.round(leftEdge)),
+      marginRight: Math.max(0, Math.round(rightEdge)),
       maxWidth: Math.max(0, Math.round(rect.width - pl - pr)),
     };
   }
@@ -492,7 +510,12 @@ function measureContainerBox(selector: string): { marginX: number; maxWidth: num
 
 function measurePageContainers(): Pick<
   ComputedMetrics,
-  "containerMarginX" | "containerMaxWidth" | "siteContainerMarginX" | "siteContainerMaxWidth"
+  | "containerMarginX"
+  | "containerMarginLeft"
+  | "containerMarginRight"
+  | "containerMaxWidth"
+  | "siteContainerMarginX"
+  | "siteContainerMaxWidth"
 > {
   const pageBox =
     measureContainerBox("main .container") ??
@@ -502,6 +525,8 @@ function measurePageContainers(): Pick<
     measureContainerBox("header .container") ?? measureContainerBox("footer .container") ?? pageBox;
   return {
     containerMarginX: pageBox?.marginX ?? 0,
+    containerMarginLeft: pageBox?.marginLeft ?? 0,
+    containerMarginRight: pageBox?.marginRight ?? 0,
     containerMaxWidth: pageBox?.maxWidth ?? 0,
     siteContainerMarginX: siteBox?.marginX ?? pageBox?.marginX ?? 0,
     siteContainerMaxWidth: siteBox?.maxWidth ?? pageBox?.maxWidth ?? 0,
@@ -780,7 +805,7 @@ export function LivePreviewBridge() {
     const reportComputed = (sel: SelectedTarget | null, marker: Element | null) => {
       const containerMetrics = measurePageContainers();
       if (!sel || !marker) {
-        const sig = `page|${containerMetrics.containerMarginX}|${containerMetrics.containerMaxWidth}|${containerMetrics.siteContainerMarginX}|${containerMetrics.siteContainerMaxWidth}`;
+        const sig = `page|${containerMetrics.containerMarginX}|${containerMetrics.containerMarginLeft}|${containerMetrics.containerMarginRight}|${containerMetrics.containerMaxWidth}|${containerMetrics.siteContainerMarginX}|${containerMetrics.siteContainerMaxWidth}`;
         if (sig === lastComputedSig) return;
         lastComputedSig = sig;
         send({ type: "jp-pv-computed", index: -1, objectId: null, metrics: containerMetrics });
@@ -789,7 +814,7 @@ export function LivePreviewBridge() {
       const metrics = measureElement(marker, sel.objectId);
       if (!metrics) return;
       const merged: ComputedMetrics = { ...metrics, ...containerMetrics };
-      const sig = `${sel.index}|${sel.objectId ?? ""}|${merged.width}|${merged.height}|${merged.fontSize}|${merged.marginTop}|${merged.marginBottom}|${merged.paddingX}|${merged.paddingY}|${merged.gap}|${merged.borderRadius}|${merged.containerMarginX}|${merged.containerMaxWidth}`;
+      const sig = `${sel.index}|${sel.objectId ?? ""}|${merged.width}|${merged.height}|${merged.fontSize}|${merged.marginTop}|${merged.marginBottom}|${merged.marginLeft}|${merged.marginRight}|${merged.paddingTop}|${merged.paddingRight}|${merged.paddingBottom}|${merged.paddingLeft}|${merged.gap}|${merged.borderRadius}|${merged.containerMarginX}|${merged.containerMaxWidth}`;
       if (sig === lastComputedSig) return;
       lastComputedSig = sig;
       send({

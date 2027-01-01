@@ -265,14 +265,30 @@ function declarations(l: ComponentLayout | undefined, preview: boolean): string[
   if (finite(l.marginBottom)) {
     out.push(`margin-bottom:${clamp(l.marginBottom, -400, 400)}px!important`);
   }
-  if (finite(l.paddingX)) {
-    const p = clamp(l.paddingX, 0, 400);
-    out.push(`padding-left:${p}px!important`, `padding-right:${p}px!important`);
+  if (finite(l.marginLeft)) out.push(`margin-left:${clamp(l.marginLeft, -400, 400)}px!important`);
+  if (finite(l.marginRight)) {
+    out.push(`margin-right:${clamp(l.marginRight, -400, 400)}px!important`);
   }
-  if (finite(l.paddingY)) {
-    const p = clamp(l.paddingY, 0, 400);
-    out.push(`padding-top:${p}px!important`, `padding-bottom:${p}px!important`);
-  }
+  const padTop = finite(l.paddingTop) ? l.paddingTop : finite(l.paddingY) ? l.paddingY : undefined;
+  const padBottom = finite(l.paddingBottom)
+    ? l.paddingBottom
+    : finite(l.paddingY)
+      ? l.paddingY
+      : undefined;
+  const padLeft = finite(l.paddingLeft)
+    ? l.paddingLeft
+    : finite(l.paddingX)
+      ? l.paddingX
+      : undefined;
+  const padRight = finite(l.paddingRight)
+    ? l.paddingRight
+    : finite(l.paddingX)
+      ? l.paddingX
+      : undefined;
+  if (padTop !== undefined) out.push(`padding-top:${clamp(padTop, 0, 400)}px!important`);
+  if (padRight !== undefined) out.push(`padding-right:${clamp(padRight, 0, 400)}px!important`);
+  if (padBottom !== undefined) out.push(`padding-bottom:${clamp(padBottom, 0, 400)}px!important`);
+  if (padLeft !== undefined) out.push(`padding-left:${clamp(padLeft, 0, 400)}px!important`);
   if (finite(l.gap)) {
     const g = clamp(l.gap, 0, 200);
     out.push(`gap:${g}px!important`);
@@ -682,21 +698,22 @@ const MARGIN_BUCKETS: readonly { key: MarginBucketKey; media: string }[] = [
 function marginBucketDecls(bucket: DeviceMarginBucket | undefined): string[] {
   if (!bucket) return [];
   const marginX = finite(bucket.marginX) ? bucket.marginX : undefined;
+  const marginLeft = finite(bucket.marginLeft) ? bucket.marginLeft : marginX;
+  const marginRight = finite(bucket.marginRight) ? bucket.marginRight : marginX;
   const maxWidth = finite(bucket.maxWidth) ? bucket.maxWidth : undefined;
-  if (marginX === undefined && maxWidth === undefined) return [];
+  if (marginLeft === undefined && marginRight === undefined && maxWidth === undefined) return [];
 
   const decls: string[] = [];
-  if (marginX !== undefined) {
-    const mx = clamp(marginX, 0, 320);
-    decls.push(
-      `padding-left:${mx}px!important`,
-      `padding-right:${mx}px!important`,
-      "width:100%!important",
-    );
+  if (marginLeft !== undefined || marginRight !== undefined) {
+    const ml = marginLeft !== undefined ? clamp(marginLeft, 0, 320) : undefined;
+    const mr = marginRight !== undefined ? clamp(marginRight, 0, 320) : undefined;
+    if (ml !== undefined) decls.push(`padding-left:${ml}px!important`);
+    if (mr !== undefined) decls.push(`padding-right:${mr}px!important`);
+    decls.push("width:100%!important");
     if (maxWidth !== undefined) {
       const mw = clamp(maxWidth, 320, 3840);
-      // `.container` uses border-box sizing, so outer max-width = inner content maxWidth + both side margins.
-      decls.push(`max-width:${mw + mx * 2}px!important`);
+      // `.container` uses border-box sizing, so outer max-width = inner content maxWidth + left + right margins.
+      decls.push(`max-width:${mw + (ml ?? 0) + (mr ?? 0)}px!important`);
     } else {
       decls.push("max-width:100%!important");
     }

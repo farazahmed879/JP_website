@@ -759,6 +759,103 @@ function NumberRow({
   );
 }
 
+function LinkGlyph({ linked }: { linked: boolean }) {
+  return linked ? (
+    <svg
+      viewBox="0 0 16 16"
+      width="13"
+      height="13"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6.5 9.5a3 3 0 0 0 4.24 0l2-2a3 3 0 0 0-4.24-4.24l-1.1 1.1" />
+      <path d="M9.5 6.5a3 3 0 0 0-4.24 0l-2 2a3 3 0 0 0 4.24 4.24l1.1-1.1" />
+    </svg>
+  ) : (
+    <svg
+      viewBox="0 0 16 16"
+      width="13"
+      height="13"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9.8 6.2l2.9-2.9a2.8 2.8 0 0 0-4-4L6.9 1.1" transform="translate(0 1.2)" />
+      <path d="M6.2 9.8l-2.9 2.9a2.8 2.8 0 0 0 4 4l1.8-1.8" transform="translate(0 -1.2)" />
+      <path d="M2.5 2.5l11 11" />
+    </svg>
+  );
+}
+
+function LinkedSpacingRow({
+  firstLabel,
+  secondLabel,
+  firstValue,
+  secondValue,
+  firstComputed,
+  secondComputed,
+  min,
+  max,
+  linked,
+  linkTitle,
+  onToggleLink,
+  onChangeFirst,
+  onChangeSecond,
+  onChangeBoth,
+}: {
+  firstLabel: string;
+  secondLabel: string;
+  firstValue: number | undefined;
+  secondValue: number | undefined;
+  firstComputed?: number;
+  secondComputed?: number;
+  min: number;
+  max: number;
+  linked: boolean;
+  linkTitle: string;
+  onToggleLink: () => void;
+  onChangeFirst: (next: number | undefined) => void;
+  onChangeSecond: (next: number | undefined) => void;
+  onChangeBoth: (next: number | undefined) => void;
+}) {
+  return (
+    <div className="adm-ri__linkpair">
+      <NumberRow
+        label={firstLabel}
+        value={firstValue}
+        computed={firstComputed}
+        min={min}
+        max={max}
+        onChange={linked ? onChangeBoth : onChangeFirst}
+      />
+      <button
+        type="button"
+        className={cx("adm-ri__linkbtn", linked && "is-linked")}
+        aria-pressed={linked}
+        title={linkTitle}
+        onClick={onToggleLink}
+      >
+        <LinkGlyph linked={linked} />
+      </button>
+      <NumberRow
+        label={secondLabel}
+        value={secondValue}
+        computed={secondComputed}
+        min={min}
+        max={max}
+        onChange={linked ? onChangeBoth : onChangeSecond}
+      />
+    </div>
+  );
+}
+
 function SizeRow({
   label,
   value,
@@ -891,6 +988,39 @@ function SizePositionPanel({
   const layout: ComponentLayout = value[key] ?? {};
   const [pulse, setPulse] = useState<string | null>(null);
   const pulseTimer = useRef<number | null>(null);
+  const [linkOverrides, setLinkOverrides] = useState<{
+    padY?: boolean;
+    padX?: boolean;
+    marY?: boolean;
+    marX?: boolean;
+  }>({});
+
+  const effPadTop = layout.paddingTop ?? layout.paddingY;
+  const effPadBottom = layout.paddingBottom ?? layout.paddingY;
+  const effPadLeft = layout.paddingLeft ?? layout.paddingX;
+  const effPadRight = layout.paddingRight ?? layout.paddingX;
+
+  const defaultPadYLinked =
+    effPadTop !== undefined || effPadBottom !== undefined
+      ? effPadTop === effPadBottom
+      : (computed?.paddingTop ?? computed?.paddingY ?? 0) ===
+        (computed?.paddingBottom ?? computed?.paddingY ?? 0);
+  const defaultPadXLinked =
+    effPadLeft !== undefined || effPadRight !== undefined
+      ? effPadLeft === effPadRight
+      : (computed?.paddingLeft ?? computed?.paddingX ?? 0) ===
+        (computed?.paddingRight ?? computed?.paddingX ?? 0);
+  const defaultMarXLinked =
+    layout.marginLeft !== undefined || layout.marginRight !== undefined
+      ? layout.marginLeft === layout.marginRight
+      : (computed?.marginLeft ?? 0) === (computed?.marginRight ?? 0);
+
+  const padYLinked = linkOverrides.padY ?? defaultPadYLinked;
+  const padXLinked = linkOverrides.padX ?? defaultPadXLinked;
+  // Vertical margin starts unlinked by default since top and bottom margins are usually distinct.
+  const marYLinked = linkOverrides.marY ?? false;
+  // Horizontal margin starts linked by default.
+  const marXLinked = linkOverrides.marX ?? defaultMarXLinked;
 
   useEffect(() => {
     return () => {
@@ -925,8 +1055,14 @@ function SizePositionPanel({
     layout.offsetY !== undefined ||
     layout.marginTop !== undefined ||
     layout.marginBottom !== undefined ||
+    layout.marginLeft !== undefined ||
+    layout.marginRight !== undefined ||
     layout.paddingX !== undefined ||
     layout.paddingY !== undefined ||
+    layout.paddingTop !== undefined ||
+    layout.paddingRight !== undefined ||
+    layout.paddingBottom !== undefined ||
+    layout.paddingLeft !== undefined ||
     layout.gap !== undefined ||
     layout.hidden,
   );
@@ -1309,47 +1445,174 @@ function SizePositionPanel({
             max={1200}
             onChange={(offsetY) => patch({ offsetY })}
           />
-          <NumberRow
-            label="Margin top"
-            value={layout.marginTop}
-            computed={computed?.marginTop}
-            min={-400}
-            max={400}
-            onChange={(marginTop) => patch({ marginTop })}
-          />
-          <NumberRow
-            label="Margin bottom"
-            value={layout.marginBottom}
-            computed={computed?.marginBottom}
-            min={-400}
-            max={400}
-            onChange={(marginBottom) => patch({ marginBottom })}
-          />
-          <NumberRow
-            label="Padding X"
-            value={layout.paddingX}
-            computed={computed?.paddingX}
-            min={0}
-            max={400}
-            onChange={(paddingX) => patch({ paddingX })}
-          />
-          <NumberRow
-            label="Padding Y"
-            value={layout.paddingY}
-            computed={computed?.paddingY}
-            min={0}
-            max={400}
-            onChange={(paddingY) => patch({ paddingY })}
-          />
-          <NumberRow
-            label="Component gap"
-            value={layout.gap}
-            computed={computed?.gap}
-            min={0}
-            max={200}
-            onChange={(gap) => patch({ gap })}
-          />
         </div>
+
+        {/* 4-Side Margins (Vertical unlinked by default; Horizontal linked by default) */}
+        <div className="adm-ri__ctrl">
+          <div className="adm-ri__ctrlhead">
+            <span className="adm-ri__ctrllabel">Margin</span>
+          </div>
+          <div className="adm-ri__linkstack">
+            <LinkedSpacingRow
+              firstLabel="Top"
+              secondLabel="Bottom"
+              firstValue={layout.marginTop}
+              secondValue={layout.marginBottom}
+              firstComputed={computed?.marginTop}
+              secondComputed={computed?.marginBottom}
+              min={-400}
+              max={400}
+              linked={marYLinked}
+              linkTitle={
+                marYLinked
+                  ? "Vertical margins linked — click to unlink Top & Bottom"
+                  : "Vertical margins unlinked — click to link Top & Bottom"
+              }
+              onToggleLink={() => {
+                const nextLinked = !marYLinked;
+                setLinkOverrides((prev) => ({ ...prev, marY: nextLinked }));
+                if (
+                  nextLinked &&
+                  layout.marginTop !== undefined &&
+                  layout.marginTop !== layout.marginBottom
+                ) {
+                  patch({ marginBottom: layout.marginTop });
+                }
+              }}
+              onChangeFirst={(marginTop) => patch({ marginTop })}
+              onChangeSecond={(marginBottom) => patch({ marginBottom })}
+              onChangeBoth={(v) => patch({ marginTop: v, marginBottom: v })}
+            />
+            <LinkedSpacingRow
+              firstLabel="Left"
+              secondLabel="Right"
+              firstValue={layout.marginLeft}
+              secondValue={layout.marginRight}
+              firstComputed={computed?.marginLeft}
+              secondComputed={computed?.marginRight}
+              min={-400}
+              max={400}
+              linked={marXLinked}
+              linkTitle={
+                marXLinked
+                  ? "Horizontal margins linked — click to unlink Left & Right"
+                  : "Horizontal margins unlinked — click to link Left & Right"
+              }
+              onToggleLink={() => {
+                const nextLinked = !marXLinked;
+                setLinkOverrides((prev) => ({ ...prev, marX: nextLinked }));
+                if (
+                  nextLinked &&
+                  layout.marginLeft !== undefined &&
+                  layout.marginLeft !== layout.marginRight
+                ) {
+                  patch({ marginRight: layout.marginLeft });
+                }
+              }}
+              onChangeFirst={(marginLeft) => patch({ marginLeft })}
+              onChangeSecond={(marginRight) => patch({ marginRight })}
+              onChangeBoth={(v) => patch({ marginLeft: v, marginRight: v })}
+            />
+          </div>
+        </div>
+
+        {/* 4-Side Padding (Vertical & Horizontal independently linkable) */}
+        <div className="adm-ri__ctrl">
+          <div className="adm-ri__ctrlhead">
+            <span className="adm-ri__ctrllabel">Padding</span>
+          </div>
+          <div className="adm-ri__linkstack">
+            <LinkedSpacingRow
+              firstLabel="Top"
+              secondLabel="Bottom"
+              firstValue={effPadTop}
+              secondValue={effPadBottom}
+              firstComputed={computed?.paddingTop ?? computed?.paddingY}
+              secondComputed={computed?.paddingBottom ?? computed?.paddingY}
+              min={0}
+              max={400}
+              linked={padYLinked}
+              linkTitle={
+                padYLinked
+                  ? "Vertical padding linked — click to unlink Top & Bottom"
+                  : "Vertical padding unlinked — click to link Top & Bottom"
+              }
+              onToggleLink={() => {
+                const nextLinked = !padYLinked;
+                setLinkOverrides((prev) => ({ ...prev, padY: nextLinked }));
+                if (nextLinked && effPadTop !== undefined && effPadTop !== effPadBottom) {
+                  patch({ paddingY: effPadTop, paddingTop: undefined, paddingBottom: undefined });
+                }
+              }}
+              onChangeFirst={(paddingTop) =>
+                patch({
+                  paddingTop,
+                  paddingBottom: effPadBottom,
+                  paddingY: undefined,
+                })
+              }
+              onChangeSecond={(paddingBottom) =>
+                patch({
+                  paddingBottom,
+                  paddingTop: effPadTop,
+                  paddingY: undefined,
+                })
+              }
+              onChangeBoth={(paddingY) =>
+                patch({ paddingY, paddingTop: undefined, paddingBottom: undefined })
+              }
+            />
+            <LinkedSpacingRow
+              firstLabel="Left"
+              secondLabel="Right"
+              firstValue={effPadLeft}
+              secondValue={effPadRight}
+              firstComputed={computed?.paddingLeft ?? computed?.paddingX}
+              secondComputed={computed?.paddingRight ?? computed?.paddingX}
+              min={0}
+              max={400}
+              linked={padXLinked}
+              linkTitle={
+                padXLinked
+                  ? "Horizontal padding linked — click to unlink Left & Right"
+                  : "Horizontal padding unlinked — click to link Left & Right"
+              }
+              onToggleLink={() => {
+                const nextLinked = !padXLinked;
+                setLinkOverrides((prev) => ({ ...prev, padX: nextLinked }));
+                if (nextLinked && effPadLeft !== undefined && effPadLeft !== effPadRight) {
+                  patch({ paddingX: effPadLeft, paddingLeft: undefined, paddingRight: undefined });
+                }
+              }}
+              onChangeFirst={(paddingLeft) =>
+                patch({
+                  paddingLeft,
+                  paddingRight: effPadRight,
+                  paddingX: undefined,
+                })
+              }
+              onChangeSecond={(paddingRight) =>
+                patch({
+                  paddingRight,
+                  paddingLeft: effPadLeft,
+                  paddingX: undefined,
+                })
+              }
+              onChangeBoth={(paddingX) =>
+                patch({ paddingX, paddingLeft: undefined, paddingRight: undefined })
+              }
+            />
+          </div>
+        </div>
+
+        <NumberRow
+          label="Component gap"
+          value={layout.gap}
+          computed={computed?.gap}
+          min={0}
+          max={200}
+          onChange={(gap) => patch({ gap })}
+        />
 
         <label className="adm-check adm-ri__hideon">
           <input
@@ -1442,6 +1705,7 @@ export function RightInspector({
 }) {
   const [activeTab, setActiveTab] = useState<InspectorTab>("all");
   const [pageTab, setPageTab] = useState<InspectorTab>("all");
+  const [pageMarginSplit, setPageMarginSplit] = useState<boolean | null>(null);
   const [ogPickerOpen, setOgPickerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<Record<InspectorGroup, boolean>>({
     content: false,
@@ -2657,8 +2921,16 @@ export function RightInspector({
                     : {}
                 ) as DeviceMargins;
                 const pageBucket: DeviceMarginBucket = rawPageMargins[device] ?? {};
+                const hasAsymmetric =
+                  pageBucket.marginLeft !== undefined || pageBucket.marginRight !== undefined;
+                const isSideSplit = pageMarginSplit ?? hasAsymmetric;
+                const effLeft = pageBucket.marginLeft ?? pageBucket.marginX;
+                const effRight = pageBucket.marginRight ?? pageBucket.marginX;
                 const hasPageHere =
-                  pageBucket.marginX !== undefined || pageBucket.maxWidth !== undefined;
+                  pageBucket.marginX !== undefined ||
+                  pageBucket.marginLeft !== undefined ||
+                  pageBucket.marginRight !== undefined ||
+                  pageBucket.maxWidth !== undefined;
 
                 const cleanMargins = (next: DeviceMargins): DeviceMargins => {
                   const out: DeviceMargins = {};
@@ -2669,8 +2941,15 @@ export function RightInspector({
                     if (!b) continue;
                     const entry: DeviceMarginBucket = {};
                     if (b.marginX !== undefined) entry.marginX = b.marginX;
+                    if (b.marginLeft !== undefined) entry.marginLeft = b.marginLeft;
+                    if (b.marginRight !== undefined) entry.marginRight = b.marginRight;
                     if (b.maxWidth !== undefined) entry.maxWidth = b.maxWidth;
-                    if (entry.marginX !== undefined || entry.maxWidth !== undefined) {
+                    if (
+                      entry.marginX !== undefined ||
+                      entry.marginLeft !== undefined ||
+                      entry.marginRight !== undefined ||
+                      entry.maxWidth !== undefined
+                    ) {
                       out[k] = entry;
                     }
                   }
@@ -2689,7 +2968,27 @@ export function RightInspector({
                 };
 
                 const resetCurrentBucket = () => {
-                  patchMargins({ marginX: undefined, maxWidth: undefined });
+                  setPageMarginSplit(false);
+                  patchMargins({
+                    marginX: undefined,
+                    marginLeft: undefined,
+                    marginRight: undefined,
+                    maxWidth: undefined,
+                  });
+                };
+
+                const toggleSideLink = () => {
+                  if (isSideSplit) {
+                    const merged = effLeft ?? effRight;
+                    setPageMarginSplit(false);
+                    patchMargins({
+                      marginX: merged,
+                      marginLeft: undefined,
+                      marginRight: undefined,
+                    });
+                  } else {
+                    setPageMarginSplit(true);
+                  }
                 };
 
                 const SIDE_PRESETS = [0, 16, 24, 32, 48, 64] as const;
@@ -2726,34 +3025,111 @@ export function RightInspector({
                         </span>
                       </div>
 
-                      <div className="adm-ri__numgrid">
-                        <NumberRow
-                          label="Side margin (L / R)"
-                          value={pageBucket.marginX}
-                          computed={computedMetrics?.containerMarginX}
-                          min={0}
-                          max={320}
-                          onChange={(marginX) => patchMargins({ marginX })}
-                        />
-                        <NumberRow
-                          label="Max content width"
-                          value={pageBucket.maxWidth}
-                          computed={computedMetrics?.containerMaxWidth}
-                          min={320}
-                          max={3840}
-                          onChange={(maxWidth) => patchMargins({ maxWidth })}
-                        />
-                      </div>
+                      {isSideSplit ? (
+                        <>
+                          <LinkedSpacingRow
+                            firstLabel="Left margin"
+                            secondLabel="Right margin"
+                            firstValue={effLeft}
+                            secondValue={effRight}
+                            firstComputed={
+                              computedMetrics?.containerMarginLeft ??
+                              computedMetrics?.containerMarginX
+                            }
+                            secondComputed={
+                              computedMetrics?.containerMarginRight ??
+                              computedMetrics?.containerMarginX
+                            }
+                            min={0}
+                            max={320}
+                            linked={false}
+                            linkTitle="Left & Right unlinked — click to re-link symmetric Side margin"
+                            onToggleLink={toggleSideLink}
+                            onChangeFirst={(marginLeft) =>
+                              patchMargins({
+                                marginLeft,
+                                marginRight: effRight,
+                                marginX: undefined,
+                              })
+                            }
+                            onChangeSecond={(marginRight) =>
+                              patchMargins({
+                                marginRight,
+                                marginLeft: effLeft,
+                                marginX: undefined,
+                              })
+                            }
+                            onChangeBoth={(marginX) =>
+                              patchMargins({
+                                marginX,
+                                marginLeft: undefined,
+                                marginRight: undefined,
+                              })
+                            }
+                          />
+                          <NumberRow
+                            label="Max content width"
+                            value={pageBucket.maxWidth}
+                            computed={computedMetrics?.containerMaxWidth}
+                            min={320}
+                            max={3840}
+                            onChange={(maxWidth) => patchMargins({ maxWidth })}
+                          />
+                        </>
+                      ) : (
+                        <div className="adm-ri__numgrid">
+                          <div className="adm-ri__sidewrap">
+                            <NumberRow
+                              label="Side margin (L / R)"
+                              value={pageBucket.marginX}
+                              computed={computedMetrics?.containerMarginX}
+                              min={0}
+                              max={320}
+                              onChange={(marginX) =>
+                                patchMargins({
+                                  marginX,
+                                  marginLeft: undefined,
+                                  marginRight: undefined,
+                                })
+                              }
+                            />
+                            <button
+                              type="button"
+                              className="adm-ri__sidelink is-linked"
+                              aria-pressed
+                              title="Left & Right linked — click to set Left and Right margins separately"
+                              onClick={toggleSideLink}
+                            >
+                              <LinkGlyph linked />
+                            </button>
+                          </div>
+                          <NumberRow
+                            label="Max content width"
+                            value={pageBucket.maxWidth}
+                            computed={computedMetrics?.containerMaxWidth}
+                            min={320}
+                            max={3840}
+                            onChange={(maxWidth) => patchMargins({ maxWidth })}
+                          />
+                        </div>
+                      )}
 
                       {/* Quick 1-click side margin presets */}
                       <div className="adm-ri__ctrl">
                         <div className="adm-ri__ctrlhead">
                           <span className="adm-ri__ctrllabel">Quick side margin</span>
-                          {pageBucket.marginX !== undefined && (
+                          {(pageBucket.marginX !== undefined || hasAsymmetric) && (
                             <button
                               type="button"
                               className="adm-ri__clearbtn"
-                              onClick={() => patchMargins({ marginX: undefined })}
+                              onClick={() => {
+                                setPageMarginSplit(false);
+                                patchMargins({
+                                  marginX: undefined,
+                                  marginLeft: undefined,
+                                  marginRight: undefined,
+                                });
+                              }}
                             >
                               Reset
                             </button>
@@ -2761,14 +3137,21 @@ export function RightInspector({
                         </div>
                         <div className="adm-ri__segrow adm-ri__segrow--6">
                           {SIDE_PRESETS.map((pxVal) => {
-                            const active = pageBucket.marginX === pxVal;
+                            const active = !hasAsymmetric && pageBucket.marginX === pxVal;
                             return (
                               <button
                                 key={pxVal}
                                 type="button"
                                 aria-pressed={active}
                                 className={cx("adm-ri__segbtn", active && "is-active")}
-                                onClick={() => patchMargins({ marginX: pxVal })}
+                                onClick={() => {
+                                  setPageMarginSplit(false);
+                                  patchMargins({
+                                    marginX: pxVal,
+                                    marginLeft: undefined,
+                                    marginRight: undefined,
+                                  });
+                                }}
                               >
                                 {pxVal}
                               </button>

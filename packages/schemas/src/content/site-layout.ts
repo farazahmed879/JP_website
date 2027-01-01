@@ -6,8 +6,12 @@ import { z } from "zod";
  * (e.g. Tablet Portrait / iPad Mini or MacBook) never leak into other screens.
  */
 export const deviceMarginBucketSchema = z.object({
-  /** Left & right outer margin around `.container` in px (0..320). */
+  /** Symmetric left & right outer margin around `.container` in px (0..320). */
   marginX: z.number().min(0).max(320).optional(),
+  /** Optional individual left outer margin in px (0..320, overrides `marginX` when unlinked). */
+  marginLeft: z.number().min(0).max(320).optional(),
+  /** Optional individual right outer margin in px (0..320, overrides `marginX` when unlinked). */
+  marginRight: z.number().min(0).max(320).optional(),
   /** Optional maximum inner content width in px (320..3840). Unset = full viewport width minus side margins. */
   maxWidth: z.number().min(320).max(3840).optional(),
 });
