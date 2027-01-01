@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { LivePreviewBridge } from "@/components/admin/LivePreviewBridge";
+import { deviceMarginsCss } from "@/components/sections/responsiveCss";
 import { SectionRenderer } from "@/components/sections/SectionRenderer";
 import "@/styles/site/live-preview.css";
 
@@ -49,10 +50,14 @@ export default async function LivePreviewPage({ params, searchParams }: Props) {
     );
   }
   const { slug, content } = (await res.json()) as { slug: string; content: Omit<Page, "slug"> };
+  const pageMarginsCss = deviceMarginsCss(content.margins, "page");
 
   return (
     <>
       <main className={content.wrapperClass}>
+        {pageMarginsCss ? (
+          <style data-jp-page-margins="" dangerouslySetInnerHTML={{ __html: pageMarginsCss }} />
+        ) : null}
         <SectionRenderer sections={content.sections} path={`/${slug}`} markers={!isStatic} />
       </main>
       {!isStatic && <LivePreviewBridge />}

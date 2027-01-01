@@ -3,12 +3,13 @@ import { IBM_Plex_Sans } from "next/font/google";
 import { Footer } from "@/components/layout/Footer";
 import { FormPopups } from "@/components/layout/FormPopups";
 import { Header } from "@/components/layout/Header";
+import { deviceMarginsCss } from "@/components/sections/responsiveCss";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { AOS_READY_SCRIPT, AosObserver } from "@/components/site/AosObserver";
 import { AttributionCapture } from "@/components/site/AttributionCapture";
 import { MarketingScripts } from "@/components/site/MarketingScripts";
 import { FormOverlay, PopupProvider } from "@/components/site/Popups";
-import { getNavigation, getPublicMarketingSettings } from "@/content";
+import { getNavigation, getPublicMarketingSettings, getSiteLayout } from "@/content";
 import { siteConfig } from "@/lib/site";
 import { organizationGraph } from "@/lib/structured-data";
 import "@/styles/site.css";
@@ -66,16 +67,21 @@ export const viewport: Viewport = {
  * so the theme CSS never loads there.
  */
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const [navigation, marketing] = await Promise.all([
+  const [navigation, marketing, siteLayout] = await Promise.all([
     getNavigation(),
     getPublicMarketingSettings(),
+    getSiteLayout(),
   ]);
+  const siteMarginsCss = deviceMarginsCss(siteLayout.margins, "site");
   return (
     // AOS_READY_SCRIPT adds `aos-ready` to <html> before hydration on purpose (animations only
     // hide content when JS runs), so React must not flag that class as a mismatch.
     <html lang="en" className={plex.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: AOS_READY_SCRIPT }} />
+        {siteMarginsCss ? (
+          <style data-jp-site-margins="" dangerouslySetInnerHTML={{ __html: siteMarginsCss }} />
+        ) : null}
       </head>
       {/* Browser extensions often add attributes to <body> before React loads. */}
       <body suppressHydrationWarning>

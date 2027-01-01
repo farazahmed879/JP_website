@@ -5,10 +5,12 @@ import type {
   ComponentFontWeight,
   ComponentStyleOverride,
   ComponentTypography,
+  DeviceMargins,
 } from "@jp/schemas";
 import { type CSSProperties, useEffect, useRef } from "react";
 import { resolveComponentStyle } from "@/components/sections/componentStyle";
 import {
+  deviceMarginsCss,
   groupStyleCss,
   isGroupObjectId,
   layoutCss,
@@ -57,6 +59,11 @@ export type PreviewMessage =
       index: number;
       objectId: string;
       style: ComponentStyleOverride;
+    }
+  | {
+      type: "jp-pv-patch-margins";
+      siteMargins?: DeviceMargins;
+      pageMargins?: DeviceMargins;
     }
   | {
       type: "jp-pv-computed";
@@ -806,6 +813,33 @@ export function LivePreviewBridge() {
 
     const onMessage = (e: MessageEvent<PreviewMessage>) => {
       if (e.origin !== window.location.origin || e.source !== window.parent) return;
+
+      if (e.data?.type === "jp-pv-patch-margins") {
+        if (e.data.siteMargins !== undefined) {
+          let el = document.querySelector<HTMLStyleElement>("style[data-jp-site-margins]");
+          if (!el) {
+            el = document.createElement("style");
+            el.setAttribute("data-jp-site-margins", "");
+            // Place before any page-margin override so page overrides always keep cascade priority.
+            const pageEl = document.querySelector("style[data-jp-page-margins]");
+            if (pageEl?.parentNode) pageEl.parentNode.insertBefore(el, pageEl);
+            else document.head.appendChild(el);
+          }
+          el.textContent = deviceMarginsCss(e.data.siteMargins, "site");
+        }
+        if (e.data.pageMargins !== undefined) {
+          let el = document.querySelector<HTMLStyleElement>("style[data-jp-page-margins]");
+          if (!el) {
+            el = document.createElement("style");
+            el.setAttribute("data-jp-page-margins", "");
+            document.head.appendChild(el);
+          }
+          el.textContent = deviceMarginsCss(e.data.pageMargins, "page");
+        }
+        scheduleRedraw();
+        window.setTimeout(redraw, 60);
+        return;
+      }
 
       if (e.data?.type === "jp-pv-patch-style") {
         const marker = markerFor(e.data.index);

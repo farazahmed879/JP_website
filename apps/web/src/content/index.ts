@@ -1,11 +1,13 @@
 import "server-only";
 import {
   DEFAULT_PUBLIC_MARKETING_SETTINGS,
+  DEFAULT_SITE_LAYOUT,
   type CaseStudy,
   type ClientLogo,
   type Navigation,
   type Page,
   type PublicMarketingSettings,
+  type SiteLayout,
   normalizePath,
   slugSchema,
 } from "@jp/schemas";
@@ -27,6 +29,7 @@ export const contentTags = {
   clientLogos: "client-logos",
   redirects: "redirects",
   marketingSettings: "marketing-settings",
+  siteLayout: "site-layout",
 } as const;
 
 export class ContentNotFound extends Error {}
@@ -137,5 +140,19 @@ export async function getPublicMarketingSettings(): Promise<PublicMarketingSetti
   } catch (err) {
     console.warn(`[content] marketing settings unavailable, using defaults: ${String(err)}`);
     return DEFAULT_PUBLIC_MARKETING_SETTINGS;
+  }
+}
+
+/**
+ * Site-wide responsive layout defaults (per-device outer container side margins & max widths).
+ * Cached with the `site-layout` tag and revalidated immediately on admin save.
+ */
+export async function getSiteLayout(): Promise<SiteLayout> {
+  try {
+    const { layout } = await api<{ layout: SiteLayout }>("/site-layout", [contentTags.siteLayout]);
+    return layout ?? DEFAULT_SITE_LAYOUT;
+  } catch (err) {
+    console.warn(`[content] site layout unavailable, using defaults: ${String(err)}`);
+    return DEFAULT_SITE_LAYOUT;
   }
 }

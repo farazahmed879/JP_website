@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentStyleOverride } from "@jp/schemas";
+import type { ComponentStyleOverride, DeviceMargins } from "@jp/schemas";
 import { useEffect, useRef, useState } from "react";
 import { Select } from "@/components/ui/Select";
 import { cx } from "@/lib/cx";
@@ -104,6 +104,8 @@ export function LivePreview({
   selectedObjectId = null,
   selectedHidden = false,
   stylePatch = null,
+  siteMargins,
+  pageMargins,
   draggingComponent = null,
   onPick,
   onDropComponent,
@@ -121,6 +123,10 @@ export function LivePreview({
   selectedHidden?: boolean;
   /** Latest instant style override to patch live in the DOM before SSR reload finishes. */
   stylePatch?: LiveStylePatch | null;
+  /** Live site-wide device margins (including unsaved edits) patched instantaneously in the canvas. */
+  siteMargins?: DeviceMargins;
+  /** Live per-page device margin overrides patched instantaneously in the canvas. */
+  pageMargins?: DeviceMargins;
   /** Active component being dragged from the Blocks -> Components drawer. */
   draggingComponent?: { id: string; label: string } | null;
   onPick: (index: number, objectId?: string) => void;
@@ -171,6 +177,8 @@ export function LivePreview({
   const scrolledOnce = useRef(false);
   const selectedRef = useRef(selected);
   const selectedObjectRef = useRef(selectedObjectId);
+  const siteMarginsRef = useRef(siteMargins);
+  const pageMarginsRef = useRef(pageMargins);
 
   const post = (frame: HTMLIFrameElement | null, msg: PreviewMessage) =>
     frame?.contentWindow?.postMessage(msg, window.location.origin);
@@ -261,6 +269,19 @@ export function LivePreview({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stylePatch]);
 
+  // Apply site-wide and per-page device margin edits instantly (<16ms) in the visible iframe.
+  useEffect(() => {
+    siteMarginsRef.current = siteMargins;
+    pageMarginsRef.current = pageMargins;
+    if (!loadedOnce.current) return;
+    post(frames[activeRef.current].current, {
+      type: "jp-pv-patch-margins",
+      siteMargins: siteMargins ?? {},
+      pageMargins: pageMargins ?? {},
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siteMargins, pageMargins]);
+
   function onFrameLoad(i: 0 | 1) {
     const frame = frames[i].current;
     if (!frame || !srcs[i] || (i === activeRef.current && loadedOnce.current)) return;
@@ -269,6 +290,13 @@ export function LivePreview({
     frame.contentWindow?.scrollTo(0, y);
     activeRef.current = i;
     setActive(i);
+    if (siteMarginsRef.current || pageMarginsRef.current) {
+      post(frame, {
+        type: "jp-pv-patch-margins",
+        ...(siteMarginsRef.current ? { siteMargins: siteMarginsRef.current } : {}),
+        ...(pageMarginsRef.current ? { pageMargins: pageMarginsRef.current } : {}),
+      });
+    }
     select(frame, !loadedOnce.current);
     loadedOnce.current = true;
     setReady(true);

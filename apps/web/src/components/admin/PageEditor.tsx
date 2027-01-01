@@ -1,6 +1,12 @@
 "use client";
 
-import { type ComponentStyleOverride, pageContentSchema, type Seo } from "@jp/schemas";
+import {
+  type ComponentStyleOverride,
+  type DeviceMargins,
+  pageContentSchema,
+  type Seo,
+  type SiteLayout,
+} from "@jp/schemas";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -60,7 +66,12 @@ import {
 } from "./ui";
 
 type Section = { id: string; type: string; hidden?: boolean } & Record<string, unknown>;
-type Content = { seo: Record<string, unknown>; wrapperClass?: string; sections: Section[] };
+type Content = {
+  seo: Record<string, unknown>;
+  wrapperClass?: string;
+  margins?: DeviceMargins;
+  sections: Section[];
+};
 type PageDoc = {
   slug: string;
   title: string;
@@ -458,7 +469,35 @@ export function PageEditor({
   const toast = useToast();
   const { data, error, reload } = useApi<{ page: PageDoc }>(`/admin/pages/item?${q(slug)}`);
   const { data: pagesData, reload: reloadPages } = useApi<{ pages: PageSummary[] }>("/admin/pages");
+  const { data: siteLayoutData, reload: reloadSiteLayout } = useApi<{ layout: SiteLayout }>(
+    "/admin/settings/site-layout",
+  );
   const page = data?.page;
+  const [siteMarginsDraft, setSiteMarginsDraft] = useState<DeviceMargins | null>(null);
+  const [savingSiteMargins, setSavingSiteMargins] = useState(false);
+  const savedSiteMargins = useMemo<DeviceMargins>(
+    () => siteLayoutData?.layout?.margins ?? {},
+    [siteLayoutData],
+  );
+  const activeSiteMargins = siteMarginsDraft ?? savedSiteMargins;
+  const siteMarginsDirty = siteMarginsDraft !== null;
+
+  const handleSaveSiteMargins = async () => {
+    setSavingSiteMargins(true);
+    try {
+      await api("/admin/settings/site-layout", {
+        method: "PUT",
+        body: { margins: activeSiteMargins },
+      });
+      setSiteMarginsDraft(null);
+      reloadSiteLayout();
+      toast("success", "Site-wide device margins saved across the website.");
+    } catch (err) {
+      toast("error", errorMessage(err));
+    } finally {
+      setSavingSiteMargins(false);
+    }
+  };
 
   const [content, setContent] = useState<Content | null>(null);
   const [baselineJson, setBaselineJson] = useState("");
@@ -2019,6 +2058,8 @@ export function PageEditor({
               selectedObjectId={selectedObjectId}
               selectedHidden={!!current?.hidden}
               stylePatch={stylePatch}
+              siteMargins={activeSiteMargins}
+              pageMargins={content.margins as DeviceMargins | undefined}
               onPick={handleCanvasPick}
               onDeviceChange={setDevice}
               onBreakpointChange={setBreakpoint}
@@ -2042,6 +2083,12 @@ export function PageEditor({
               locked={busy === "save" || busy === "publish" || busy === "discard"}
               device={breakpoint}
               computedMetrics={computedMetrics}
+              siteMargins={activeSiteMargins}
+              siteMarginsDirty={siteMarginsDirty}
+              savingSiteMargins={savingSiteMargins}
+              onChangeSiteMargins={setSiteMarginsDraft}
+              onSaveSiteMargins={() => void handleSaveSiteMargins()}
+              onDiscardSiteMargins={() => setSiteMarginsDraft(null)}
               onSelectObject={(objId) => setSelectedObjectId(objId)}
               onClearObject={() => setSelectedObjectId(null)}
               onOpenSeoModal={() => setSeoOpen(true)}

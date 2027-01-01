@@ -38,6 +38,7 @@ const ACTIONS: Record<string, string> = {
   "page.hide": "Hid from the site",
   "page.show": "Made visible again",
   "navigation.update": "Updated the menus & footer",
+  "site_layout.update": "Updated site-wide device margins",
   "media.upload": "Uploaded an image",
   "media.delete": "Deleted an image",
   "lead.delete": "Deleted an enquiry",

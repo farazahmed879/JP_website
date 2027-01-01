@@ -12,6 +12,8 @@ import type {
   ComponentVAlign,
   ComponentVariant,
   CustomBlockItem,
+  DeviceMarginBucket,
+  DeviceMargins,
   ImageAsset,
 } from "@jp/schemas";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -1404,6 +1406,12 @@ export function RightInspector({
   locked,
   device,
   computedMetrics,
+  siteMargins,
+  siteMarginsDirty = false,
+  savingSiteMargins = false,
+  onChangeSiteMargins,
+  onSaveSiteMargins,
+  onDiscardSiteMargins,
   onSelectObject,
   onClearObject,
   onOpenSeoModal,
@@ -1426,6 +1434,13 @@ export function RightInspector({
   device: ResponsiveBreakpoint;
   /** Live computed CSS metrics of the currently selected element/group/section at the active viewport. */
   computedMetrics?: ComputedMetrics | null;
+  /** Site-wide responsive container margins (Header, Footer & all pages). */
+  siteMargins?: DeviceMargins;
+  siteMarginsDirty?: boolean;
+  savingSiteMargins?: boolean;
+  onChangeSiteMargins?: (next: DeviceMargins) => void;
+  onSaveSiteMargins?: () => void;
+  onDiscardSiteMargins?: () => void;
   onSelectObject: (objectId: string) => void;
   onClearObject: () => void;
   onOpenSeoModal: () => void;
@@ -1440,6 +1455,7 @@ export function RightInspector({
 }) {
   const [activeTab, setActiveTab] = useState<InspectorTab>("all");
   const [pageTab, setPageTab] = useState<InspectorTab>("all");
+  const [marginScope, setMarginScope] = useState<"site" | "page">("site");
   const [ogPickerOpen, setOgPickerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<Record<InspectorGroup, boolean>>({
     content: false,
@@ -2582,7 +2598,7 @@ export function RightInspector({
               [
                 { id: "all", label: "All", disabled: false },
                 { id: "content", label: "Content", disabled: false },
-                { id: "layout", label: "Layout", disabled: true },
+                { id: "layout", label: "Layout", disabled: false },
                 { id: "style", label: "Style", disabled: false },
               ] as const
             ).map((tab) => {
@@ -2647,6 +2663,245 @@ export function RightInspector({
       <fieldset className="adm-studio__right-body adm-ri__body adm-lock" disabled={locked}>
         {isPageRoot ? (
           <div className="adm-ri__stack">
+            {(pageTab === "all" || pageTab === "layout") &&
+              (() => {
+                const rawPageMargins = (
+                  pageContent.margins && typeof pageContent.margins === "object"
+                    ? pageContent.margins
+                    : {}
+                ) as DeviceMargins;
+                const siteBucket: DeviceMarginBucket = siteMargins?.[device] ?? {};
+                const pageBucket: DeviceMarginBucket = rawPageMargins[device] ?? {};
+                const hasSiteHere =
+                  siteBucket.marginX !== undefined || siteBucket.maxWidth !== undefined;
+                const hasPageHere =
+                  pageBucket.marginX !== undefined || pageBucket.maxWidth !== undefined;
+                const activeBucket = marginScope === "site" ? siteBucket : pageBucket;
+
+                const cleanMargins = (next: DeviceMargins): DeviceMargins => {
+                  const out: DeviceMargins = {};
+                  for (const [k, b] of Object.entries(next) as [
+                    keyof DeviceMargins,
+                    DeviceMarginBucket | undefined,
+                  ][]) {
+                    if (!b) continue;
+                    const entry: DeviceMarginBucket = {};
+                    if (b.marginX !== undefined) entry.marginX = b.marginX;
+                    if (b.maxWidth !== undefined) entry.maxWidth = b.maxWidth;
+                    if (entry.marginX !== undefined || entry.maxWidth !== undefined) {
+                      out[k] = entry;
+                    }
+                  }
+                  return out;
+                };
+
+                const patchMargins = (partial: Partial<DeviceMarginBucket>) => {
+                  if (marginScope === "site") {
+                    const next = cleanMargins({
+                      ...(siteMargins ?? {}),
+                      [device]: { ...siteBucket, ...partial },
+                    });
+                    onChangeSiteMargins?.(next);
+                  } else {
+                    const next = cleanMargins({
+                      ...rawPageMargins,
+                      [device]: { ...pageBucket, ...partial },
+                    });
+                    const nextContent = { ...pageContent };
+                    if (Object.keys(next).length > 0) nextContent.margins = next;
+                    else delete nextContent.margins;
+                    onChangePageContent(nextContent, true);
+                  }
+                };
+
+                const resetCurrentBucket = () => {
+                  patchMargins({ marginX: undefined, maxWidth: undefined });
+                };
+
+                const SIDE_PRESETS = [0, 16, 24, 32, 48, 64] as const;
+
+                return (
+                  <section
+                    className="adm-ri__card"
+                    aria-label="Overall Device Margins and Container Width"
+                  >
+                    <div className="adm-ri__cardhead">
+                      <span className="adm-ri__cardtitle">Overall Device Margins</span>
+                      <span
+                        className={cx(
+                          "adm-ri__devbadge",
+                          (hasSiteHere || hasPageHere) && "is-dirty",
+                        )}
+                      >
+                        {BREAKPOINT_LABELS[device]}
+                      </span>
+                    </div>
+                    <div className="adm-ri__cardbody">
+                      {/* Scope switcher: Site-Wide Default vs This Page Only */}
+                      <div
+                        className="adm-ri__segrow adm-ri__segrow--2"
+                        role="tablist"
+                        aria-label="Margin scope"
+                      >
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={marginScope === "site"}
+                          className={cx("adm-ri__segbtn", marginScope === "site" && "is-active")}
+                          onClick={() => setMarginScope("site")}
+                        >
+                          <span>Site-Wide Default</span>
+                          {hasSiteHere && <span className="adm-ri__scopedot" aria-hidden="true" />}
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={marginScope === "page"}
+                          className={cx("adm-ri__segbtn", marginScope === "page" && "is-active")}
+                          onClick={() => setMarginScope("page")}
+                        >
+                          <span>This Page Only</span>
+                          {hasPageHere && <span className="adm-ri__scopedot" aria-hidden="true" />}
+                        </button>
+                      </div>
+
+                      <p className="adm-ri__devhint">
+                        {marginScope === "site" ? (
+                          <>
+                            Applies to <strong>Header, Footer &amp; all pages</strong> on{" "}
+                            <strong>{BREAKPOINT_LABELS[device]}</strong> only.
+                          </>
+                        ) : (
+                          <>
+                            Overrides <strong>this page&rsquo;s sections</strong> on{" "}
+                            <strong>{BREAKPOINT_LABELS[device]}</strong> only.
+                            {hasSiteHere && !hasPageHere
+                              ? ` Inheriting site default (${[
+                                  siteBucket.marginX !== undefined
+                                    ? `${siteBucket.marginX}px side`
+                                    : null,
+                                  siteBucket.maxWidth !== undefined
+                                    ? `${siteBucket.maxWidth}px max`
+                                    : null,
+                                ]
+                                  .filter(Boolean)
+                                  .join(", ")}).`
+                              : ""}
+                          </>
+                        )}
+                      </p>
+
+                      <div className="adm-ri__numgrid">
+                        <NumberRow
+                          label="Side margin (L / R)"
+                          value={activeBucket.marginX}
+                          computed={
+                            marginScope === "page" && siteBucket.marginX !== undefined
+                              ? siteBucket.marginX
+                              : undefined
+                          }
+                          min={0}
+                          max={320}
+                          onChange={(marginX) => patchMargins({ marginX })}
+                        />
+                        <NumberRow
+                          label="Max content width"
+                          value={activeBucket.maxWidth}
+                          computed={
+                            marginScope === "page" && siteBucket.maxWidth !== undefined
+                              ? siteBucket.maxWidth
+                              : undefined
+                          }
+                          min={320}
+                          max={3840}
+                          onChange={(maxWidth) => patchMargins({ maxWidth })}
+                        />
+                      </div>
+
+                      {/* Quick 1-click side margin presets */}
+                      <div className="adm-ri__ctrl">
+                        <div className="adm-ri__ctrlhead">
+                          <span className="adm-ri__ctrllabel">Quick side margin</span>
+                          {activeBucket.marginX !== undefined && (
+                            <button
+                              type="button"
+                              className="adm-ri__clearbtn"
+                              onClick={() => patchMargins({ marginX: undefined })}
+                            >
+                              Theme auto
+                            </button>
+                          )}
+                        </div>
+                        <div className="adm-ri__segrow adm-ri__segrow--6">
+                          {SIDE_PRESETS.map((pxVal) => {
+                            const active = activeBucket.marginX === pxVal;
+                            return (
+                              <button
+                                key={pxVal}
+                                type="button"
+                                aria-pressed={active}
+                                className={cx("adm-ri__segbtn", active && "is-active")}
+                                onClick={() => patchMargins({ marginX: pxVal })}
+                              >
+                                {pxVal}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {marginScope === "site" ? (
+                        <div className="adm-ri__marginactions">
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            disabled={!siteMarginsDirty || savingSiteMargins}
+                            onClick={onSaveSiteMargins}
+                          >
+                            {savingSiteMargins
+                              ? "Saving site defaults…"
+                              : siteMarginsDirty
+                                ? "Save Site Defaults"
+                                : "Site Defaults Saved"}
+                          </Button>
+                          {siteMarginsDirty && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={savingSiteMargins}
+                              onClick={onDiscardSiteMargins}
+                            >
+                              Discard
+                            </Button>
+                          )}
+                          {hasSiteHere && (
+                            <button
+                              type="button"
+                              className="adm-ri__clearbtn"
+                              onClick={resetCurrentBucket}
+                              title={`Reset site-wide margins on ${BREAKPOINT_LABELS[device]} back to theme defaults`}
+                            >
+                              Reset {BREAKPOINT_LABELS[device]}
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        hasPageHere && (
+                          <button
+                            type="button"
+                            className="adm-ri__resetfull"
+                            onClick={resetCurrentBucket}
+                          >
+                            <InspectorGlyph kind="reset" />
+                            <span>Reset {BREAKPOINT_LABELS[device]} page override</span>
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </section>
+                );
+              })()}
+
             {(pageTab === "all" || pageTab === "content") && (
               <section className="adm-ri__card">
                 <div className="adm-ri__cardhead">

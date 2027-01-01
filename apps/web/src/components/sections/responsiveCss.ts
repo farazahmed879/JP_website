@@ -1,4 +1,10 @@
-import type { ComponentLayout, ComponentStyleOverride, ComponentStylesMap } from "@jp/schemas";
+import type {
+  ComponentLayout,
+  ComponentStyleOverride,
+  ComponentStylesMap,
+  DeviceMarginBucket,
+  DeviceMargins,
+} from "@jp/schemas";
 
 /**
  * Isolated per-screen size, frame layout, alignment, position & image framing overrides -> real
@@ -657,4 +663,71 @@ export function hashCss(css: string): string {
   let h = 5381;
   for (let i = 0; i < css.length; i++) h = ((h << 5) + h + css.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
+}
+
+type MarginBucketKey = keyof DeviceMargins;
+
+const MARGIN_BUCKETS: readonly { key: MarginBucketKey; media: string }[] = [
+  { key: "desktop", media: MEDIA_DESKTOP },
+  { key: "medium", media: MEDIA_MEDIUM },
+  { key: "macbook", media: MEDIA_MACBOOK },
+  { key: "laptop", media: MEDIA_LAPTOP },
+  { key: "tabletLandscape", media: MEDIA_TABLET_LANDSCAPE },
+  { key: "tablet", media: MEDIA_TABLET },
+  { key: "mobileLandscape", media: MEDIA_MOBILE_LANDSCAPE },
+  { key: "mobile", media: MEDIA_MOBILE },
+  { key: "mobileSm", media: MEDIA_MOBILE_SM },
+];
+
+function marginBucketDecls(bucket: DeviceMarginBucket | undefined): string[] {
+  if (!bucket) return [];
+  const marginX = finite(bucket.marginX) ? bucket.marginX : undefined;
+  const maxWidth = finite(bucket.maxWidth) ? bucket.maxWidth : undefined;
+  if (marginX === undefined && maxWidth === undefined) return [];
+
+  const decls: string[] = [];
+  if (marginX !== undefined) {
+    const mx = clamp(marginX, 0, 320);
+    decls.push(
+      `padding-left:${mx}px!important`,
+      `padding-right:${mx}px!important`,
+      "width:100%!important",
+    );
+    if (maxWidth !== undefined) {
+      const mw = clamp(maxWidth, 320, 3840);
+      // `.container` uses border-box sizing, so outer max-width = inner content maxWidth + both side margins.
+      decls.push(`max-width:${mw + mx * 2}px!important`);
+    } else {
+      decls.push("max-width:100%!important");
+    }
+  } else if (maxWidth !== undefined) {
+    const mw = clamp(maxWidth, 320, 3840);
+    decls.push(`max-width:${mw}px!important`, "width:100%!important");
+  }
+  return decls;
+}
+
+/**
+ * Emits mutually exclusive per-screen CSS rules for overall container margins & max content width.
+ * - `scope: "site"` styles Header, Footer, and all page `<main>` containers site-wide.
+ * - `scope: "page"` overrides `<main>` containers for this specific page only.
+ */
+export function deviceMarginsCss(
+  margins: DeviceMargins | undefined,
+  scope: "site" | "page",
+): string {
+  if (!margins) return "";
+  const selector =
+    scope === "site"
+      ? "header .container,footer .container,main .container,.borAccordianSec .container,.aboutGallerySec .container"
+      : "main .container,main .borAccordianSec .container,main .aboutGallerySec .container";
+
+  const blocks: string[] = [];
+  for (const { key, media } of MARGIN_BUCKETS) {
+    const decls = marginBucketDecls(margins[key]);
+    if (decls.length > 0) {
+      blocks.push(`@media ${media}{${selector}{${decls.join(";")}}}`);
+    }
+  }
+  return blocks.join("\n");
 }

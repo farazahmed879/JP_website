@@ -5880,7 +5880,31 @@ fieldset.adm-lock:disabled {
   margin: 0;
   color: var(--adm-muted);
   font-size: 11px;
-  line-height: 1.4;
+  line-height: 1.45;
+}
+
+.adm-ri__segrow--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.adm-ri__segrow--6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.adm-ri__scopedot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--adm-brand);
+  flex-shrink: 0;
+}
+
+.adm-ri__marginactions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
 }
 
 .adm-ri__devdots {

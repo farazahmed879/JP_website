@@ -1,4 +1,9 @@
-import { navigationSchema } from "@jp/schemas";
+import {
+  DEFAULT_SITE_LAYOUT,
+  navigationSchema,
+  siteLayoutSchema,
+  type SiteLayout,
+} from "@jp/schemas";
 import { Router } from "express";
 import { audit } from "../../lib/audit";
 import { revalidate, tags } from "../../lib/revalidate";
@@ -25,4 +30,24 @@ settingsRouter.put("/navigation", async (req, res) => {
   await audit(req, "navigation.update", "setting:navigation");
   const revalidated = await revalidate(tags.navigation);
   res.json({ ok: true, revalidated });
+});
+
+settingsRouter.get("/site-layout", async (_req, res) => {
+  const doc = await Setting.findOne({ key: "site-layout" }).lean();
+  res.json({
+    layout: (doc?.value as SiteLayout | undefined) ?? DEFAULT_SITE_LAYOUT,
+    updatedAt: doc?.updatedAt ?? null,
+  });
+});
+
+settingsRouter.put("/site-layout", async (req, res) => {
+  const value = parseOr400(siteLayoutSchema, req.body);
+  await Setting.findOneAndUpdate(
+    { key: "site-layout" },
+    { value, updatedBy: req.user!.id },
+    { upsert: true },
+  );
+  await audit(req, "site_layout.update", "setting:site-layout");
+  const revalidated = await revalidate(tags.siteLayout);
+  res.json({ ok: true, layout: value, revalidated });
 });
