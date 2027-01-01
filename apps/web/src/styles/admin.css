@@ -6148,6 +6148,49 @@ fieldset.adm-lock:disabled {
   transform: translateX(10px);
 }
 
+/* Rich text formatting toolbar (Highlight, Italic, Underline, Line Break) */
+.adm-richtoolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.adm-richtoolbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--adm-line);
+  border-radius: 5px;
+  background: var(--adm-surface);
+  color: var(--adm-text);
+  font: 600 11px/1 var(--adm-font);
+  cursor: pointer;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.adm-richtoolbtn:hover {
+  border-color: var(--adm-line-strong);
+  background: var(--adm-surface-2);
+}
+
+.adm-richtoolbtn--hl {
+  background: rgba(226, 26, 26, 0.08);
+  border-color: rgba(226, 26, 26, 0.28);
+  color: #c81e1e;
+}
+
+.adm-richtoolbtn--hl:hover {
+  background: rgba(226, 26, 26, 0.14);
+  border-color: rgba(226, 26, 26, 0.45);
+}
+
 .adm-ri__devdots {
   display: flex;
   gap: 4px;

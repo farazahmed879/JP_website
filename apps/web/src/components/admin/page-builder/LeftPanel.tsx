@@ -156,7 +156,7 @@ export function LeftPanel({
   onAddArrayItem: (
     sectionIndex: number,
     prop: string,
-    newItem: Record<string, unknown>,
+    newItem: unknown,
     newObjectId: string,
   ) => void;
   onMoveArrayItem: (sectionIndex: number, prop: string, fromIndex: number, delta: -1 | 1) => void;
@@ -1482,34 +1482,41 @@ export function LeftPanel({
                                                                     ? "step"
                                                                     : group.prop === "models"
                                                                       ? "model"
-                                                                      : group.prop === "items" &&
-                                                                          section.type ===
-                                                                            "serviceSubServices"
-                                                                        ? "subservice"
+                                                                      : group.prop === "points"
+                                                                        ? "point"
                                                                         : group.prop === "items" &&
                                                                             section.type ===
-                                                                              "serviceCapabilities"
-                                                                          ? "capability"
+                                                                              "serviceSubServices"
+                                                                          ? "subservice"
                                                                           : group.prop ===
                                                                                 "items" &&
                                                                               section.type ===
-                                                                                "serviceBestPractices"
-                                                                            ? "practice"
+                                                                                "serviceCapabilities"
+                                                                            ? "capability"
                                                                             : group.prop ===
                                                                                   "items" &&
                                                                                 section.type ===
-                                                                                  "serviceFaqs"
-                                                                              ? "faq"
+                                                                                  "serviceBestPractices"
+                                                                              ? "practice"
                                                                               : group.prop ===
-                                                                                  "tabs"
-                                                                                ? `tab-${nextIdx}-heading`
-                                                                                : "item";
+                                                                                    "items" &&
+                                                                                  section.type ===
+                                                                                    "serviceFaqs"
+                                                                                ? "faq"
+                                                                                : group.prop ===
+                                                                                    "tabs"
+                                                                                  ? `tab-${nextIdx}-heading`
+                                                                                  : "item";
+                                        const itemId =
+                                          typeof item === "object" && item !== null && "id" in item
+                                            ? String((item as { id?: unknown }).id ?? "")
+                                            : "";
                                         const nextObjectId =
                                           group.prop === "tabs"
                                             ? `tab-${nextIdx}-heading`
                                             : group.prop === "items" &&
                                                 section.type === "customBlock"
-                                              ? String(item.id ?? `item-${nextIdx}`)
+                                              ? itemId || `item-${nextIdx}`
                                               : `${prefix}-${nextIdx}`;
                                         onAddArrayItem(index, group.prop, item, nextObjectId);
                                       }}

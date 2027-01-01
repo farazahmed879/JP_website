@@ -4691,3 +4691,54 @@ h2 * {
     transform: translateY(-50%);
   }
 }
+
+/* Market Gap bullet list: each bullet groups its icon + text in one flex row with Top/Middle/Bottom icon alignment. */
+.marketGapSec .gapInfo ul.jp-mg-list li.jp-mg-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-left: 0;
+}
+
+.marketGapSec .gapInfo ul.jp-mg-list.jp-mg-align--top li.jp-mg-item {
+  align-items: flex-start;
+}
+
+.marketGapSec .gapInfo ul.jp-mg-list.jp-mg-align--middle li.jp-mg-item {
+  align-items: center;
+}
+
+.marketGapSec .gapInfo ul.jp-mg-list.jp-mg-align--bottom li.jp-mg-item {
+  align-items: flex-end;
+}
+
+.marketGapSec .gapInfo ul.jp-mg-list li.jp-mg-item .jp-mg-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  min-height: 18px;
+  line-height: 1;
+}
+
+.marketGapSec .gapInfo ul.jp-mg-list.jp-mg-align--top li.jp-mg-item .jp-mg-icon {
+  margin-top: 4px;
+}
+
+.marketGapSec .gapInfo ul.jp-mg-list.jp-mg-align--bottom li.jp-mg-item .jp-mg-icon {
+  margin-bottom: 4px;
+}
+
+.marketGapSec .gapInfo ul.jp-mg-list li.jp-mg-item .jp-mg-icon img {
+  position: static;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  display: block;
+}
+
+.marketGapSec .gapInfo ul.jp-mg-list li.jp-mg-item .jp-mg-text {
+  flex: 1;
+  min-width: 0;
+}

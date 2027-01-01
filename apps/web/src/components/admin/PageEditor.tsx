@@ -1484,7 +1484,7 @@ export function PageEditor({
   const handleAddArrayItem = (
     sectionIndex: number,
     prop: string,
-    newItem: Record<string, unknown>,
+    newItem: unknown,
     newObjectId: string,
   ) => {
     const sec = sections[sectionIndex];

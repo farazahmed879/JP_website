@@ -2575,6 +2575,21 @@ export function RightInspector({
             />,
           );
         }
+      } else if (typeof itemVal === "string" && itemSchema) {
+        nodes.push(
+          <SchemaField
+            key={`${prop}.${index}`}
+            schema={itemSchema}
+            value={itemVal}
+            onChange={(v) => {
+              const nextList = list.map((entry, idx) => (idx === index ? v : entry));
+              onChangeSection({ ...section, [prop]: nextList }, true);
+            }}
+            path={`sections.${sectionIndex}.${prop}.${index}`}
+            name={prop}
+            label={focusedLayer.label}
+          />,
+        );
       }
     }
 
@@ -3516,6 +3531,63 @@ export function RightInspector({
               )}
 
               {renderFocusedContent()}
+
+              {section.type === "marketGap" &&
+                (selectedObjectId === "__group__:points" ||
+                  selectedObjectId === "points" ||
+                  /^point-\d+$/.test(selectedObjectId ?? "")) &&
+                (() => {
+                  const iconAlign =
+                    section.bulletIconAlign === "top" ||
+                    section.bulletIconAlign === "middle" ||
+                    section.bulletIconAlign === "bottom"
+                      ? section.bulletIconAlign
+                      : "middle";
+                  const ALIGN_CHOICES = [
+                    { value: "top" as const, label: "Top" },
+                    { value: "middle" as const, label: "Middle" },
+                    { value: "bottom" as const, label: "Bottom" },
+                  ];
+                  return (
+                    <section className="adm-ri__card" aria-label="Bullet icon and list settings">
+                      <div className="adm-ri__cardhead">
+                        <span className="adm-ri__cardtitle">Bullet Icon &amp; Alignment</span>
+                      </div>
+                      <div className="adm-ri__cardbody">
+                        {renderSectionField("bulletIcon")}
+                        <div className="adm-ri__ctrl">
+                          <div className="adm-ri__ctrlhead">
+                            <span className="adm-ri__ctrllabel">Icon Vertical Position</span>
+                          </div>
+                          <div className="adm-ri__segrow adm-ri__segrow--3">
+                            {ALIGN_CHOICES.map((opt) => {
+                              const active = iconAlign === opt.value;
+                              return (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  aria-pressed={active}
+                                  className={cx("adm-ri__segbtn", active && "is-active")}
+                                  onClick={() =>
+                                    onChangeSection(
+                                      { ...section, bulletIconAlign: opt.value },
+                                      true,
+                                    )
+                                  }
+                                >
+                                  {opt.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                        {(selectedObjectId === "__group__:points" ||
+                          selectedObjectId === "points") &&
+                          renderSectionField("points")}
+                      </div>
+                    </section>
+                  );
+                })()}
 
               {isGroupFocused &&
                 selectedObjectId === "__group__:items" &&

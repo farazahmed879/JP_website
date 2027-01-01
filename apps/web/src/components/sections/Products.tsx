@@ -1,6 +1,7 @@
 import type { ComponentStylesMap, ImageAsset, SectionOf } from "@jp/schemas";
 import { Icon } from "@/components/ui/Icon";
 import { Img } from "@/components/ui/Img";
+import { isLucideSrc, LucideIconView } from "@/components/ui/LucideIcon";
 import { Lines } from "@/components/ui/Lines";
 import { Rich } from "@/components/ui/Rich";
 import { backgroundStyle } from "@/lib/background";
@@ -731,12 +732,38 @@ export function MarketGap({
   section: SectionOf<"marketGap">;
   preview?: boolean;
 }) {
-  const points = inspectable(section.componentStyles, "points", "Gap Points", preview);
+  const iconAlign = section.bulletIconAlign ?? "middle";
+  const points = inspectable(section.componentStyles, "points", "Bullet List", preview, {
+    className: cx("jp-mg-list", `jp-mg-align--${iconAlign}`),
+  });
   const quoteCard = inspectable(section.componentStyles, "quoteCard", "Quote Card", preview, {
     className: "whiteBox",
   });
   const quoteTitle = inspectable(section.componentStyles, "quoteTitle", "Quote Title", preview);
   const quoteText = inspectable(section.componentStyles, "quoteText", "Quote Text", preview);
+  const renderedPoints = section.points.flatMap((p, i) => {
+    const item = inspectable(section.componentStyles, `point-${i}`, `Bullet ${i + 1}`, preview, {
+      className: "jp-mg-item",
+    });
+    if (item.omit) return [];
+    return [
+      <li key={i} {...item.props}>
+        <span className="jp-mg-icon" aria-hidden="true">
+          {isLucideSrc(section.bulletIcon.src) ? (
+            <LucideIconView
+              src={section.bulletIcon.src}
+              size={18}
+              color={section.bulletIcon.iconColor}
+              bgColor={section.bulletIcon.iconBgColor}
+            />
+          ) : (
+            <Img image={section.bulletIcon} alt="" />
+          )}
+        </span>
+        <span className="jp-mg-text">{p}</span>
+      </li>,
+    ];
+  });
   return (
     <section
       id={section.anchor}
@@ -755,14 +782,8 @@ export function MarketGap({
                 {section.heading}
               </Heading>
               {!points.omit && (
-                <ul {...points.props}>
-                  {spaced(
-                    section.points.map((p) => (
-                      <li key={p}>
-                        <Img image={section.bulletIcon} alt="" /> {p}
-                      </li>
-                    )),
-                  )}
+                <ul {...points.props} data-pv-group="points">
+                  {spaced(renderedPoints)}
                 </ul>
               )}
             </div>

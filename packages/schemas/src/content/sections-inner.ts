@@ -14,7 +14,7 @@ import { THEME_PICTURES as T, themeImage, themeImageBy, themeImageByIndex } from
 
 /** In-page anchor (`id` attribute) that the product pages' sub-navigation scrolls to. */
 const anchor = z.string().optional();
-const rich = z.string();
+const rich = z.string().meta({ multiline: true, rich: true });
 const iconItem = z.object({ icon: imageSchema, label: multiline });
 
 // ---------- page banners ----------
@@ -321,10 +321,12 @@ export const marketGapSection = z.object({
   heading: z.string(),
   background: themeImage(T.marketGap),
   bulletIcon: imageSchema,
+  /** Vertical alignment of each bullet icon relative to its bullet text frame. */
+  bulletIconAlign: z.enum(["top", "middle", "bottom"]).optional(),
   points: z.array(z.string()),
   quoteImage: imageSchema,
   quoteTitle: z.string(),
-  /** **x** = highlighted <span>. */
+  /** **x** = highlighted <span>, *x* = italic, __x__ = underline, \n = line break. */
   quoteText: rich,
 });
 

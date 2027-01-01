@@ -55,7 +55,7 @@ export type ArrayLayerGroup = {
   prop: string;
   label: string;
   items: ArrayLayerItem[];
-  createItem: (nextIndex: number) => Record<string, unknown>;
+  createItem: (nextIndex: number) => unknown;
 };
 
 export type SectionStructure = {
@@ -3221,6 +3221,42 @@ export function extractSectionStructure(section: Record<string, unknown>): Secti
           };
         }),
         createItem: () => ({ value: "99%", label: "Reliability\nTarget" }),
+      });
+      break;
+    }
+
+    case "marketGap": {
+      pushPrimary("eyebrow", "PILL", "Eyebrow", cleanText(section.eyebrow), {
+        fieldKeys: ["eyebrow"],
+      });
+      pushPrimary("heading", "H2", "Heading", cleanText(section.heading), {
+        fieldKeys: ["heading"],
+      });
+      pushPrimary("quoteCard", "CARD", "Quote Card", cleanText(section.quoteTitle, "Callout"), {
+        fieldKeys: ["quoteImage", "quoteTitle", "quoteText"],
+      });
+      pushPrimary("quoteImage", "IMG", "Quote Image", fileLabel(section.quoteImage), {
+        fieldKeys: ["quoteImage"],
+      });
+      pushPrimary("quoteTitle", "H2", "Quote Title", cleanText(section.quoteTitle), {
+        fieldKeys: ["quoteTitle"],
+      });
+      pushPrimary("quoteText", "B1", "Quote Text", cleanText(section.quoteText), {
+        fieldKeys: ["quoteText"],
+      });
+      const rawPoints = Array.isArray(section.points) ? (section.points as unknown[]) : [];
+      pushGroup({
+        prop: "points",
+        label: "Bullet List",
+        items: rawPoints.map((pt, i) => ({
+          objectId: `point-${i}`,
+          index: i,
+          label: `Bullet ${i + 1}`,
+          preview: cleanText(pt, `Bullet ${i + 1}`),
+          hasDomObject: true,
+          binding: { arrayItem: { prop: "points", index: i } },
+        })),
+        createItem: (idx) => `New bullet point ${idx + 1}`,
       });
       break;
     }
